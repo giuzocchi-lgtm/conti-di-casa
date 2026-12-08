@@ -1,1 +1,86 @@
-# conti-di-casa
+# Conti di Casa
+
+App per i pagamenti di casa: foto o PDF di una fattura → Claude legge i dati → l'app riconosce doppioni, richiami e piani di pagamento → salva tutto su Google.
+
+| Parte | Dove |
+|---|---|
+| App | GitHub Pages (`index.html`) |
+| Documenti (foto/PDF) | Google Drive → `Conti di Casa/<Fornitore>/` |
+| Elenco fatture | Google Sheets → `Conti di Casa — Fatture` |
+| Allarmi | Google Calendar → calendario `Conti di Casa` (3 giorni prima + il giorno stesso alle 7:00) |
+| Lettura documenti | Claude API, chiamata da Google Apps Script (la chiave non sta mai su GitHub) |
+
+Tempo di installazione: circa 20 minuti.
+
+---
+
+## 1. Chiave Claude (5 min)
+
+1. Vai su https://console.anthropic.com e crea un account.
+2. **Billing**: carica un credito (bastano pochi franchi per iniziare).
+3. **API Keys → Create Key**, nome `conti-di-casa`. Copia la chiave (inizia con `sk-ant-…`): si vede una sola volta.
+
+## 2. Script Google (10 min)
+
+1. Vai su https://script.google.com → **Nuovo progetto**, nome `Conti di Casa`.
+2. Cancella il contenuto di `Code.gs` e incolla il file `apps-script/Code.gs`. Salva.
+3. **Impostazioni progetto** (ingranaggio) → **Proprietà script** → aggiungi:
+   - `ANTHROPIC_API_KEY` = la chiave del punto 1
+   - `APP_TOKEN` = un codice lungo scelto da te (es. 20 caratteri misti). È la password dell'app.
+4. Torna all'editor, scegli la funzione **setup** e premi **Esegui**. Autorizza l'accesso (Drive, Fogli, Calendar, servizi esterni).
+   - Se compare "App non verificata": **Avanzate → Vai a Conti di Casa**. È il tuo script.
+   - Nel log trovi i link alla cartella e al foglio.
+5. **Esegui il deployment → Nuovo deployment** → tipo **App web**:
+   - Esegui come: **Me**
+   - Chi ha accesso: **Chiunque**
+   (Serve perché l'app su GitHub possa chiamarlo. Senza il codice `APP_TOKEN` lo script non risponde a nessuno.)
+6. Copia l'**URL dell'app web** (finisce con `/exec`).
+
+> Se in futuro modifichi lo script: **Gestisci deployment → modifica → Versione: Nuova versione**. L'URL resta lo stesso.
+
+## 3. GitHub Pages (5 min)
+
+1. Su GitHub crea un repository, es. `conti-di-casa` (può essere pubblico: nel codice non c'è nessun dato né chiave).
+2. Carica `index.html` (e se vuoi questo `README.md`). **Non** serve caricare la cartella `apps-script`, ma non è un problema se c'è.
+3. **Settings → Pages → Source: Deploy from a branch → main / root** → Save.
+4. Dopo 1–2 minuti l'app è su `https://<tuo-utente>.github.io/conti-di-casa/`.
+
+## 4. Primo avvio sul telefono
+
+1. Apri l'indirizzo GitHub Pages → si apre **Impostazioni**.
+2. Inserisci URL della web app e codice di accesso → **Salva e prova**.
+3. Dal menu del browser: **Aggiungi a schermata Home**, così si apre come un'app.
+
+## 5. Accesso per tua moglie
+
+- Sul suo telefono: stesso indirizzo, stessi URL e codice.
+- In Google Calendar: condividi il calendario `Conti di Casa` con lei → riceve anche lei gli allarmi.
+- Se vuole vedere i documenti anche da Drive: condividi la cartella `Conti di Casa` con lei.
+
+---
+
+## Come lavora
+
+- **Foto**: viene letto anche il QR svizzero. Importo, IBAN e riferimento presi dal QR (esatti), il resto dal testo.
+- **PDF** (es. fatture arrivate per mail): letti direttamente da Claude, max 9 MB.
+- **Doppione** (stesso fornitore + stesso n./riferimento + stesso importo): non entra in lista, il documento viene salvato come "Copia" sulla fattura esistente.
+- **Richiamo** (parola richiamo/sollecito/Mahnung/rappel, oppure n. fattura originale, oppure importo più alto): la nuova versione va in pagamento con allarme, l'originale va in archivio, documenti collegati. Spese di sollecito calcolate.
+- **Richiamo di una fattura segnata come pagata**: avviso rosso, da controllare con l'estratto conto.
+- **Piano di pagamento**: una voce per ogni rata, ognuna con il suo allarme.
+- **Pagata / Archivia**: l'evento sparisce dal calendario.
+- **Caso incerto**: l'app chiede con un tap a quale fattura si riferisce.
+
+## Costi
+
+- GitHub Pages, Google Drive, Fogli, Calendar, Apps Script: gratis.
+- Claude API: pagamento a consumo, pochi centesimi per documento. Il modello si può cambiare con la proprietà `MODEL`.
+
+## Problemi frequenti
+
+| Messaggio | Soluzione |
+|---|---|
+| Codice di accesso errato | Il codice in Impostazioni deve essere uguale ad `APP_TOKEN` |
+| Non raggiungo Google | URL sbagliato o deployment non fatto come "Chiunque" |
+| Claude ha risposto 401 | Chiave API errata |
+| Claude ha risposto 400 / credito | Credito finito sulla Console |
+| Modifiche allo script non attive | Nuovo deployment → Nuova versione |
