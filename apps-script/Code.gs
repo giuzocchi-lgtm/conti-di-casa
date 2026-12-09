@@ -13,7 +13,7 @@ const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const ROOT_NAME = 'Conti di Casa';
 const SHEET_NAME = 'Fatture';
 const CAL_NAME = 'Conti di Casa';
-const COLS = ['id','cred','iban','amt','due','ref','no','orig','kind','txt','st','fee','hist','docs','eventId','created','updated','paidAt'];
+const COLS = ['id','cred','iban','amt','due','ref','no','orig','kind','txt','st','fee','hist','docs','eventId','created','updated','paidAt','who'];
 const JSON_COLS = ['hist','docs'];
 const P = PropertiesService.getScriptProperties();
 
@@ -64,7 +64,12 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /* ---------- foglio ---------- */
-function sheet_() { return SpreadsheetApp.openById(P.getProperty('SHEET_ID')).getSheetByName(SHEET_NAME); }
+function sheet_() {
+  const sh = SpreadsheetApp.openById(P.getProperty('SHEET_ID')).getSheetByName(SHEET_NAME);
+  // colonne nuove (es. 'who'): aggiunge l'intestazione mancante
+  if (sh.getLastColumn() < COLS.length) sh.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold');
+  return sh;
+}
 function rowToObj_(r) {
   const o = {};
   COLS.forEach((c, i) => {
@@ -113,7 +118,7 @@ function syncEvent_(b, old) {
   if (b.st !== 'open') { if (ev) ev.deleteEvent(); return ''; }
   const [y, m, d] = String(b.due).split('-').map(Number);
   const start = new Date(y, m - 1, d, 8, 0), end = new Date(y, m - 1, d, 8, 30);
-  const title = 'Pagare ' + b.cred + ' — CHF ' + Number(b.amt).toFixed(2) + (b.kind === 'rem' ? ' (RICHIAMO)' : '');
+  const title = (b.whoName ? b.whoName + ': ' : '') + 'Pagare ' + b.cred + ' — CHF ' + Number(b.amt).toFixed(2) + (b.kind === 'rem' ? ' (RICHIAMO)' : '');
   const desc = ['N. ' + (b.no || '-'), 'IBAN ' + (b.iban || '-'), 'Rif. ' + (b.ref || '-'), b.txt || ''].join('\n');
   if (ev) { ev.setTitle(title); ev.setTime(start, end); ev.setDescription(desc); }
   else ev = cal.createEvent(title, start, end, { description: desc });

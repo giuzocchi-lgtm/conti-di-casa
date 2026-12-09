@@ -73,6 +73,14 @@ Da quel momento, ogni ora:
 
 Alla prima apertura dell'app le fatture arrivate per mail passano dal controllo doppioni/richiami. Se il caso è incerto compare "Da mail: controlla" con il pulsante **Dati giusti**.
 
+## 7. Budget e "chi paga" (Giuli / Iza)
+
+- **Budget** (in alto): stipendi al mese, una riga per persona, e budget per categoria con chi la paga.
+- Le fatture vanno da sole nella categoria giusta in base al fornitore; quelle senza categoria si assegnano con un tocco.
+- Ogni fattura ha il nome di chi paga: tocca il nome per cambiarlo (Giuli → Iza → Comune).
+- In alto: filtro **Tutti / Giuli / Iza / Comuni**. In Impostazioni: "Questo telefono è di", per proporre in automatico il nome giusto.
+- Serve lo `Code.gs` aggiornato (colonna `who` nel foglio): incolla il codice nuovo e fai **Nuova versione** del deployment.
+
 ## Come lavora
 
 - **Foto**: viene letto anche il QR svizzero. Importo, IBAN e riferimento presi dal QR (esatti), il resto dal testo.
