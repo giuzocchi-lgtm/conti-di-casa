@@ -38,9 +38,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .top h1{font-size:30px}
 .top p{margin:4px 0 0;font-size:14px;opacity:.85}
 .hb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.hb span{display:flex;gap:6px}.hb button{min-height:36px;font-size:13px;background:rgba(255,255,255,.16);color:#fff!important;border-color:transparent;color:#10223a}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.sum{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.7fr);gap:8px;margin-top:18px}
 .sum div{background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px}
-.sum b{display:block;font:700 clamp(18px,5vw,24px) Outfit,sans-serif;white-space:nowrap}
+.sum b{display:block;font:700 clamp(17px,4.8vw,24px) Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum b small{font-size:.6em;font-weight:600;margin-right:3px;opacity:.85}
 .sum span{font-size:13px}
 .sum .hot{background:#fff;color:#0f1f3d}.sum .hot b{color:#1d4fa8}
 </style>
@@ -117,7 +117,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .bill.tpl{border-left:5px solid var(--sky)}
 </style>
 <nav class="bar"><div class="wrap">
-  <button class="main" id="bScan">Foto o PDF fattura</button>
+  <button class="main" id="bScan">Foto / PDF</button>
   <button id="bMan">A mano</button>
   <button id="bRec">Ricorrente</button>
 </div></nav>
@@ -188,6 +188,7 @@ const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(
 const days=s=>Math.round((parseD(s)-today())/864e5);
 const fmtD=s=>{const d=parseD(s);return isNaN(d)?'':pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
 const chf=n=>'CHF '+Number(n).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const meseAnno=d=>{const t=parseD(d).toLocaleDateString('it-CH',{month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)};
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const REM=/richiam|sollecit|mahnung|zahlungserinnerung|erinnerung|rappel|sommation|diffida/i;
 const note=t=>$('note').textContent=t;
@@ -237,7 +238,7 @@ function card(b,arc){
   const when=open?(d<0?'scaduta da '+(-d)+' g':d===0?'scade oggi':'tra '+d+' g'):(b.st==='paid'?'pagata':b.st==='arch'?'archiviata':'sostituita da richiamo');
   const chips=(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">Ricorrente</span>':'')+(b.kind==='mailq'?'<span class="chip al">Da mail: controlla</span>':'');
   return `<article class="bill ${cls}"><h3>${esc(b.cred)}</h3><div class="amt">${esc(chf(b.amt))}</div>
-  <div class="meta"><span>${esc(fmtD(b.due))} · ${esc(when)}</span>${b.no?'<span>N. '+esc(b.no)+'</span>':''}${chips}${b.fee?'<span>spese sollecito '+esc(chf(b.fee))+'</span>':''}</div>
+  <div class="meta"><span>${esc(fmtD(b.due))} · ${esc(when)}</span>${b.kind==='ric'?'<span>'+esc(meseAnno(b.due))+'</span>':b.no?'<span>N. '+esc(b.no)+'</span>':''}${chips}${b.fee?'<span>spese sollecito '+esc(chf(b.fee))+'</span>':''}</div>
   ${b.txt?'<div class="meta">'+esc(b.txt)+'</div>':''}
   ${b.hist.length?'<div class="meta">Collegata a: '+b.hist.map(esc).join(', ')+'</div>':''}
   ${docBtns(b)}
@@ -257,7 +258,7 @@ function render(){
   const open=bills.filter(b=>b.st==='open').sort((a,b)=>String(a.due).localeCompare(String(b.due)));
   const L=open.filter(b=>days(b.due)<0),S=open.filter(b=>{const d=days(b.due);return d>=0&&d<=7}),F=open.filter(b=>days(b.due)>7);
   const tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0);
-  $('sum').innerHTML=`<div class="hot"><b>${L.length+S.length}</b><span>con allarme</span></div><div><b>${esc(chf(tot(open)))}</b><span>da pagare</span></div><div><b>${open.length}</b><span>aperte</span></div>`;
+  $('sum').innerHTML=`<div class="hot"><b>${L.length+S.length}</b><span>allarmi</span></div><div><b><small>CHF</small>${esc(chf(tot(open)).replace('CHF ',''))}</b><span>da pagare</span></div><div><b>${open.length}</b><span>aperte</span></div>`;
   const putL=(id,a,n)=>{$(id).innerHTML=a.length?a.map(b=>card(b)).join(''):'<p class="empty">Niente qui.</p>';$(n).textContent=a.length?chf(tot(a)):''};
   putL('late',L,'nLate');putL('soon',S,'nSoon');putL('later',F,'nLater');
   const A=bills.filter(b=>b.st!=='open'&&b.kind!=='modello').sort((a,b)=>String(b.due).localeCompare(String(a.due)));
@@ -324,7 +325,7 @@ function genRecurring(){
     const t={...t0},c=cfgRec(t);let n=0,changed=false;
     while(t.due<=limit&&(!c.end||t.due<=c.end)&&n<24){
       const id=t.id+'-'+t.due;
-      if(!bills.some(b=>b.id===id))out.push({id,cred:t.cred,iban:t.iban,amt:t.amt,due:t.due,ref:t.ref,no:t.cred+' '+fmtD(t.due).slice(3),orig:'',kind:'ric',txt:t.txt,st:'open',hist:[],docs:[]});
+      if(!bills.some(b=>b.id===id))out.push({id,cred:t.cred,iban:t.iban,amt:t.amt,due:t.due,ref:t.ref,no:meseAnno(t.due),orig:'',kind:'ric',txt:t.txt,st:'open',hist:[],docs:[]});
       t.due=addMonths(t.due,c.m,c.day);n++;changed=true;
     }
     if(changed)out.push(t);
