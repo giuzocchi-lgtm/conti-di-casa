@@ -54,7 +54,7 @@ function doPost(e) {
     const req = JSON.parse(e.postData.contents);
     const tok = P.getProperty('APP_TOKEN');
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { list: list_, save: save_, read: read_, photo: photo_ }[req.action];
+    const fn = { list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -263,4 +263,74 @@ function importMail() {
     });
     if (n) Logger.log('Importati ' + n + ' documenti da Gmail');
   } finally { lock.releaseLock(); }
+}
+
+/* ---------- chiamata generica a Claude ---------- */
+function callClaude_(content, maxTokens, system, history) {
+  const key = P.getProperty('ANTHROPIC_API_KEY');
+  if (!key) throw new Error('Chiave Claude mancante');
+  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', muteHttpExceptions: true, contentType: 'application/json',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify(Object.assign({ model: P.getProperty('MODEL') || DEFAULT_MODEL, max_tokens: maxTokens || 2000, messages: (history || []).concat([{ role: 'user', content: content }]) }, system ? { system: system } : {}))
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Claude ha risposto ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+  return (JSON.parse(res.getContentText()).content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+}
+function folder_(name) {
+  const root = DriveApp.getFolderById(P.getProperty('ROOT_ID'));
+  const it = root.getFoldersByName(name);
+  return it.hasNext() ? it.next() : root.createFolder(name);
+}
+
+/* ---------- estratti conto: pagamenti fissi + proposta di budget ---------- */
+function analyze_(req) {
+  const dest = folder_('Estratti conto');
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const parts = [];
+  (req.files || []).slice(0, 12).forEach(f => {
+    const name = stamp + ' ' + (req.whoName || '') + ' ' + String(f.name || 'estratto').replace(/[\\/:*?"<>|]/g, ' ');
+    if (f.mime === 'application/pdf') {
+      dest.createFile(Utilities.newBlob(Utilities.base64Decode(f.data), f.mime, name));
+      parts.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data } });
+    } else {
+      const txt = String(f.text || '').slice(0, 180000);
+      dest.createFile(name, txt, MimeType.PLAIN_TEXT);
+      parts.push({ type: 'text', text: 'FILE ' + f.name + ':\n' + txt });
+    }
+  });
+  if (!parts.length) throw new Error('Nessun file');
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  parts.push({ type: 'text', text: 'Oggi è ' + today + '. Questi sono estratti conto bancari svizzeri (CSV o PDF) di una persona di una famiglia. ' +
+    'Analizza i movimenti e rispondi SOLO con un oggetto JSON compatto, senza altro testo:\n' +
+    '{"periodo":"dal ... al ...","mesi":numero di mesi coperti,' +
+    '"entrate":[{"nome":"es. Stipendio ETAVIS","media_mensile":numero}],' +
+    '"fissi":[{"fornitore":"nome breve","importo":numero (ultimo importo),"ogni_mesi":1|2|3|6|12,"giorno":giorno del mese,"ultimo":"AAAA-MM-GG","addebito_automatico":true se ordine permanente/LSV/eBill automatico,"categoria":"una di: Casa / affitto, Cassa malati, Energia e acqua, Telefono e internet, Auto e leasing, Assicurazioni, Tasse, Serafe e abbonamenti, Spesa e casa, Altro"}],' +
+    '"categorie":[{"nome":"stessa lista","media_mensile":numero}],' +
+    '"note":"3-5 osservazioni utili in italiano, frasi brevi (es. spese in aumento, abbonamenti doppi, mesi critici)"}\n' +
+    'Pagamenti fissi = stesso beneficiario che ritorna con importo simile a intervalli regolari (almeno 2 volte). Escludi i giroconti tra conti propri. Importi positivi in CHF, arrotondati a 2 decimali. Massimo 25 fissi.' });
+  const text = callClaude_(parts, 3500);
+  const m = text.match(/\{[\s\S]*\}/);
+  let result = null;
+  try { result = m ? JSON.parse(m[0]) : null; } catch (e) { result = null; }
+  if (!result) throw new Error('Risposta non leggibile, riprova con meno mesi');
+  return { result: result };
+}
+
+/* ---------- chat del budget ----------
+   req.summary = situazione attuale (dall'app), req.history = messaggi precedenti [{role,content}], req.question = nuova domanda */
+function advice_(req) {
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const system = 'Oggi è ' + today + '. Sei il consulente di budget della famiglia di Giuli e Iza, in Svizzera (CHF). Ognuno paga le sue fatture con il proprio stipendio; "Comune" = spese di entrambi. ' +
+    'Sei pratico, diretto, concreto, con cifre. Rispondi in italiano, breve (massimo 200 parole salvo richiesta), con **grassetto** e punti elenco. ' +
+    'Ricordi tutta la conversazione precedente. Non inventare dati che non ci sono: se mancano, chiedili. Non sei un consulente finanziario autorizzato: niente consigli su investimenti specifici.\n\n' +
+    'Quando proponi di CAMBIARE il budget o di creare/modificare un obiettivo di risparmio, aggiungi in fondo alla risposta un blocco:\n' +
+    '```json\n{"azioni":[{"tipo":"budget","categoria":"nome categoria","importo":numero al mese,"chi":"Giuli|Iza|Comune"},' +
+    '{"tipo":"obiettivo","nome":"es. Vacanze estate","importo":totale da risparmiare,"entro":"AAAA-MM-GG","chi":"Giuli|Iza|Comune","gia_risparmiato":numero}]}\n```\n' +
+    'Solo azioni coerenti con quello che la famiglia ha chiesto; la famiglia le conferma con un tocco. Per un obiettivo indica anche nel testo quanto mettere da parte al mese.\n\n' +
+    'SITUAZIONE ATTUALE (dati dell\'app):\n' + JSON.stringify(req.summary).slice(0, 60000);
+  const history = (req.history || []).slice(-24).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 4000) }))
+    .filter((m, i, a) => m.content && (i === 0 ? m.role === 'user' : true));
+  const q = String(req.question || 'Fai il punto della situazione del mese e dammi i consigli principali.').slice(0, 2000);
+  return { text: callClaude_(q, 1500, system, history) };
 }

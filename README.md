@@ -81,6 +81,12 @@ Alla prima apertura dell'app le fatture arrivate per mail passano dal controllo 
 - In alto: filtro **Tutti / Giuli / Iza / Comuni**. In Impostazioni: "Questo telefono è di", per proporre in automatico il nome giusto.
 - Serve lo `Code.gs` aggiornato (colonna `who` nel foglio): incolla il codice nuovo e fai **Nuova versione** del deployment.
 
+## 8. Estratti conto e chat del budget
+
+- **Budget → Importa estratti conto**: CSV o PDF dall'e-banking (fino a 12 file). Claude trova stipendio, pagamenti fissi e spesa media per categoria; spunti cosa applicare. I file restano su Drive in `Estratti conto`.
+- **Budget → Consigli**: chat salvata e condivisa tra Giuli e Iza. Si possono chiedere obiettivi ("3'000 franchi entro giugno"): Claude propone le modifiche al budget e voi le applicate con **Applica al budget**.
+- Richiede lo `Code.gs` aggiornato + **Nuova versione** del deployment.
+
 ## Come lavora
 
 - **Foto**: viene letto anche il QR svizzero. Importo, IBAN e riferimento presi dal QR (esatti), il resto dal testo.
