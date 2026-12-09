@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conti di Casa</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#4fb3e8">
+<meta name="theme-color" content="#1d4fa8">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,9 +17,9 @@
 /* VOICE: pratico, calmo, da telefono — una cosa per volta
    IDEA: il raccoglitore delle bollette sul tavolo di casa, con le linguette di stato
    PICTURE: la lista stessa, con il riquadro "Da pagare" grande in alto
-   COLOUR and TYPE: azzurro cielo #4fb3e8, inchiostro #10223a, arancio #ff7a1a per l'allarme; Outfit + Inter
+   COLOUR and TYPE: bianco + blu #1d4fa8, inchiostro #0f1f3d, arancio solo per l'allarme; Outfit + Inter
    LAYOUT: una colonna da 560px, barra azioni fissa in basso */
-:root{color-scheme:light dark;--bg:light-dark(#f4f8fb,#0b1726);--card:light-dark(#fff,#12233a);--ink:light-dark(#10223a,#e8f0f8);--mut:light-dark(#5a6b80,#93a6bd);--sky:#4fb3e8;--skyd:light-dark(#1f7fb6,#7cc8f0);--or:#ff7a1a;--red:light-dark(#c8321e,#ff8a73);--ok:light-dark(#2a7a4b,#7fd6a0);--ln:light-dark(#dfe7ef,#22364f)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1428);--card:light-dark(#ffffff,#111f3b);--ink:light-dark(#0f1f3d,#e9effa);--mut:light-dark(#5b6b85,#9aabc6);--sky:#1d4fa8;--skyd:light-dark(#1d4fa8,#8fb4ff);--soft:light-dark(#eef3fc,#16284a);--or:#ff7a1a;--red:light-dark(#c8321e,#ff8a73);--ok:light-dark(#1f7a4d,#7fd6a0);--ln:light-dark(#dde5f2,#243a63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
@@ -34,15 +34,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 
 <style>
-.top{background:var(--sky);color:#10223a;padding:22px 0 26px}
+.top{background:var(--sky);color:#fff;padding:22px 0 26px}
 .top h1{font-size:30px}
 .top p{margin:4px 0 0;font-size:14px;opacity:.85}
-.hb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.hb span{display:flex;gap:6px}.hb button{min-height:36px;font-size:13px;background:rgba(255,255,255,.6);border-color:transparent;color:#10223a}
+.hb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.hb span{display:flex;gap:6px}.hb button{min-height:36px;font-size:13px;background:rgba(255,255,255,.16);color:#fff!important;border-color:transparent;color:#10223a}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
-.sum div{background:rgba(255,255,255,.55);border-radius:14px;padding:10px 12px}
+.sum div{background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px}
 .sum b{display:block;font:700 clamp(18px,5vw,24px) Outfit,sans-serif;white-space:nowrap}
 .sum span{font-size:13px}
-.sum .hot{background:#10223a;color:#fff}.sum .hot b{color:var(--or)}
+.sum .hot{background:#fff;color:#0f1f3d}.sum .hot b{color:#1d4fa8}
 </style>
 <header class="top"><div class="wrap">
   <h1>Conti di Casa</h1>
@@ -57,13 +57,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @keyframes pop{from{transform:translateY(-6px);opacity:0}}
 .sec h2{font-size:18px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
 .sec h2 small{font:500 13px Inter,sans-serif;color:var(--mut)}
-.bill{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.bill{background:var(--card);border:1px solid var(--ln);box-shadow:0 1px 3px rgba(15,31,61,.06);border-radius:16px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
 .bill.late{border-left:5px solid var(--red)}.bill.soon{border-left:5px solid var(--or)}
 .bill h3{font-size:16px;overflow-wrap:anywhere}
 .amt{font:700 17px Outfit,sans-serif;white-space:nowrap;text-align:right}
 .meta{grid-column:1/-1;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 10px}
-.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--bg);white-space:nowrap}
-.chip.al{background:var(--or);color:#10223a}.chip.rm{background:#10223a;color:#fff}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;background:var(--soft);color:var(--skyd);white-space:nowrap}
+.chip.al{background:var(--or);color:#10223a}.chip.rm{background:var(--sky);color:#fff}
 .acts{grid-column:1/-1;display:flex;gap:6px;margin-top:6px}
 .acts button{min-height:38px;font-size:14px;flex:1}
 .acts .pay{background:var(--ok);color:#fff;border-color:transparent}
@@ -99,7 +99,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 .bar .wrap{display:flex;gap:6px;padding:0}.bar button{padding:0 8px;font-size:15px}
 .bar button{flex:1}
-.bar .main{flex:1.4;background:var(--or);color:#10223a;border-color:transparent}
+.bar .main{flex:1.4;background:var(--sky);color:#fff;border-color:transparent}
 .sheet{position:fixed;inset:0;background:rgba(6,14,26,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.on{display:flex}
 .panel{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto}
@@ -109,7 +109,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .panel textarea{min-height:64px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.btns button{flex:1 1 140px}
-.pri{background:var(--sky);color:#10223a;border-color:transparent}
+.pri{background:var(--sky);color:#fff;border-color:transparent}
 .demo{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.demo button{flex:1 1 130px;font-size:14px;min-height:40px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}.hint.busy{color:var(--skyd);font-weight:600}.hint.busy::before{content:'';display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:6px;vertical-align:-1px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .q p{margin:0 0 8px}
