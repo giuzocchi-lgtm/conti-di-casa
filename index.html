@@ -87,6 +87,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
   <section class="sec"><h2>Scadute <small id="nLate"></small></h2><div id="late"></div></section>
   <section class="sec"><h2>In scadenza (7 giorni) <small id="nSoon"></small></h2><div id="soon"></div></section>
   <section class="sec"><h2>Da pagare <small id="nLater"></small></h2><div id="later"></div></section>
+  <section class="sec"><h2>Pagamenti ricorrenti <small id="nRec"></small></h2><div id="rec"></div></section>
   <details class="arc"><summary id="arcT">Archivio</summary><div id="arc"></div></details>
   <details class="arc" id="docsBox"><summary id="docT">Documenti per fornitore</summary>
     <input id="q" type="search" placeholder="Cerca fornitore, n. fattura, descrizione" aria-label="Cerca documenti">
@@ -96,9 +97,9 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 
 <style>
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-.bar .wrap{display:flex;gap:8px;padding:0}
+.bar .wrap{display:flex;gap:6px;padding:0}.bar button{padding:0 8px;font-size:15px}
 .bar button{flex:1}
-.bar .main{background:var(--or);color:#10223a;border-color:transparent}
+.bar .main{flex:1.4;background:var(--or);color:#10223a;border-color:transparent}
 .sheet{position:fixed;inset:0;background:rgba(6,14,26,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.on{display:flex}
 .panel{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto}
@@ -112,10 +113,13 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .demo{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.demo button{flex:1 1 130px;font-size:14px;min-height:40px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}.hint.busy{color:var(--skyd);font-weight:600}.hint.busy::before{content:'';display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:6px;vertical-align:-1px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .q p{margin:0 0 8px}
+.panel select{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.bill.tpl{border-left:5px solid var(--sky)}
 </style>
 <nav class="bar"><div class="wrap">
   <button class="main" id="bScan">Foto o PDF fattura</button>
-  <button id="bMan">Inserisci a mano</button>
+  <button id="bMan">A mano</button>
+  <button id="bRec">Ricorrente</button>
 </div></nav>
 <input type="file" id="file" accept="image/*,application/pdf" hidden>
 
@@ -147,6 +151,21 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
   <label for="sTok">Codice di accesso</label><input id="sTok" type="password" required autocomplete="off">
   <p class="hint" id="setMsg" aria-live="polite"></p>
   <div class="btns"><button type="button" id="setClose">Chiudi</button><button class="pri">Salva e prova</button></div>
+</form></div>
+
+<div class="sheet" id="sRec"><form class="panel" id="recForm">
+  <h2 id="rTitle">Pagamento ricorrente</h2>
+  <p class="hint">Affitto, leasing, premi… L'app crea ogni scadenza circa un mese prima, con l'allarme nel calendario.</p>
+  <label for="rCred">Per chi / fornitore</label><input id="rCred" required placeholder="Es. Affitto appartamento">
+  <div class="row"><div><label for="rAmt">Importo CHF</label><input id="rAmt" inputmode="decimal" required></div>
+  <div><label for="rFreq">Ogni</label><select id="rFreq"><option value="1">mese</option><option value="2">2 mesi</option><option value="3">3 mesi</option><option value="6">6 mesi</option><option value="12">anno</option></select></div></div>
+  <div class="row"><div><label for="rDue">Prima scadenza</label><input id="rDue" type="date" required></div>
+  <div><label for="rEnd">Fino a (facoltativo)</label><input id="rEnd" type="date"></div></div>
+  <label for="rIban">IBAN</label><input id="rIban" autocomplete="off">
+  <label for="rRef">Riferimento</label><input id="rRef" autocomplete="off">
+  <label for="rTxt">Descrizione</label><input id="rTxt" placeholder="Es. pigione mensile">
+  <p class="hint" id="rMsg" aria-live="polite"></p>
+  <div class="btns"><button type="button" id="rCancel">Annulla</button><button class="pri">Salva</button></div>
 </form></div>
 
 <div class="sheet" id="sAsk"><div class="panel q">
@@ -186,7 +205,7 @@ async function api(action,data={}){
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);cache();render();
+  try{const j=await api('list');bills=j.bills.map(fix);cache();render();genRecurring();
     note('Sincronizzato con Google: '+bills.length+' fatture · '+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
@@ -216,7 +235,7 @@ function card(b,arc){
   const d=days(b.due),open=b.st==='open';
   const cls=open?(d<0?'late':d<=7?'soon':''):'';
   const when=open?(d<0?'scaduta da '+(-d)+' g':d===0?'scade oggi':'tra '+d+' g'):(b.st==='paid'?'pagata':b.st==='arch'?'archiviata':'sostituita da richiamo');
-  const chips=(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'');
+  const chips=(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">Ricorrente</span>':'');
   return `<article class="bill ${cls}"><h3>${esc(b.cred)}</h3><div class="amt">${esc(chf(b.amt))}</div>
   <div class="meta"><span>${esc(fmtD(b.due))} · ${esc(when)}</span>${b.no?'<span>N. '+esc(b.no)+'</span>':''}${chips}${b.fee?'<span>spese sollecito '+esc(chf(b.fee))+'</span>':''}</div>
   ${b.txt?'<div class="meta">'+esc(b.txt)+'</div>':''}
@@ -241,17 +260,74 @@ function render(){
   $('sum').innerHTML=`<div class="hot"><b>${L.length+S.length}</b><span>con allarme</span></div><div><b>${esc(chf(tot(open)))}</b><span>da pagare</span></div><div><b>${open.length}</b><span>aperte</span></div>`;
   const putL=(id,a,n)=>{$(id).innerHTML=a.length?a.map(b=>card(b)).join(''):'<p class="empty">Niente qui.</p>';$(n).textContent=a.length?chf(tot(a)):''};
   putL('late',L,'nLate');putL('soon',S,'nSoon');putL('later',F,'nLater');
-  const A=bills.filter(b=>b.st!=='open').sort((a,b)=>String(b.due).localeCompare(String(a.due)));
+  const A=bills.filter(b=>b.st!=='open'&&b.kind!=='modello').sort((a,b)=>String(b.due).localeCompare(String(a.due)));
   $('arcT').textContent='Archivio ('+A.length+')';
   $('arc').innerHTML=A.map(b=>card(b,1)).join('')||'<p class="empty">Vuoto.</p>';
+  renderRec();
   renderDocs();
 }
 $('q').oninput=renderDocs;
 
+/* ---------- pagamenti ricorrenti ----------
+   Un "modello" è una riga con kind='modello': st 'rec' (attivo) o 'stop'.
+   due = prossima scadenza da creare; orig = "mesi|fine|giorno" (es. "1|2027-12-31|31").
+   Ogni scadenza creata ha id = idModello + '-' + data: se due telefoni la creano insieme, resta una sola. */
+const FREQ={1:'ogni mese',2:'ogni 2 mesi',3:'ogni 3 mesi',6:'ogni 6 mesi',12:'ogni anno'};
+const LOOKAHEAD=35;
+const cfgRec=t=>{const [m,end,day]=String(t.orig||'1||').split('|');return {m:Number(m)||1,end:end||'',day:Number(day)||parseD(t.due).getDate()}};
+function addMonths(isoD,m,day){const d=parseD(isoD);const y=d.getFullYear(),mo=d.getMonth()+m;
+  const last=new Date(y,mo+1,0).getDate();return iso(new Date(y,mo,Math.min(day,last)))}
+function renderRec(){
+  const T=bills.filter(b=>b.kind==='modello'&&b.st==='rec').sort((a,b)=>String(a.cred).localeCompare(String(b.cred)));
+  const tot=T.reduce((s,t)=>s+Number(t.amt||0)*12/cfgRec(t).m,0);
+  $('nRec').textContent=T.length?'≈ '+chf(tot/12)+' al mese':'';
+  $('rec').innerHTML=T.length?T.map(t=>{const c=cfgRec(t);const fin=c.end&&t.due>c.end;
+    return `<article class="bill tpl"><h3>${esc(t.cred)}</h3><div class="amt">${esc(chf(t.amt))}</div>
+    <div class="meta"><span>${esc(FREQ[c.m]||'ogni '+c.m+' mesi')}</span><span>${fin?'concluso':'prossima da creare: '+esc(fmtD(t.due))}</span>${c.end?'<span>fino al '+esc(fmtD(c.end))+'</span>':''}</div>
+    ${t.txt?'<div class="meta">'+esc(t.txt)+'</div>':''}
+    <div class="acts"><button data-redit="${esc(t.id)}">Modifica</button><button data-rstop="${esc(t.id)}">Ferma</button></div></article>`}).join('')
+    :'<p class="empty">Nessuno. Premi "Ricorrente" per aggiungere affitto, leasing, premi…</p>';
+}
+function genRecurring(){
+  const limit=plus(LOOKAHEAD),out=[];
+  bills.filter(b=>b.kind==='modello'&&b.st==='rec').forEach(t0=>{
+    const t={...t0},c=cfgRec(t);let n=0,changed=false;
+    while(t.due<=limit&&(!c.end||t.due<=c.end)&&n<24){
+      const id=t.id+'-'+t.due;
+      if(!bills.some(b=>b.id===id))out.push({id,cred:t.cred,iban:t.iban,amt:t.amt,due:t.due,ref:t.ref,no:t.cred+' '+fmtD(t.due).slice(3),orig:'',kind:'ric',txt:t.txt,st:'open',hist:[],docs:[]});
+      t.due=addMonths(t.due,c.m,c.day);n++;changed=true;
+    }
+    if(changed)out.push(t);
+  });
+  if(out.length){saveMany(out);const k=out.filter(b=>b.kind==='ric').length;if(k)toast(`<b>${k} scadenz${k>1?'e':'a'} ricorrent${k>1?'i':'e'} creat${k>1?'e':'a'}</b>, con allarme nel calendario.`,'')}
+}
+let recEdit=null;
+function openRec(t){
+  recEdit=t||null;$('rMsg').textContent='';$('rTitle').textContent=t?'Modifica ricorrente':'Pagamento ricorrente';
+  const c=t?cfgRec(t):{m:1,end:''};
+  $('rCred').value=t?t.cred:'';$('rAmt').value=t?t.amt:'';$('rFreq').value=String(c.m);
+  $('rDue').value=t?t.due:plus(1);$('rEnd').value=c.end;$('rIban').value=t?t.iban||'':'';$('rRef').value=t?t.ref||'':'';$('rTxt').value=t?t.txt||'':'';
+  $('rDue').previousElementSibling.textContent=t?'Prossima scadenza da creare':'Prima scadenza';
+  $('sRec').classList.add('on');
+}
+$('bRec').onclick=()=>{if(!cfg.url)return openSet();openRec()};
+$('rCancel').onclick=()=>$('sRec').classList.remove('on');
+$('recForm').onsubmit=e=>{e.preventDefault();
+  const amt=parseFloat($('rAmt').value.replace(/'/g,'').replace(',','.'));if(!(amt>0)){$('rAmt').focus();return}
+  const due=$('rDue').value,end=$('rEnd').value;if(end&&end<due){$('rMsg').textContent='La data "fino a" è prima della prima scadenza.';return}
+  const t={...(recEdit||{id:'r'+newId(),hist:[],docs:[]}),kind:'modello',st:'rec',cred:$('rCred').value.trim(),amt,due,
+    iban:$('rIban').value.replace(/\s/g,''),ref:$('rRef').value.trim(),txt:$('rTxt').value.trim(),
+    orig:[$('rFreq').value,end,parseD(due).getDate()].join('|')};
+  $('sRec').classList.remove('on');
+  bills=bills.filter(b=>b.id!==t.id).concat(t);
+  toast(`<b>Ricorrente salvato:</b> ${esc(t.cred)}, ${esc(chf(t.amt))} ${esc(FREQ[$('rFreq').value])}.${recEdit?' Le scadenze già create restano come sono.':''}`,'');
+  recEdit=null;saveMany([t]).then(genRecurring);
+};
+
 /* ---------- riconoscimento doppioni / richiami ---------- */
 function classify(n){
   const sameCred=b=>(n.iban&&norm(b.iban)===norm(n.iban))||norm(b.cred)===norm(n.cred);
-  const pool=bills.filter(sameCred);
+  const pool=bills.filter(b=>b.kind!=='modello'&&sameCred(b));
   const kw=REM.test(n.txt)||n.kind==='richiamo';
   const refHit=b=>(n.orig&&b.no&&norm(b.no)===norm(n.orig))||(n.ref&&norm(b.ref)===norm(n.ref))||(n.no&&norm(b.no)===norm(n.no))||(b.no&&norm(n.txt).includes(norm(b.no)));
   for(const b of pool.filter(refHit)){
@@ -366,6 +442,13 @@ document.body.addEventListener('click',e=>{
   if(p){upsert({...bills.find(b=>b.id===p),st:'paid',paidAt:iso(new Date())});toast('Segnata come pagata. Allarme tolto dal calendario.','')}
   if(a){upsert({...bills.find(b=>b.id===a),st:'arch'})}
   if(v)openView(v,Number(t.dataset.i));
+  if(t.dataset.redit)openRec(bills.find(b=>b.id===t.dataset.redit));
+  if(t.dataset.rstop){const m=bills.find(b=>b.id===t.dataset.rstop);
+    $('askTxt').innerHTML=`Fermare il pagamento ricorrente <b>${esc(m.cred)}</b>? Non verranno più create nuove scadenze; quelle già in lista restano.`;
+    $('askBtns').innerHTML='<button data-r="no">Annulla</button><button class="pri" data-r="si">Ferma</button>';
+    $('sAsk').classList.add('on');
+    $('askBtns').onclick=e=>{const a=e.target.closest('button')?.dataset.r;if(!a)return;$('sAsk').classList.remove('on');
+      if(a==='si'){upsert({...m,st:'stop'});toast('Ricorrente fermato.','')}}}
 });
 render();load();
 }
