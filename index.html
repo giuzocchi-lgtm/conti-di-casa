@@ -205,7 +205,7 @@ async function api(action,data={}){
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);cache();render();genRecurring();
+  try{const j=await api('list');bills=j.bills.map(fix);cache();render();processMail();genRecurring();
     note('Sincronizzato con Google: '+bills.length+' fatture · '+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
@@ -235,13 +235,13 @@ function card(b,arc){
   const d=days(b.due),open=b.st==='open';
   const cls=open?(d<0?'late':d<=7?'soon':''):'';
   const when=open?(d<0?'scaduta da '+(-d)+' g':d===0?'scade oggi':'tra '+d+' g'):(b.st==='paid'?'pagata':b.st==='arch'?'archiviata':'sostituita da richiamo');
-  const chips=(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">Ricorrente</span>':'');
+  const chips=(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">Ricorrente</span>':'')+(b.kind==='mailq'?'<span class="chip al">Da mail: controlla</span>':'');
   return `<article class="bill ${cls}"><h3>${esc(b.cred)}</h3><div class="amt">${esc(chf(b.amt))}</div>
   <div class="meta"><span>${esc(fmtD(b.due))} · ${esc(when)}</span>${b.no?'<span>N. '+esc(b.no)+'</span>':''}${chips}${b.fee?'<span>spese sollecito '+esc(chf(b.fee))+'</span>':''}</div>
   ${b.txt?'<div class="meta">'+esc(b.txt)+'</div>':''}
   ${b.hist.length?'<div class="meta">Collegata a: '+b.hist.map(esc).join(', ')+'</div>':''}
   ${docBtns(b)}
-  ${open&&!arc?`<div class="acts"><button class="pay" data-pay="${esc(b.id)}">Pagata</button><button data-arc="${esc(b.id)}">Archivia</button></div>`:''}</article>`;
+  ${open&&!arc?`<div class="acts">${b.kind==='mailq'?`<button data-ok="${esc(b.id)}">Dati giusti</button>`:''}<button class="pay" data-pay="${esc(b.id)}">Pagata</button><button data-arc="${esc(b.id)}">Archivia</button></div>`:''}</article>`;
 }
 function renderDocs(){
   const q=norm($('q').value);
@@ -267,6 +267,36 @@ function render(){
   renderDocs();
 }
 $('q').oninput=renderDocs;
+
+/* ---------- fatture arrivate da Gmail (kind 'mail'): doppioni e richiami come per le foto ---------- */
+function processMail(){
+  const M=bills.filter(b=>b.kind==='mail');if(!M.length)return;
+  const out=[],msg=[];
+  M.forEach(m0=>{
+    const m={...m0,kind:''};
+    const keep=bills;bills=bills.filter(b=>b.id!==m.id&&b.kind!=='mail');
+    if(/^Richiamo/.test(m.txt))m.kind='richiamo';
+    const r=m.amt>0?classify(m):{t:'ask0'};
+    bills=keep;
+    if(r.t==='dup'){
+      out.push({...r.b,docs:[...r.b.docs,...m.docs.map(d=>({...d,label:'Copia da mail'}))]},{...m,st:'arch',kind:''});
+      msg.push(esc(m.cred)+': doppione, archiviato');
+    }else if(r.t==='rem'){
+      const old=r.b,fee=Math.round((m.amt-old.amt)*100)/100;
+      const n={...m,kind:'rem',hist:[...(old.hist||[]),(old.no||'fattura')+' del '+fmtD(old.due)],docs:[...(old.docs||[]),...m.docs]};
+      if(fee>0)n.fee=fee;
+      if(old.st!=='paid')out.push({...old,st:'replaced'});
+      out.push(n);
+      msg.push(esc(m.cred)+(old.st==='paid'?': <b>richiamo di una fattura già pagata</b>, controlla':': richiamo, sostituisce '+esc(old.no||'la fattura precedente')));
+    }else if(r.t==='new'){
+      out.push({...m,kind:''});msg.push(esc(m.cred)+' '+esc(chf(m.amt)));
+    }else{
+      out.push({...m,kind:'mailq'});msg.push(esc(m.cred)+': da controllare');
+    }
+  });
+  saveMany(out);
+  toast('<b>Da Gmail: '+M.length+' document'+(M.length>1?'i':'o')+'.</b> '+msg.join(' · ')+'.','');
+}
 
 /* ---------- pagamenti ricorrenti ----------
    Un "modello" è una riga con kind='modello': st 'rec' (attivo) o 'stop'.
@@ -442,6 +472,7 @@ document.body.addEventListener('click',e=>{
   if(p){upsert({...bills.find(b=>b.id===p),st:'paid',paidAt:iso(new Date())});toast('Segnata come pagata. Allarme tolto dal calendario.','')}
   if(a){upsert({...bills.find(b=>b.id===a),st:'arch'})}
   if(v)openView(v,Number(t.dataset.i));
+  if(t.dataset.ok)upsert({...bills.find(b=>b.id===t.dataset.ok),kind:''});
   if(t.dataset.redit)openRec(bills.find(b=>b.id===t.dataset.redit));
   if(t.dataset.rstop){const m=bills.find(b=>b.id===t.dataset.rstop);
     $('askTxt').innerHTML=`Fermare il pagamento ricorrente <b>${esc(m.cred)}</b>? Non verranno più create nuove scadenze; quelle già in lista restano.`;

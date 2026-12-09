@@ -156,13 +156,22 @@ function photo_(req) {
 function read_(req) {
   const mime = req.mime === 'application/pdf' ? 'application/pdf' : 'image/jpeg';
   const bytes = Utilities.base64Decode(req.data);
+  const doc = storeDoc_(bytes, mime, '');
+  const r = askClaude_(req.data, mime);
+  return { doc: doc, fields: r.fields, error: r.error };
+}
+
+function storeDoc_(bytes, mime, hint) {
   const root = DriveApp.getFolderById(P.getProperty('ROOT_ID'));
   const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH-mm-ss');
-  const file = inbox_(root).createFile(Utilities.newBlob(bytes, mime, stamp + (mime === 'application/pdf' ? '.pdf' : '.jpg')));
-  const doc = { id: file.getId(), url: file.getUrl(), at: stamp.slice(0, 10), mime: mime };
+  const ext = mime === 'application/pdf' ? '.pdf' : mime === 'image/png' ? '.png' : '.jpg';
+  const file = inbox_(root).createFile(Utilities.newBlob(bytes, mime, stamp + (hint ? ' ' + hint : '') + ext));
+  return { id: file.getId(), url: file.getUrl(), at: stamp.slice(0, 10), mime: mime };
+}
 
+function askClaude_(b64, mime) {
   const key = P.getProperty('ANTHROPIC_API_KEY');
-  if (!key) return { doc: doc, fields: null, error: 'Chiave Claude mancante' };
+  if (!key) return { fields: null, error: 'Chiave Claude mancante' };
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const prompt = 'Oggi è ' + today + '. Sei un lettore di fatture svizzere. Il documento allegato è da pagare (fattura, richiamo/sollecito/Mahnung/rappel, piano di pagamento o altro), in italiano, tedesco o francese.\n' +
     'Leggi tutto il testo e rispondi SOLO con un oggetto JSON, senza altro testo, con queste chiavi (stringa vuota se manca):\n' +
@@ -172,17 +181,81 @@ function read_(req) {
     '"fattura_originale":"se è un richiamo: numero della fattura originale","spese_sollecito":"numero o vuoto","descrizione":"per cosa è, massimo 8 parole","testo":"frasi chiave, massimo 30 parole",' +
     '"rate":"se piano di pagamento: elenco [{\\"scadenza\\":\\"AAAA-MM-GG\\",\\"importo\\":\\"...\\"}], altrimenti []"}';
   const part = mime === 'application/pdf'
-    ? { type: 'document', source: { type: 'base64', media_type: mime, data: req.data } }
-    : { type: 'image', source: { type: 'base64', media_type: mime, data: req.data } };
+    ? { type: 'document', source: { type: 'base64', media_type: mime, data: b64 } }
+    : { type: 'image', source: { type: 'base64', media_type: mime, data: b64 } };
   const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
     method: 'post', muteHttpExceptions: true, contentType: 'application/json',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     payload: JSON.stringify({ model: P.getProperty('MODEL') || DEFAULT_MODEL, max_tokens: 1500, messages: [{ role: 'user', content: [part, { type: 'text', text: prompt }] }] })
   });
-  if (res.getResponseCode() !== 200) return { doc: doc, fields: null, error: 'Claude ha risposto ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200) };
+  if (res.getResponseCode() !== 200) return { fields: null, error: 'Claude ha risposto ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200) };
   const text = (JSON.parse(res.getContentText()).content || []).filter(c => c.type === 'text').map(c => c.text).join('');
   const m = text.match(/\{[\s\S]*\}/);
   let fields = null;
   try { fields = m ? JSON.parse(m[0]) : null; } catch (e) { fields = null; }
-  return { doc: doc, fields: fields, error: fields ? '' : 'Risposta non leggibile' };
+  return { fields: fields, error: fields ? '' : 'Risposta non leggibile' };
+}
+
+/* ---------- import automatico da Gmail ----------
+   Prende le mail con PDF/immagini:
+   - dai mittenti nella proprietà GMAIL_FROM (es. "sunrise.ch, css.ch, ail.ch")
+   - oppure con l'etichetta "Conti di Casa/Da importare" messa da te a mano.
+   Dopo l'import la mail riceve l'etichetta "Conti di Casa/Importata".
+   Le fatture arrivano nell'app con kind='mail': l'app controlla doppioni e richiami alla prossima apertura. */
+const LBL_TODO = 'Conti di Casa/Da importare';
+const LBL_DONE = 'Conti di Casa/Importata';
+
+function setupMail() {
+  GmailApp.getUserLabelByName('Conti di Casa') || GmailApp.createLabel('Conti di Casa');
+  GmailApp.getUserLabelByName(LBL_TODO) || GmailApp.createLabel(LBL_TODO);
+  GmailApp.getUserLabelByName(LBL_DONE) || GmailApp.createLabel(LBL_DONE);
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'importMail').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('importMail').timeBased().everyHours(1).create();
+  if (!P.getProperty('GMAIL_FROM')) P.setProperty('GMAIL_FROM', 'sunrise.ch');
+  Logger.log('Import Gmail attivo ogni ora. Mittenti: ' + P.getProperty('GMAIL_FROM'));
+  importMail();
+}
+
+function importMail() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    const from = String(P.getProperty('GMAIL_FROM') || '').split(/[,;\s]+/).filter(Boolean);
+    const parts = from.map(f => 'from:' + f);
+    parts.push('label:conti-di-casa-da-importare');
+    const q = 'has:attachment newer_than:60d -label:conti-di-casa-importata (' + parts.join(' OR ') + ')';
+    const done = GmailApp.getUserLabelByName(LBL_DONE) || GmailApp.createLabel(LBL_DONE);
+    const todo = GmailApp.getUserLabelByName(LBL_TODO);
+    let n = 0;
+    GmailApp.search(q, 0, 10).forEach(th => {
+      th.getMessages().forEach(msg => {
+        msg.getAttachments({ includeInlineImages: false }).forEach((att, i) => {
+          const mime = att.getContentType();
+          if (!/^(application\/pdf|image\/(jpeg|png))$/.test(mime) || att.getSize() > 9e6) return;
+          const bytes = att.getBytes();
+          const doc = storeDoc_(bytes, mime, 'mail');
+          const r = askClaude_(Utilities.base64Encode(bytes), mime);
+          const f = r.fields || {};
+          if (r.fields && f.tipo === 'altro' && !Number(String(f.importo || '').replace(/[^0-9.]/g, ''))) return; // allegato che non è da pagare
+          const sender = msg.getFrom().replace(/<.*>/, '').replace(/"/g, '').trim();
+          const amt = Number(String(f.importo || '').replace(/[^0-9.,]/g, '').replace(/,(\d{2})$/, '.$1').replace(/,/g, '')) || 0;
+          const due = /^\d{4}-\d{2}-\d{2}$/.test(f.scadenza || '') ? f.scadenza
+            : Utilities.formatDate(new Date(Date.now() + 30 * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          const label = f.tipo === 'richiamo' ? 'Richiamo' : f.tipo === 'piano_pagamento' ? 'Piano pagamento' : 'Fattura';
+          saveOne_({
+            id: 'm' + msg.getId() + '-' + i, cred: f.fornitore || sender, iban: String(f.iban || '').replace(/\s/g, ''),
+            amt: amt, due: due, ref: String(f.riferimento || '').replace(/\s/g, ''), no: f.numero_fattura || '', orig: f.fattura_originale || '',
+            kind: 'mail', st: 'open', fee: '', hist: [],
+            txt: [f.tipo === 'richiamo' ? 'Richiamo' : '', f.descrizione, f.testo, f.spese_sollecito ? 'spese di sollecito ' + f.spese_sollecito : '',
+                  r.fields ? '' : 'NON LETTA: ' + r.error, f.scadenza ? '' : 'scadenza non trovata (+30 giorni)', 'Da mail: ' + msg.getSubject()].filter(Boolean).join(' · '),
+            docs: [Object.assign(doc, { label: label })]
+          });
+          n++;
+        });
+      });
+      th.addLabel(done);
+      if (todo) th.removeLabel(todo);
+    });
+    if (n) Logger.log('Importati ' + n + ' documenti da Gmail');
+  } finally { lock.releaseLock(); }
 }

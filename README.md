@@ -59,6 +59,20 @@ Tempo di installazione: circa 20 minuti.
 
 ---
 
+## 6. Import automatico da Gmail (facoltativo)
+
+1. Incolla in Apps Script il `Code.gs` aggiornato e salva.
+2. Proprietà script → aggiungi `GMAIL_FROM` con i mittenti separati da virgola, es. `sunrise.ch, css.ch, ail.ch`.
+3. Scegli la funzione **setupMail** → **Esegui** → autorizza l'accesso a Gmail.
+4. **Gestisci deployment → modifica → Versione: Nuova versione → Esegui il deployment** (l'URL resta lo stesso).
+
+Da quel momento, ogni ora:
+- le mail con PDF/immagini dei mittenti scelti vengono lette da Claude e messe nell'app con l'allarme;
+- qualsiasi altra mail: mettile tu l'etichetta **Conti di Casa/Da importare**;
+- le mail importate ricevono l'etichetta **Conti di Casa/Importata** (non vengono lette due volte).
+
+Alla prima apertura dell'app le fatture arrivate per mail passano dal controllo doppioni/richiami. Se il caso è incerto compare "Da mail: controlla" con il pulsante **Dati giusti**.
+
 ## Come lavora
 
 - **Foto**: viene letto anche il QR svizzero. Importo, IBAN e riferimento presi dal QR (esatti), il resto dal testo.
