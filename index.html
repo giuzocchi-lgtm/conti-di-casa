@@ -115,6 +115,8 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .q p{margin:0 0 8px}
 .panel select{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 .bill.tpl{border-left:5px solid var(--sky)}
+.panel .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;margin-top:14px;cursor:pointer}.panel .chk input{width:22px;height:22px;min-height:0;flex:none;margin:1px 0 0;accent-color:var(--sky)}
+.bill.auto{background:var(--soft);border-style:dashed}
 </style>
 <nav class="bar"><div class="wrap">
   <button class="main" id="bScan">Foto / PDF</button>
@@ -164,6 +166,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
   <label for="rIban">IBAN</label><input id="rIban" autocomplete="off">
   <label for="rRef">Riferimento</label><input id="rRef" autocomplete="off">
   <label for="rTxt">Descrizione</label><input id="rTxt" placeholder="Es. pigione mensile">
+  <label class="chk" for="rAuto"><input type="checkbox" id="rAuto" checked> <span><b>Addebito automatico</b> (ordine permanente / LSV / eBill): alla scadenza viene segnato pagato da solo, senza allarme</span></label>
   <p class="hint" id="rMsg" aria-live="polite"></p>
   <div class="btns"><button type="button" id="rCancel">Annulla</button><button class="pri">Salva</button></div>
 </form></div>
@@ -206,7 +209,7 @@ async function api(action,data={}){
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);cache();render();processMail();genRecurring();
+  try{const j=await api('list');bills=j.bills.map(fix);cache();render();processMail();processAuto();genRecurring();
     note('Sincronizzato con Google: '+bills.length+' fatture · '+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
@@ -233,10 +236,10 @@ $('bSync').onclick=load;
 /* ---------- vista ---------- */
 const docBtns=b=>b.docs.length?'<div class="thumbs">'+b.docs.map((d,i)=>`<button data-v="${esc(b.id)}" data-i="${i}">${esc(d.label||'Documento')} ${esc(fmtD(d.at))}</button>`).join('')+'</div>':'';
 function card(b,arc){
-  const d=days(b.due),open=b.st==='open';
-  const cls=open?(d<0?'late':d<=7?'soon':''):'';
-  const when=open?(d<0?'scaduta da '+(-d)+' g':d===0?'scade oggi':'tra '+d+' g'):(b.st==='paid'?'pagata':b.st==='arch'?'archiviata':'sostituita da richiamo');
-  const chips=(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">Ricorrente</span>':'')+(b.kind==='mailq'?'<span class="chip al">Da mail: controlla</span>':'');
+  const d=days(b.due),open=b.st==='open',auto=b.st==='auto';
+  const cls=auto?'auto':open?(d<0?'late':d<=7?'soon':''):'';
+  const when=auto?(d===0?'addebito oggi':'addebito tra '+d+' g'):open?(d<0?'scaduta da '+(-d)+' g':d===0?'scade oggi':'tra '+d+' g'):(b.st==='paid'?'pagata':b.st==='arch'?'archiviata':'sostituita da richiamo');
+  const chips=(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">'+(auto||b.paidAt===b.due&&b.st==='paid'?'Addebito automatico':'Ricorrente')+'</span>':'')+(b.kind==='mailq'?'<span class="chip al">Da mail: controlla</span>':'');
   return `<article class="bill ${cls}"><h3>${esc(b.cred)}</h3><div class="amt">${esc(chf(b.amt))}</div>
   <div class="meta"><span>${esc(fmtD(b.due))} · ${esc(when)}</span>${b.kind==='ric'?'<span>'+esc(meseAnno(b.due))+'</span>':b.no?'<span>N. '+esc(b.no)+'</span>':''}${chips}${b.fee?'<span>spese sollecito '+esc(chf(b.fee))+'</span>':''}</div>
   ${b.txt?'<div class="meta">'+esc(b.txt)+'</div>':''}
@@ -255,13 +258,14 @@ function renderDocs(){
     ||'<p class="empty">'+(all.length?'Nessun risultato.':'Ancora nessun documento salvato.')+'</p>';
 }
 function render(){
-  const open=bills.filter(b=>b.st==='open').sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+  const open=bills.filter(b=>b.st==='open'||b.st==='auto').sort((a,b)=>String(a.due).localeCompare(String(b.due)));
   const L=open.filter(b=>days(b.due)<0),S=open.filter(b=>{const d=days(b.due);return d>=0&&d<=7}),F=open.filter(b=>days(b.due)>7);
+  const alarms=open.filter(b=>b.st==='open'&&days(b.due)<=7).length;
   const tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0);
-  $('sum').innerHTML=`<div class="hot"><b>${L.length+S.length}</b><span>allarmi</span></div><div><b><small>CHF</small>${esc(chf(tot(open)).replace('CHF ',''))}</b><span>da pagare</span></div><div><b>${open.length}</b><span>aperte</span></div>`;
+  $('sum').innerHTML=`<div class="hot"><b>${alarms}</b><span>allarmi</span></div><div><b><small>CHF</small>${esc(chf(tot(open)).replace('CHF ',''))}</b><span>da pagare</span></div><div><b>${open.length}</b><span>aperte</span></div>`;
   const putL=(id,a,n)=>{$(id).innerHTML=a.length?a.map(b=>card(b)).join(''):'<p class="empty">Niente qui.</p>';$(n).textContent=a.length?chf(tot(a)):''};
   putL('late',L,'nLate');putL('soon',S,'nSoon');putL('later',F,'nLater');
-  const A=bills.filter(b=>b.st!=='open'&&b.kind!=='modello').sort((a,b)=>String(b.due).localeCompare(String(a.due)));
+  const A=bills.filter(b=>b.st!=='open'&&b.st!=='auto'&&b.kind!=='modello').sort((a,b)=>String(b.due).localeCompare(String(a.due)));
   $('arcT').textContent='Archivio ('+A.length+')';
   $('arc').innerHTML=A.map(b=>card(b,1)).join('')||'<p class="empty">Vuoto.</p>';
   renderRec();
@@ -305,7 +309,7 @@ function processMail(){
    Ogni scadenza creata ha id = idModello + '-' + data: se due telefoni la creano insieme, resta una sola. */
 const FREQ={1:'ogni mese',2:'ogni 2 mesi',3:'ogni 3 mesi',6:'ogni 6 mesi',12:'ogni anno'};
 const LOOKAHEAD=35;
-const cfgRec=t=>{const [m,end,day]=String(t.orig||'1||').split('|');return {m:Number(m)||1,end:end||'',day:Number(day)||parseD(t.due).getDate()}};
+const cfgRec=t=>{const [m,end,day,auto]=String(t.orig||'1||').split('|');return {m:Number(m)||1,end:end||'',day:Number(day)||parseD(t.due).getDate(),auto:auto==='1'}};
 function addMonths(isoD,m,day){const d=parseD(isoD);const y=d.getFullYear(),mo=d.getMonth()+m;
   const last=new Date(y,mo+1,0).getDate();return iso(new Date(y,mo,Math.min(day,last)))}
 function renderRec(){
@@ -314,10 +318,14 @@ function renderRec(){
   $('nRec').textContent=T.length?'≈ '+chf(tot/12)+' al mese':'';
   $('rec').innerHTML=T.length?T.map(t=>{const c=cfgRec(t);const fin=c.end&&t.due>c.end;
     return `<article class="bill tpl"><h3>${esc(t.cred)}</h3><div class="amt">${esc(chf(t.amt))}</div>
-    <div class="meta"><span>${esc(FREQ[c.m]||'ogni '+c.m+' mesi')}</span><span>${fin?'concluso':'prossima da creare: '+esc(fmtD(t.due))}</span>${c.end?'<span>fino al '+esc(fmtD(c.end))+'</span>':''}</div>
+    <div class="meta"><span>${esc(FREQ[c.m]||'ogni '+c.m+' mesi')}${c.auto?' · addebito automatico':''}</span><span>${fin?'concluso':'prossima da creare: '+esc(fmtD(t.due))}</span>${c.end?'<span>fino al '+esc(fmtD(c.end))+'</span>':''}</div>
     ${t.txt?'<div class="meta">'+esc(t.txt)+'</div>':''}
     <div class="acts"><button data-redit="${esc(t.id)}">Modifica</button><button data-rstop="${esc(t.id)}">Ferma</button></div></article>`}).join('')
     :'<p class="empty">Nessuno. Premi "Ricorrente" per aggiungere affitto, leasing, premi…</p>';
+}
+function processAuto(){
+  const due=bills.filter(b=>b.st==='auto'&&days(b.due)<=0).map(b=>({...b,st:'paid',paidAt:b.due}));
+  if(due.length)saveMany(due);
 }
 function genRecurring(){
   const limit=plus(LOOKAHEAD),out=[];
@@ -325,12 +333,12 @@ function genRecurring(){
     const t={...t0},c=cfgRec(t);let n=0,changed=false;
     while(t.due<=limit&&(!c.end||t.due<=c.end)&&n<24){
       const id=t.id+'-'+t.due;
-      if(!bills.some(b=>b.id===id))out.push({id,cred:t.cred,iban:t.iban,amt:t.amt,due:t.due,ref:t.ref,no:meseAnno(t.due),orig:'',kind:'ric',txt:t.txt,st:'open',hist:[],docs:[]});
+      if(!bills.some(b=>b.id===id))out.push({id,cred:t.cred,iban:t.iban,amt:t.amt,due:t.due,ref:t.ref,no:meseAnno(t.due),orig:'',kind:'ric',txt:t.txt,st:c.auto?'auto':'open',hist:[],docs:[]});
       t.due=addMonths(t.due,c.m,c.day);n++;changed=true;
     }
     if(changed)out.push(t);
   });
-  if(out.length){saveMany(out);const k=out.filter(b=>b.kind==='ric').length;if(k)toast(`<b>${k} scadenz${k>1?'e':'a'} ricorrent${k>1?'i':'e'} creat${k>1?'e':'a'}</b>, con allarme nel calendario.`,'')}
+  if(out.length){saveMany(out);const k=out.filter(b=>b.kind==='ric').length;if(k)toast(`<b>${k} scadenz${k>1?'e':'a'} ricorrent${k>1?'i':'e'} creat${k>1?'e':'a'}.</b>`,'')}
 }
 let recEdit=null;
 function openRec(t){
@@ -338,6 +346,7 @@ function openRec(t){
   const c=t?cfgRec(t):{m:1,end:''};
   $('rCred').value=t?t.cred:'';$('rAmt').value=t?t.amt:'';$('rFreq').value=String(c.m);
   $('rDue').value=t?t.due:plus(1);$('rEnd').value=c.end;$('rIban').value=t?t.iban||'':'';$('rRef').value=t?t.ref||'':'';$('rTxt').value=t?t.txt||'':'';
+  $('rAuto').checked=t?c.auto:true;
   $('rDue').previousElementSibling.textContent=t?'Prossima scadenza da creare':'Prima scadenza';
   $('sRec').classList.add('on');
 }
@@ -348,11 +357,13 @@ $('recForm').onsubmit=e=>{e.preventDefault();
   const due=$('rDue').value,end=$('rEnd').value;if(end&&end<due){$('rMsg').textContent='La data "fino a" è prima della prima scadenza.';return}
   const t={...(recEdit||{id:'r'+newId(),hist:[],docs:[]}),kind:'modello',st:'rec',cred:$('rCred').value.trim(),amt,due,
     iban:$('rIban').value.replace(/\s/g,''),ref:$('rRef').value.trim(),txt:$('rTxt').value.trim(),
-    orig:[$('rFreq').value,end,parseD(due).getDate()].join('|')};
+    orig:[$('rFreq').value,end,parseD(due).getDate(),$('rAuto').checked?'1':'0'].join('|')};
   $('sRec').classList.remove('on');
   bills=bills.filter(b=>b.id!==t.id).concat(t);
   toast(`<b>Ricorrente salvato:</b> ${esc(t.cred)}, ${esc(chf(t.amt))} ${esc(FREQ[$('rFreq').value])}.${recEdit?' Le scadenze già create restano come sono.':''}`,'');
-  recEdit=null;saveMany([t]).then(genRecurring);
+  const auto=$('rAuto').checked;
+  const inst=bills.filter(b=>b.kind==='ric'&&b.id.startsWith(t.id+'-')&&(b.st==='open'||b.st==='auto')&&b.st!==(auto?'auto':'open')).map(b=>({...b,st:auto?'auto':'open'}));
+  recEdit=null;saveMany([t,...inst]).then(()=>{processAuto();genRecurring()});
 };
 
 /* ---------- riconoscimento doppioni / richiami ---------- */
