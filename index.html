@@ -81,12 +81,27 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .dl span{display:block;padding:4px 6px;line-height:1.3}
 .thumbs{grid-column:1/-1;display:flex;gap:6px;margin-top:6px;overflow-x:auto}
 .thumbs button{min-height:36px;font-size:13px;flex:none;white-space:nowrap;color:var(--skyd)}
+.mode{display:flex;margin:12px 0 0;border:1px solid var(--ln);border-radius:12px;overflow:hidden}.mode button{flex:1;border:0;border-radius:0;min-height:40px}.mode button[aria-selected=true]{background:var(--soft);color:var(--skyd)}
+body.tbl main>.sec:not(#tabBox){display:none}
+.tw{border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+table.tb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tb th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 6px;background:var(--soft);white-space:nowrap}
+.tb td{padding:8px 6px;border-top:1px solid var(--ln);vertical-align:top}
+.tb td:first-child,.tb th:first-child{padding-left:10px}.tb .r{text-align:right;white-space:nowrap}
+.tb .f b{font-weight:600;overflow-wrap:break-word;hyphens:auto}.tb .f small{display:block;color:var(--mut);font-size:12px}
+.tb tr.late td:first-child{box-shadow:inset 4px 0 var(--red)}.tb tr.soon td:first-child{box-shadow:inset 4px 0 var(--or)}.tb tr.auto{color:var(--mut)}
+.tb .st{font-size:12px;font-weight:600;display:inline-block;line-height:1.3}.tb .st.r2{color:#fff;background:var(--red);border-radius:6px;padding:1px 5px}.tb .st.lt{color:var(--red)}
+.tb .ok{min-height:32px;width:34px;padding:0;font-size:15px;border-radius:8px;color:var(--ok)}
+.tb tfoot td{font-weight:700;background:var(--soft)}.tb tfoot .p td{font-weight:500;font-size:13px}
 .view .panel{max-height:96vh}.view img{width:100%;border-radius:10px;display:block;background:var(--ln)}
 .view p{font-size:14px;color:var(--mut);margin:8px 0 0}
 </style>
 <main class="wrap">
   <div class="who" id="whoBar" role="tablist" aria-label="Di chi"></div>
+  <div class="mode" role="tablist" aria-label="Vista"><button role="tab" data-mode="card">Schede</button><button role="tab" data-mode="tab">Tabella</button></div>
   <div class="toast" id="toast" role="status"></div>
+  <section class="sec" id="tabBox" hidden><h2>Da pagare <small id="nTab"></small></h2><div id="tab"></div>
+    <div class="btns"><button id="bCsv">Scarica per Excel</button></div></section>
   <section class="sec"><h2>Scadute <small id="nLate"></small></h2><div id="late"></div></section>
   <section class="sec"><h2>In scadenza (7 giorni) <small id="nSoon"></small></h2><div id="soon"></div></section>
   <section class="sec"><h2>Da pagare <small id="nLater"></small></h2><div id="later"></div></section>
@@ -100,7 +115,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 
 <style>
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-.bar .wrap{display:flex;gap:6px;padding:0}.bar button{padding:0 8px;font-size:15px}
+.bar .wrap{display:flex;gap:6px;padding:0}.bar button{padding:0 6px;font-size:14px;white-space:nowrap}
 .bar button{flex:1}
 .bar .main{flex:1.4;background:var(--sky);color:#fff;border-color:transparent}
 .sheet{position:fixed;inset:0;background:rgba(6,14,26,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
@@ -369,9 +384,41 @@ function render(){
   $('arc').innerHTML=A.map(b=>card(b,1)).join('')||'<p class="empty">Vuoto.</p>';
   renderRec();
   renderDocs();
+  renderTab(open);
   if($('sEntro').classList.contains('on'))renderEntro();
 }
 $('q').oninput=renderDocs;
+
+/* ---------- vista Tabella: lista tipo Excel delle fatture aperte, in ordine di priorità ---------- */
+let mode='card';try{mode=localStorage.getItem('contiDiCasa.mode')||'card'}catch(e){}
+function stato(b){const d=days(b.due),l=remLvl(b);
+  if(b.st==='auto')return ['','automatico'];
+  if(l>=2)return ['r2',l+'° richiamo'];if(l===1)return ['lt','1° richiamo'];
+  if(d<0)return ['lt','scaduta '+(-d)+' g'];return ['',d===0?'oggi':'tra '+d+' g']}
+function tabRows(open){return open.slice().sort(byPrio)}
+function renderTab(open){
+  document.body.classList.toggle('tbl',mode==='tab');$('tabBox').hidden=mode!=='tab';
+  document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===mode));
+  if(mode!=='tab')return;
+  const R=tabRows(open),tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0);
+  $('nTab').textContent=R.length?R.length+' · '+chf(tot(R)):'';
+  if(!R.length){$('tab').innerHTML='<p class="empty">Niente da pagare.</p>';return}
+  const per=view==='all'?[...people().map(p=>[p.id,p.cred]),['','Comuni']].map(([id,n])=>[n,tot(R.filter(b=>whoOf(b)===id))]).filter(x=>x[1]):[];
+  $('tab').innerHTML=`<div class="tw"><table class="tb"><thead><tr><th>Scad.</th><th>Fornitore</th><th class="r">CHF</th><th>Stato</th><th></th></tr></thead><tbody>`+
+    R.map(b=>{const d=days(b.due),[sc,st]=stato(b);const cls=b.st==='auto'?'auto':d<0||remLvl(b)?'late':d<=7?'soon':'';
+      return `<tr class="${cls}"><td>${esc(fmtD(b.due).slice(0,6))}</td><td class="f"><b>${esc(b.cred)}</b><small>${esc(pName(whoOf(b))||'Comune')}</small></td>
+      <td class="r">${esc(Number(b.amt).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2}))}</td><td><span class="st ${sc}">${esc(st)}</span></td>
+      <td>${b.st==='open'?`<button class="ok" data-pay="${esc(b.id)}" aria-label="Segna pagata: ${esc(b.cred)}">✓</button>`:''}</td></tr>`}).join('')+
+    `</tbody><tfoot><tr><td colspan="2">Totale</td><td class="r">${esc(chf(tot(R)).replace('CHF ',''))}</td><td colspan="2"></td></tr>`+
+    per.map(([n,v])=>`<tr class="p"><td colspan="2">${esc(n)}</td><td class="r">${esc(chf(v).replace('CHF ',''))}</td><td colspan="2"></td></tr>`).join('')+'</tfoot></table></div>'}
+document.querySelector('.mode').onclick=e=>{const m=e.target.closest('button')?.dataset.mode;if(!m)return;mode=m;try{localStorage.setItem('contiDiCasa.mode',m)}catch(x){}render()};
+$('bCsv').onclick=()=>{
+  const open=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(view==='all'||whoOf(b)===view));
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Scadenza','Fornitore','Chi paga','Importo CHF','Stato','N. fattura','IBAN','Riferimento','Note']].concat(
+    tabRows(open).map(b=>[fmtD(b.due),b.cred,pName(whoOf(b))||'Comune',Number(b.amt||0).toFixed(2),stato(b)[1],b.no,b.iban,b.ref,b.txt]));
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Conti di Casa - da pagare '+iso(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 
 /* ---------- "Entro il…": cosa scade entro una data, diviso per persona, e cosa pagare prima con un importo dato ----------
    Priorità: 1) addebiti automatici (partono comunque, il conto deve coprirli)  2) richiami e scadute  3) per data di scadenza.
