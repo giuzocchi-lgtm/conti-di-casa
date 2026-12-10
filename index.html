@@ -123,6 +123,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 </style>
 <nav class="bar"><div class="wrap">
   <button class="main" id="bScan">Foto / PDF</button>
+  <button id="bEntro">Entro il…</button>
   <button id="bMan">A mano</button>
   <button id="bRec">Ricorrente</button>
 </div></nav>
@@ -237,6 +238,29 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .panel .chk small{color:var(--mut)}
 </style>
 
+<div class="sheet" id="sEntro"><div class="panel">
+  <div class="bnav"><h2>Cosa scade entro il…</h2><button id="eClose" aria-label="Chiudi">✕</button></div>
+  <div class="row"><div><label for="eDate">Data</label><input id="eDate" type="date"></div>
+  <div><label for="eWho">Di chi</label><select id="eWho"></select></div></div>
+  <div class="qd" id="eQuick"></div>
+  <label for="eMax">Quanto posso pagare entro questa data (CHF, facoltativo)</label>
+  <input id="eMax" type="number" inputmode="decimal" min="0" step="10" placeholder="Es. 1500">
+  <div id="eOut" aria-live="polite"></div>
+</div></div>
+<style>
+.qd{display:flex;gap:6px;margin-top:8px;overflow-x:auto}.qd button{min-height:36px;font-size:14px;border-radius:99px;flex:none}
+.etot{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:14px 0 4px}
+.etot div{background:var(--soft);border-radius:12px;padding:8px 10px}.etot span{display:block;font-size:12px;color:var(--mut)}.etot b{display:block;font:700 17px Outfit,sans-serif}
+.etot .neg b{color:var(--red)}.etot .pos b{color:var(--ok)}
+.eh{font-size:16px;margin:16px 0 6px;display:flex;justify-content:space-between;gap:8px}.eh small{font:600 14px Inter,sans-serif}
+.erw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}
+.erw .n{font:700 15px Outfit,sans-serif;width:26px;height:26px;border-radius:50%;background:var(--sky);color:#fff;display:grid;place-items:center}
+.erw.wait .n{background:var(--ln);color:var(--ink)}.erw.au .n{background:var(--soft);color:var(--skyd)}
+.erw b{font-weight:600;overflow-wrap:anywhere}.erw .a{font:700 15px Outfit,sans-serif;white-space:nowrap}
+.erw .m{grid-column:2/-1;font-size:13px;color:var(--mut)}.erw .m.r{color:var(--red);font-weight:600}
+.erw .pay{grid-column:2/-1;min-height:36px;font-size:14px;background:var(--ok);color:#fff;border-color:transparent;justify-self:start}
+</style>
+
 <div class="sheet" id="sAsk"><div class="panel q">
   <h2>Serve una conferma</h2>
   <p id="askTxt"></p>
@@ -313,7 +337,7 @@ function card(b,arc){
   const cls=auto?'auto':open?(d<0?'late':d<=7?'soon':''):'';
   const when=auto?(d===0?'addebito oggi':'addebito tra '+d+' g'):open?(d<0?'scaduta da '+(-d)+' g':d===0?'scade oggi':'tra '+d+' g'):(b.st==='paid'?'pagata':b.st==='arch'?'archiviata':'sostituita da richiamo');
   const wn=pName(whoOf(b));
-  const chips=`<button class="chip wh" data-who="${esc(b.id)}" aria-label="Chi paga: cambia">${esc(wn||'Comune')}</button>`+(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">Richiamo</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">'+(auto||b.paidAt===b.due&&b.st==='paid'?'Addebito automatico':'Ricorrente')+'</span>':'')+(b.kind==='mailq'?'<span class="chip al">Da mail: controlla</span>':'');
+  const chips=`<button class="chip wh" data-who="${esc(b.id)}" aria-label="Chi paga: cambia">${esc(wn||'Comune')}</button>`+(open&&d<=7?'<span class="chip al">Allarme</span>':'')+(b.kind==='rem'?'<span class="chip rm">'+esc(remTxt(b)||'Richiamo')+'</span>':'')+(b.kind==='rata'?'<span class="chip">Rata</span>':'')+(b.kind==='ric'?'<span class="chip">'+(auto||b.paidAt===b.due&&b.st==='paid'?'Addebito automatico':'Ricorrente')+'</span>':'')+(b.kind==='mailq'?'<span class="chip al">Da mail: controlla</span>':'');
   return `<article class="bill ${cls}"><h3>${esc(b.cred)}</h3><div class="amt">${esc(chf(b.amt))}</div>
   <div class="meta"><span>${esc(fmtD(b.due))} · ${esc(when)}</span>${b.kind==='ric'?'<span>'+esc(meseAnno(b.due))+'</span>':b.no?'<span>N. '+esc(b.no)+'</span>':''}${chips}${b.fee?'<span>spese sollecito '+esc(chf(b.fee))+'</span>':''}</div>
   ${b.txt?'<div class="meta">'+esc(b.txt)+'</div>':''}
@@ -345,8 +369,64 @@ function render(){
   $('arc').innerHTML=A.map(b=>card(b,1)).join('')||'<p class="empty">Vuoto.</p>';
   renderRec();
   renderDocs();
+  if($('sEntro').classList.contains('on'))renderEntro();
 }
 $('q').oninput=renderDocs;
+
+/* ---------- "Entro il…": cosa scade entro una data, diviso per persona, e cosa pagare prima con un importo dato ----------
+   Priorità: 1) addebiti automatici (partono comunque, il conto deve coprirli)  2) richiami e scadute  3) per data di scadenza.
+   Con un importo: si scorre la lista in quell'ordine e si mette in "paga ora" ciò che ci sta; il resto va in "rimanda". */
+const endOfMonth=()=>{const d=today();return iso(new Date(d.getFullYear(),d.getMonth()+1,0))};
+const dayOfMonth=n=>{const d=today();let t=new Date(d.getFullYear(),d.getMonth(),n);if(t<d)t=new Date(d.getFullYear(),d.getMonth()+1,n);return iso(t)};
+/* livello richiamo: ogni richiamo riconosciuto aggiunge una riga a hist (1° richiamo ~30 g dopo la scadenza, 2° altri ~30 g) */
+const remLvl=b=>b.kind==='rem'?Math.max(1,(b.hist||[]).length):0;
+const remTxt=b=>{const l=remLvl(b);return l?l+'° richiamo':''};
+/* ordine: automatici, 2°+ richiamo, 1° richiamo, scadute senza richiamo, poi per data */
+function prioKey(b){const l=remLvl(b);return [b.st==='auto'?0:l>=2?1:l===1?2:days(b.due)<0?3:4,String(b.due)]}
+function byPrio(a,b){const x=prioKey(a),y=prioKey(b);return x[0]-y[0]||x[1].localeCompare(y[1])}
+function entroRow(b,i,cls,why){
+  const d=days(b.due),wn=pName(whoOf(b))||'Comune';
+  const when=d<0?'scaduta da '+(-d)+' g':d===0?'oggi':'entro '+fmtD(b.due);
+  return `<div class="erw ${cls}"><span class="n">${i}</span><b>${esc(b.cred)}</b><span class="a">${esc(chf(b.amt))}</span>
+    <span class="m${remLvl(b)>=2||(d<0&&b.kind==='rem')?' r':''}">${esc(when)} · ${esc(wn)}${b.kind==='rem'?' · '+esc(remTxt(b)):''}${b.st==='auto'?' · addebito automatico':''}${why?' · '+esc(why):''}</span>
+    ${b.st==='open'&&cls!=='wait'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:''}</div>`}
+function renderEntro(){
+  const lim=$('eDate').value;if(!lim){$('eOut').innerHTML='';return}
+  const who=$('eWho').value,max=parseFloat($('eMax').value);
+  const tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0);
+  const L=bills.filter(b=>(b.st==='open'||b.st==='auto')&&String(b.due)<=lim&&(who==='all'||whoOf(b)===who)).sort(byPrio);
+  let h='';
+  if(!L.length){$('eOut').innerHTML='<p class="empty" style="margin-top:14px">Niente in scadenza entro il '+esc(fmtD(lim))+'.</p>';return}
+  if(!isNaN(max)&&max>=0){
+    let rest=max;const now=[],wait=[];
+    L.forEach(b=>{const a=Number(b.amt||0);if(b.st==='auto'||a<=rest){now.push(b);rest-=a}else wait.push(b)});
+    h+=`<div class="etot"><div><span>Da pagare entro il ${esc(fmtD(lim))}</span><b>${esc(chf(tot(L)))}</b></div>
+      <div class="pos"><span>Paga ora (${now.length})</span><b>${esc(chf(tot(now)))}</b></div>
+      <div class="${rest<0?'neg':''}"><span>${rest<0?'Mancano':'Restano'}</span><b>${esc(chf(Math.abs(rest)))}</b></div></div>`;
+    if(rest<0)h+='<p class="hint" style="color:var(--red)">Gli addebiti automatici da soli superano l\'importo: il conto rischia di andare scoperto.</p>';
+    h+=`<h3 class="eh">Paga prima queste <small>${esc(chf(tot(now)))}</small></h3>`+(now.map((b,i)=>entroRow(b,i+1,b.st==='auto'?'au':'',b.st==='auto'?'parte da solo':'')).join('')||'<p class="empty">Con questo importo non ci sta nessuna fattura intera.</p>');
+    if(wait.length)h+=`<h3 class="eh">Rimanda <small>${esc(chf(tot(wait)))}</small></h3>`+wait.map(b=>entroRow(b,'–','wait',remLvl(b)>=2?'2° richiamo: rischio esecuzione, chiedi subito una dilazione':remLvl(b)===1?'1° richiamo: il 2° arriva tra ~30 g':'nessun richiamo: il 1° arriva ~30 g dopo la scadenza')).join('');
+  }else{
+    const groups=who==='all'?[...people().map(p=>[p.id,p.cred]),['','Comuni']]:[[who,who===''?'Comuni':pName(who)]];
+    h+=`<div class="etot"><div><span>Totale entro il ${esc(fmtD(lim))}</span><b>${esc(chf(tot(L)))}</b></div>`+
+      (who==='all'?groups.map(([id,n])=>`<div><span>${esc(n)}</span><b>${esc(chf(tot(L.filter(b=>whoOf(b)===id))))}</b></div>`).join(''):'')+'</div>';
+    groups.forEach(([id,n])=>{const G=L.filter(b=>whoOf(b)===id);if(!G.length)return;
+      h+=`<h3 class="eh">${esc(n)} <small>${esc(chf(tot(G)))}</small></h3>`+G.map((b,i)=>entroRow(b,i+1,b.st==='auto'?'au':'')).join('')});
+  }
+  $('eOut').innerHTML=h;
+}
+function openEntro(){
+  const sel=$('eWho').value||(view==='all'?'all':view);
+  $('eWho').innerHTML='<option value="all">Tutti</option>'+people().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('')+'<option value="">Comuni</option>';
+  $('eWho').value=sel;if($('eWho').value!==sel)$('eWho').value='all';
+  if(!$('eDate').value)$('eDate').value=dayOfMonth(today().getDate()<=15?15:20);
+  $('eQuick').innerHTML=[['Entro il 15',dayOfMonth(15)],['Entro il 20',dayOfMonth(20)],['Entro il 25',dayOfMonth(25)],['Fine mese',endOfMonth()],['7 giorni',plus(7)]]
+    .map(([t,d])=>`<button type="button" data-ed="${d}">${t}</button>`).join('');
+  renderEntro();$('sEntro').classList.add('on')}
+$('bEntro').onclick=openEntro;
+$('eClose').onclick=()=>$('sEntro').classList.remove('on');
+$('eQuick').onclick=e=>{const d=e.target.closest('button')?.dataset.ed;if(d){$('eDate').value=d;renderEntro()}};
+['eDate','eWho','eMax'].forEach(id=>$(id).addEventListener('input',renderEntro));
 
 /* ---------- fatture arrivate da Gmail (kind 'mail'): doppioni e richiami come per le foto ---------- */
 function processMail(){
