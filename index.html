@@ -84,7 +84,7 @@ body.hub{padding-bottom:0;background:#f3f5fb}
 .hhome{background:rgba(255,255,255,.16)!important;color:#fff!important;border-color:transparent!important}
 </style>
 <section id="hub" aria-label="ZHome">
-  <div class="hbg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="hbg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="hw">
     <div class="hhead">
       <div class="brand"><img src="logo.svg" alt="" width="46" height="46" style="width:46px;height:46px;border-radius:12px;box-shadow:0 6px 14px rgba(20,30,80,.25)"><b>ZHome</b></div>
@@ -488,9 +488,9 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .ntc .meta .pin{background:#fff1d6;color:#8a5200}.ntc .meta .dt{background:#e6f7f1;color:#0b6b55}
 .ntc p{margin:8px 0 0;font-size:14px;color:#2b3a55;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .ntc .ntck{display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0 0;padding:0;font-size:15px;font-weight:500;color:#0f1f3d}.ntc .ntck span{margin:0}
-.ntc .ntck input{width:22px!important;height:22px;min-height:0;margin:0;accent-color:#2b6bff;flex:none}
+.ntc .ntck input,.nti input[type=checkbox]{-webkit-appearance:none;appearance:none;width:24px!important;height:24px;min-height:0;margin:0;padding:0;flex:none;border-radius:50%;border:2px solid #9aa8c4;background:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}.ntc .ntck input:checked,.nti input[type=checkbox]:checked{background:linear-gradient(135deg,#2b6bff,#8b3bff);border-color:transparent}.ntc .ntck input:checked::after,.nti input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}.ntc .ntck input:focus-visible,.nti input[type=checkbox]:focus-visible{outline:3px solid #2b6bff;outline-offset:2px}
 .ntck.done span{text-decoration:line-through;color:#8a96ab}
-.nti{display:flex;gap:8px;align-items:center;margin-bottom:6px}.nti input[type=text]{flex:1}.nti input[type=checkbox]{width:22px;height:22px;flex:none}
+.nti{display:flex;gap:8px;align-items:center;margin-bottom:6px}.nti input[type=text]{flex:1}
 .nti button{width:40px;min-height:40px;padding:0}
 #ntCat,#ntWho{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 #ntDel{color:var(--red)}
