@@ -372,6 +372,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 <div class="sheet" id="sCal"><div class="panel calp">
   <div class="bnav"><button id="cPrev" aria-label="Mese precedente">‹</button><h2 id="cMonth">Calendario</h2><button id="cNext" aria-label="Mese successivo">›</button><button id="cClose" aria-label="Chiudi">✕</button></div>
   <div class="who cwho" id="cWho" role="tablist" aria-label="Di chi"></div>
+  <div class="who cwho ctop" id="cTop" role="tablist" aria-label="Argomento"></div>
   <div class="cgrid" id="cGrid" role="grid" aria-label="Giorni del mese"></div>
   <p class="hint" id="cMsg" aria-live="polite"></p>
   <div class="ch"><h3 id="cDayT"></h3><button class="pri" id="cAdd">+ Evento</button></div>
@@ -381,7 +382,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 <div class="sheet" id="sCalEv"><form class="panel" id="evForm">
   <h2 id="evT">Nuovo evento</h2>
   <label for="evTitle">Cosa</label><input id="evTitle" required placeholder="Es. Dentista, cena dai suoceri, compleanno">
-  <label for="evWho">Per chi</label><select id="evWho"></select>
+  <div class="row"><div><label for="evWho">Per chi</label><select id="evWho"></select></div><div><label for="evCat">Argomento</label><select id="evCat"></select></div></div>
   <label class="chk" for="evAll"><input type="checkbox" id="evAll"> <span>Tutto il giorno</span></label>
   <div class="row"><div><label for="evSd">Data</label><input id="evSd" type="date" required></div>
   <div id="evEdBox"><label for="evEd">Fino al (facoltativo)</label><input id="evEd" type="date"></div></div>
@@ -398,7 +399,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 <style>
 .calp{max-height:96vh}
 .calp .bnav h2{flex:1;text-align:center}
-.cwho{margin:0 0 10px}
+.cwho{margin:0 0 10px}.ctop{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:-4px}.ctop::-webkit-scrollbar{display:none}.ctop button{flex:none;font-size:13px;min-height:34px;padding:0 12px}
 .cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cgrid .dn{font-size:12px;font-weight:600;color:var(--mut);text-align:center;padding:2px 0}
 .cgrid button{min-height:50px;padding:4px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:15px;border-color:transparent;background:var(--soft)}
@@ -415,7 +416,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .cev .m{grid-column:2/-1;font-size:13px;color:var(--mut)}
 .cev.bill2{cursor:default}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
-#evWho,#evRep,#evRem{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+#evWho,#evCat,#evRep,#evRem{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 #evDel{color:var(--red)}
 </style>
 
@@ -1301,6 +1302,10 @@ const calPeople=()=>[...people().map((p,i)=>({id:p.id,cred:p.cred,col:CCOL[i%CCO
 const cName=id=>(calPeople().find(p=>p.id===id)||{}).cred||'';
 const CTUTTI=['10','#0b8043'];
 const CALC='contiDiCasa.cal';
+/* argomenti degli eventi (tag 'cat' su Google Calendar) */
+const ECATS=[['scuola','Scuola','🎒'],['sport','Sport','⚽'],['salute','Salute','🩺'],['lavoro','Lavoro','💼'],['casa','Casa','🏠'],['compleanni','Compleanni','🎂'],['svago','Svago','🎉'],['altro','Altro','📌']];
+const ecat=k=>ECATS.find(c=>c[0]===k);
+let cTopic='all';
 let cMon=today(),cSel=iso(today()),cWho='all',cEv={},cKey='';
 try{cEv=JSON.parse(localStorage.getItem(CALC))||{}}catch(e){}
 cMon.setDate(1);
@@ -1308,10 +1313,11 @@ const pCol=id=>(calPeople().find(p=>p.id===id)||{col:CTUTTI}).col;
 const gridStart=()=>{const d=new Date(cMon);d.setDate(1-((d.getDay()+6)%7));return d};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 function evOn(day){
-  return (cEv[cKey]||[]).filter(e=>e.sd<=day&&e.ed>=day&&(cWho==='all'||!e.who||e.who===cWho))
+  if(cTopic==='fatture')return [];
+  return (cEv[cKey]||[]).filter(e=>e.sd<=day&&e.ed>=day&&(cWho==='all'||!e.who||e.who===cWho)&&(cTopic==='all'||(e.cat||'altro')===cTopic))
     .sort((a,b)=>(a.st||'').localeCompare(b.st||''));
 }
-function billsOn(day){return bills.filter(b=>(b.st==='open'||b.st==='auto')&&b.due===day&&(cWho==='all'||whoOf(b)===cWho||!whoOf(b)))}
+function billsOn(day){if(cTopic!=='all'&&cTopic!=='fatture')return [];return bills.filter(b=>(b.st==='open'||b.st==='auto')&&b.due===day&&(cWho==='all'||whoOf(b)===cWho||!whoOf(b)))}
 async function openCal(){$('sCal').classList.add('on');renderCal();await loadCal()}
 async function loadCal(){
   const s=gridStart(),key=iso(s);cKey=key;renderCal();
@@ -1325,6 +1331,7 @@ async function loadCal(){
 function renderCal(){
   const t=cMon.toLocaleDateString('it-CH',{month:'long',year:'numeric'});$('cMonth').textContent=t.charAt(0).toUpperCase()+t.slice(1);
   $('cWho').innerHTML=[['all','Tutti'],...calPeople().map(p=>[p.id,p.cred])].map(([id,n])=>`<button role="tab" data-cw="${esc(id)}" aria-selected="${cWho===id}">${esc(n)}</button>`).join('');
+  $('cTop').innerHTML=[['all','Tutti gli argomenti',''],...ECATS,['fatture','Fatture','🧾']].map(([k,n,i])=>`<button role="tab" data-ct="${k}" aria-selected="${cTopic===k}">${i?i+' ':''}${esc(n)}</button>`).join('');
   const s=gridStart(),td=iso(today());
   let h=['Lu','Ma','Me','Gi','Ve','Sa','Do'].map(d=>`<div class="dn">${d}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(s,i),k=iso(d);
@@ -1334,7 +1341,7 @@ function renderCal(){
   const dl=parseD(cSel).toLocaleDateString('it-CH',{weekday:'long',day:'numeric',month:'long'});
   $('cDayT').textContent=dl.charAt(0).toUpperCase()+dl.slice(1);
   const E=evOn(cSel),B=billsOn(cSel);
-  $('cDay').innerHTML=E.map(e=>`<button class="cev" data-ce="${esc(e.id)}"><span class="c" style="background:${pCol(e.who)[1]}"></span><b>${esc(e.title)}</b><span class="t">${e.all?'tutto il giorno':esc(e.st+'–'+e.et)}</span>
+  $('cDay').innerHTML=E.map(e=>`<button class="cev" data-ce="${esc(e.id)}"><span class="c" style="background:${pCol(e.who)[1]}"></span><b>${e.cat&&ecat(e.cat)?ecat(e.cat)[2]+' ':''}${esc(e.title)}</b><span class="t">${e.all?'tutto il giorno':esc(e.st+'–'+e.et)}</span>
     <span class="m">${esc(cName(e.who)||'Tutti')}${e.loc?' · '+esc(e.loc):''}${e.rec?' · si ripete':''}${e.sd!==e.ed?' · '+esc(fmtD(e.sd))+' → '+esc(fmtD(e.ed)):''}</span></button>`).join('')+
     B.map(b=>`<div class="cev bill2"><span class="c" style="background:var(--or)"></span><b>Pagare ${esc(b.cred)}</b><span class="t">${esc(chf(b.amt))}</span><span class="m">${esc(pName(whoOf(b))||'Comune')} · ${b.st==='auto'?'addebito automatico':'fattura'}</span></div>`).join('')||
     '<p class="empty">Niente in programma.</p>';
@@ -1347,6 +1354,7 @@ $('cNext').onclick=()=>{cMon=new Date(cMon.getFullYear(),cMon.getMonth()+1,1);cS
 $('sCal').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.cd){cSel=t.dataset.cd;const d=parseD(cSel);if(d.getMonth()!==cMon.getMonth()){cMon=new Date(d.getFullYear(),d.getMonth(),1);loadCal()}else renderCal()}
   if(t.dataset.cw!==undefined){cWho=t.dataset.cw;renderCal()}
+  if(t.dataset.ct){cTopic=t.dataset.ct;renderCal()}
   if(t.dataset.ce)openEv((cEv[cKey]||[]).find(x=>x.id===t.dataset.ce));
 });
 /* modulo evento */
@@ -1365,6 +1373,7 @@ function openEv(e){
   $('evTitle').value=e?e.title:'';$('evLoc').value=e?e.loc:'';$('evNotes').value=e?e.notes:'';
   $('evWho').innerHTML='<option value="">Tutti</option>'+calPeople().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('');
   $('evWho').value=e?e.who:(cWho!=='all'?cWho:(cfg.me||''));
+  $('evCat').innerHTML='<option value="">Nessuno</option>'+ECATS.map(([k,n,i])=>`<option value="${k}">${i} ${n}</option>`).join('');$('evCat').value=e?(e.cat||''):(cTopic!=='all'&&cTopic!=='fatture'?cTopic:'');
   $('evAll').checked=e?e.all:false;$('evSd').value=e?e.sd:cSel;$('evEd').value=e&&e.all&&e.ed!==e.sd?e.ed:'';
   $('evSt').value=e&&!e.all?e.st:'09:00';$('evEt').value=e&&!e.all?e.et:'10:00';
   $('evRep').value='';$('evUntil').value='';$('evRepBox').hidden=!!e;
@@ -1381,7 +1390,7 @@ $('cAdd').onclick=()=>openEv(null);
 $('evCancel').onclick=()=>$('sCalEv').classList.remove('on');
 $('evForm').onsubmit=async ev=>{ev.preventDefault();
   const all=$('evAll').checked,who=$('evWho').value;
-  const e={id:evCur?evCur.id:'',rec:evCur?evCur.rec:false,title:$('evTitle').value.trim(),who,color:pCol(who)[0],
+  const e={id:evCur?evCur.id:'',rec:evCur?evCur.rec:false,title:$('evTitle').value.trim(),who,cat:$('evCat').value,color:pCol(who)[0],
     sd:$('evSd').value,ed:all?($('evEd').value||$('evSd').value):$('evSd').value,st:all?'':$('evSt').value,et:all?'':$('evEt').value,
     rep:evCur?'':$('evRep').value,until:$('evUntil').value,rem:Number($('evRem').value),loc:$('evLoc').value.trim(),notes:$('evNotes').value.trim()};
   if(!all&&!e.st){$('evMsg').textContent='Indica l\'ora di inizio o scegli "Tutto il giorno".';return}

@@ -380,7 +380,7 @@ function calList_(req) {
       sd: f(s, 'yyyy-MM-dd'), st: all ? '' : f(s, 'HH:mm'),
       ed: f(e, 'yyyy-MM-dd'), et: all ? '' : f(e, 'HH:mm'),
       loc: ev.getLocation() || '', notes: ev.getDescription() || '',
-      who: ev.getTag('who') || '', rec: ev.isRecurringEvent(),
+      who: ev.getTag('who') || '', cat: ev.getTag('cat') || '', rec: ev.isRecurringEvent(),
       rem: (ev.getPopupReminders() || [])[0] ?? -1
     };
   });
@@ -416,6 +416,7 @@ function calSave_(req) {
     ev = all ? cal.createAllDayEvent(e.title, start, end, opts) : cal.createEvent(e.title, start, end, opts);
   }
   ev.setTag('who', e.who || '');
+  ev.setTag('cat', e.cat || '');
   if (e.color) ev.setColor(String(e.color));
   ev.removeAllReminders();
   if (Number(e.rem) >= 0) ev.addPopupReminder(Number(e.rem));
