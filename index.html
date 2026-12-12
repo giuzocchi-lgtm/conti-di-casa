@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 <!-- ===== ZHome: pagina principale dell'ecosistema ===== -->
 <style>
-#hub{display:none;min-height:100vh;background:#f3f5fb;color:#0f1f3d;position:relative;overflow:hidden}
+#hub{display:none;min-height:100vh;background:transparent;color:#0f1f3d;position:relative;overflow:hidden}
 body.hub #hub{display:block}body.hub>header.top,body.hub>main,body.hub>nav.bar{display:none}
 body.hub{padding-bottom:0;background:#f3f5fb}
 .hbg{position:fixed;inset:-15%;filter:blur(90px);opacity:.5;pointer-events:none}
@@ -83,8 +83,8 @@ body.hub{padding-bottom:0;background:#f3f5fb}
 .hfoot{margin:26px 0 0;text-align:center;font-size:12px;color:#8a96ab}
 .hhome{background:rgba(255,255,255,.16)!important;color:#fff!important;border-color:transparent!important}
 </style>
+<div class="hbg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <section id="hub" aria-label="ZHome">
-  <div class="hbg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="hw">
     <div class="hhead">
       <div class="brand"><img src="logo.svg" alt="" width="46" height="46" style="width:46px;height:46px;border-radius:12px;box-shadow:0 6px 14px rgba(20,30,80,.25)"><b>ZHome</b></div>
@@ -494,6 +494,40 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .nti button{width:40px;min-height:40px;padding:0}
 #ntCat,#ntWho{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
 #ntDel{color:var(--red)}
+</style>
+
+<!-- ===== ZHome: stessa grafica della pagina principale su tutte le pagine (chiaro, vetro) ===== -->
+<style id="zhome-theme">
+:root,:root[data-theme]{color-scheme:light;--bg:#f3f5fb;--card:rgba(255,255,255,.78);--ink:#0f1f3d;--mut:#5b6b85;--sky:#2b6bff;--skyd:#2b4fd0;--soft:rgba(234,240,252,.9);--ln:#e2e8f4;
+  --zg:linear-gradient(110deg,#2b6bff,#8b3bff 60%,#e0479b);--zglass:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.55));--zsh:inset 0 1px 0 #fff,0 8px 24px rgba(40,50,120,.10)}
+body,body.hub{background:#f3f5fb;color:#0f1f3d}
+.hbg{z-index:0}header.top,main,#hub{position:relative;z-index:1}
+/* testata delle pagine */
+.top{background:transparent;color:#0f1f3d;padding:24px 0 16px}
+.top h1{font-size:32px;letter-spacing:-.5px}.top p{color:#5b6b85;opacity:1}
+.top .hb button{background:var(--zglass);border:1px solid #fff;box-shadow:var(--zsh);color:#0f1f3d!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.top .hb button.hhome{background:var(--zg)!important;color:#fff!important;border-color:transparent!important}
+.sum div{background:var(--zglass);border:1px solid #fff;box-shadow:var(--zsh);border-radius:18px;color:#0f1f3d;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.sum span{color:#5b6b85}
+.sum .hot{background:var(--zg);color:#fff;border-color:transparent}.sum .hot b,.sum .hot span{color:#fff}
+/* schede, pulsanti, chip */
+.bill,.toast{background:var(--zglass);border:1px solid #fff;box-shadow:var(--zsh);border-radius:20px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.bill.late{border-left:5px solid var(--red)}.bill.soon{border-left:5px solid var(--or)}
+button{background:var(--zglass);border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(40,50,120,.08)}
+.pri,.bar .main{background:var(--zg)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 8px 20px rgba(80,50,200,.28),inset 0 1px 0 rgba(255,255,255,.4)}
+.acts .pay{background:linear-gradient(135deg,#00b386,#1f8bff);color:#fff;border-color:transparent}
+.who button[aria-selected=true]{background:var(--zg);color:#fff;border-color:transparent}
+.chip{background:rgba(234,240,252,.95)}.chip.rm{background:var(--zg);color:#fff}
+#q,.panel input,.panel textarea,.panel select{background:rgba(255,255,255,.9);border:1px solid #e2e8f4;border-radius:12px}
+/* barra in basso */
+.bar{background:rgba(255,255,255,.7);border-top:1px solid #fff;backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);z-index:3}
+/* pannelli (calendario, spesa, budget, impostazioni…) */
+.sheet{background:rgba(15,31,61,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.panel{background:linear-gradient(160deg,#eef4ff,#f7efff 55%,#e9fbf6);border:1px solid #fff;border-bottom:0;box-shadow:0 -10px 40px rgba(20,30,80,.18)}
+.panel h2{letter-spacing:-.3px}
+.bsum div,.bper div,.cgrid button{background:var(--zglass);border:1px solid #fff}
+.cgrid button[aria-selected=true]{background:var(--zg);color:#fff}
+.bbar{background:rgba(255,255,255,.8)}.bbar i{background:var(--zg)}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -1458,6 +1492,19 @@ $('ntDel').onclick=async()=>{const t=$('ntDel');if(!t.dataset.c){t.dataset.c='1'
   const d=ntData(ntCur);if(d.ev&&cfg.url){try{await api('calDel',{id:d.ev,rec:false})}catch(e){}}
   saveMany([{...ntCur,st:'del'}]);$('sNoteEd').classList.remove('on');renderNotes()};
 GO.note=()=>openNotes();
+
+/* ---------- importazione una tantum da link (#importa=<base64 JSON>): i dati stanno solo nel link, mai nel codice ---------- */
+function importFromLink(){
+  const m=location.hash.match(/^#importa=([A-Za-z0-9_\-+/=]+)$/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+  if(!cfg.url){toast('Collega prima l\'app (Impostazioni), poi riapri il link di importazione.','warn');return}
+  let L;try{L=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){toast('Link di importazione non valido.','warn');return}
+  if(!Array.isArray(L)||!L.length)return;
+  const out=L.slice(0,50).map(n=>({id:String(n.id||('imp'+Date.now().toString(36))).slice(0,40),kind:'nota',st:'cat',amt:0,due:'',docs:[],hist:[],who:String(n.who||''),cred:String(n.title||'Nota').slice(0,140),
+    txt:JSON.stringify({body:String(n.body||'').slice(0,4000),cat:NCATS.includes(n.cat)?n.cat:'Casa',pin:!!n.pin,date:'',ev:'',items:(Array.isArray(n.items)?n.items:[]).slice(0,60).map(i=>({t:String(i.t||'').slice(0,200),done:!!i.done})).filter(i=>i.t)})}));
+  saveMany(out);openNotes();toast('<b>Importate '+out.length+(out.length>1?' note':' nota')+'.</b> Controlla che ci sia tutto.');
+}
+setTimeout(importFromLink,1200);
 render();load();
 }
 </script>
