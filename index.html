@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .top{background:var(--sky);color:#fff;padding:22px 0 26px}
 .top h1{font-size:30px}
 .top p{margin:4px 0 0;font-size:14px;opacity:.85}
-.hb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.hb span{display:flex;gap:6px}.hb button{min-height:36px;font-size:13px;background:rgba(255,255,255,.16);color:#fff!important;border-color:transparent;color:#10223a}
+.hb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.hb span{display:flex;flex-wrap:wrap;gap:6px}.hb button{white-space:nowrap}.hb button{min-height:36px;font-size:13px;background:rgba(255,255,255,.16);color:#fff!important;border-color:transparent;color:#10223a}
 .sum{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.7fr);gap:8px;margin-top:18px}
 .sum div{background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px}
 .sum b{display:block;font:700 clamp(17px,4.8vw,24px) Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum b small{font-size:.6em;font-weight:600;margin-right:3px;opacity:.85}
@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </style>
 <header class="top"><div class="wrap">
   <h1>Conti di Casa</h1>
-  <div class="hb"><p>Fatture, richiami e documenti di casa</p><span><button id="bBud">Budget</button><button id="bSync">Aggiorna</button><button id="bSet">Impostazioni</button></span></div>
+  <div class="hb"><p>Fatture, richiami e documenti di casa</p><span><button id="bCal">Calendario</button><button id="bSpesa">Spesa</button><button id="bBud">Budget</button><button id="bSync">Aggiorna</button><button id="bSet">Impostazioni</button></span></div>
   <div class="sum" id="sum"></div>
 </div></header>
 
@@ -286,6 +286,70 @@ body.tbl main>.sec:not(#tabBox){display:none}
   <div class="btns" id="askBtns"></div>
 </div></div>
 
+<div class="sheet" id="sCal"><div class="panel calp">
+  <div class="bnav"><button id="cPrev" aria-label="Mese precedente">‹</button><h2 id="cMonth">Calendario</h2><button id="cNext" aria-label="Mese successivo">›</button><button id="cClose" aria-label="Chiudi">✕</button></div>
+  <div class="who cwho" id="cWho" role="tablist" aria-label="Di chi"></div>
+  <div class="cgrid" id="cGrid" role="grid" aria-label="Giorni del mese"></div>
+  <p class="hint" id="cMsg" aria-live="polite"></p>
+  <div class="ch"><h3 id="cDayT"></h3><button class="pri" id="cAdd">+ Evento</button></div>
+  <div id="cDay"></div>
+</div></div>
+
+<div class="sheet" id="sCalEv"><form class="panel" id="evForm">
+  <h2 id="evT">Nuovo evento</h2>
+  <label for="evTitle">Cosa</label><input id="evTitle" required placeholder="Es. Dentista, cena dai suoceri, compleanno">
+  <label for="evWho">Per chi</label><select id="evWho"></select>
+  <label class="chk" for="evAll"><input type="checkbox" id="evAll"> <span>Tutto il giorno</span></label>
+  <div class="row"><div><label for="evSd">Data</label><input id="evSd" type="date" required></div>
+  <div id="evEdBox"><label for="evEd">Fino al (facoltativo)</label><input id="evEd" type="date"></div></div>
+  <div class="row" id="evTimes"><div><label for="evSt">Dalle</label><input id="evSt" type="time" value="09:00"></div>
+  <div><label for="evEt">Alle</label><input id="evEt" type="time" value="10:00"></div></div>
+  <div class="row" id="evRepBox"><div><label for="evRep">Ripeti</label><select id="evRep"><option value="">No</option><option value="W">Ogni settimana</option><option value="M">Ogni mese</option><option value="Y">Ogni anno</option></select></div>
+  <div><label for="evUntil">Fino al (facoltativo)</label><input id="evUntil" type="date"></div></div>
+  <label for="evRem">Promemoria sul telefono</label><select id="evRem"></select>
+  <label for="evLoc">Dove</label><input id="evLoc" placeholder="Facoltativo">
+  <label for="evNotes">Note</label><textarea id="evNotes"></textarea>
+  <p class="hint" id="evMsg" aria-live="polite"></p>
+  <div class="btns"><button type="button" id="evDel" hidden>Elimina</button><button type="button" id="evCancel">Annulla</button><button class="pri" id="evSave">Salva</button></div>
+</form></div>
+<style>
+.calp{max-height:96vh}
+.calp .bnav h2{flex:1;text-align:center}
+.cwho{margin:0 0 10px}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cgrid .dn{font-size:12px;font-weight:600;color:var(--mut);text-align:center;padding:2px 0}
+.cgrid button{min-height:50px;padding:4px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:600;font-size:15px;border-color:transparent;background:var(--soft)}
+.cgrid button.out{opacity:.4}
+.cgrid button.td{border:2px solid var(--sky)}
+.cgrid button[aria-selected=true]{background:var(--sky);color:#fff}
+.cgrid .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;min-height:7px}
+.cgrid .dots i{width:7px;height:7px;border-radius:50%;display:block}
+.cgrid button[aria-selected=true] .dots i{box-shadow:0 0 0 1.5px #fff}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 6px}.ch h3{font-size:17px}
+.cev{display:grid;grid-template-columns:5px minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px 10px 0;border-bottom:1px solid var(--ln);width:100%;text-align:left;background:none;border-radius:0;border-width:0 0 1px;min-height:0;font-weight:400;height:auto}
+.cev .c{grid-row:1/3;border-radius:3px}
+.cev b{font-weight:600;overflow-wrap:anywhere}.cev .t{font:600 14px Inter,sans-serif;white-space:nowrap;color:var(--mut)}
+.cev .m{grid-column:2/-1;font-size:13px;color:var(--mut)}
+.cev.bill2{cursor:default}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+#evWho,#evRep,#evRem{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+#evDel{color:var(--red)}
+</style>
+
+<div class="sheet" id="sSpesa"><div class="panel calp">
+  <div class="bnav"><h2>Lista della spesa</h2><button id="spClose" aria-label="Chiudi">✕</button></div>
+  <form id="spForm" class="cin"><input id="spQ" placeholder="Es. latte, pane, detersivo" autocomplete="off" aria-label="Cosa comprare"><button class="pri">Aggiungi</button></form>
+  <p class="hint">Più cose insieme: separale con la virgola. Tocca una voce quando l'hai comprata. La lista è la stessa sui due telefoni.</p>
+  <div id="spList"></div>
+  <div id="spOld"></div>
+</div></div>
+<style>
+.spi{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border-width:0 0 1px;border-radius:0;min-height:52px;padding:6px 2px;font-weight:500;font-size:16px}
+.spi .bx{width:24px;height:24px;border:2px solid var(--sky);border-radius:7px}
+.spi small{font-size:12px;color:var(--mut);font-weight:400}
+.spo{display:flex;flex-wrap:wrap;gap:6px}.spo button{min-height:36px;font-size:14px;border-radius:99px;font-weight:500}
+</style>
+
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 {
@@ -301,8 +365,8 @@ const days=s=>Math.round((parseD(s)-today())/864e5);
 const fmtD=s=>{const d=parseD(s);return isNaN(d)?'':pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
 const chf=n=>'CHF '+Number(n).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const meseAnno=d=>{const t=parseD(d).toLocaleDateString('it-CH',{month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1)};
-/* persone: le righe 'entrata' del budget (una per stipendio). Default Giuli e Iza. b.who = id persona, '' = comune */
-const DEF_PEOPLE=[{id:'p1',cred:'Giuli',amt:0},{id:'p2',cred:'Iza',amt:0}];
+/* persone: le righe 'entrata' del budget (una per stipendio). Default Giuly e Iza. b.who = id persona, '' = comune */
+const DEF_PEOPLE=[{id:'p1',cred:'Giuly',amt:0},{id:'p2',cred:'Iza',amt:0}];
 function people(){const I=bills.filter(b=>b.kind==='entrata'&&b.st==='cat');return I.length?I:DEF_PEOPLE}
 function pName(id){const p=people().find(x=>x.id===id);return p?p.cred:''}
 function whoOf(b){if(b.who)return b.who==='-'?'':b.who;const c=typeof catOf==='function'?catOf(b):null;return c&&c.who||''}
@@ -325,7 +389,7 @@ async function api(action,data={}){
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);cache();render();processMail();processAuto();genRecurring();
+  try{const j=await api('list');bills=j.bills.map(fix);cache();render();fixNames();processMail();processAuto();genRecurring();
     note('Sincronizzato con Google: '+bills.length+' fatture · '+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
@@ -336,6 +400,8 @@ async function saveMany(list){
   catch(e){toast('<b>Salvataggio su Google non riuscito:</b> '+esc(e.message)+'. Riprova con "Aggiorna".','warn')}
 }
 const upsert=b=>saveMany([b]);
+/* nome corretto: Giuly (con la y). Corregge una volta le righe stipendio salvate come 'Giuli' */
+function fixNames(){const w=bills.filter(b=>b.kind==='entrata'&&String(b.cred).trim()==='Giuli');if(w.length)saveMany(w.map(b=>({...b,cred:'Giuly'})))}
 
 /* ---------- impostazioni ---------- */
 function openSet(){$('sMe').innerHTML=whoOpts(cfg.me||'').replace('>Comune<','>Non indicato<');$('sUrl').value=cfg.url||'';$('sTok').value=cfg.token||'';$('sSet').classList.add('on')}
@@ -375,6 +441,7 @@ function renderDocs(){
     ||'<p class="empty">'+(all.length?'Nessun risultato.':'Ancora nessun documento salvato.')+'</p>';
 }
 function render(){
+  if(typeof renderSpesa==='function')renderSpesa();
   $('whoBar').innerHTML=[['all','Tutti'],...people().map(p=>[p.id,p.cred]),['','Comuni']].map(([id,n])=>`<button role="tab" data-view="${esc(id)}" aria-selected="${view===id}">${esc(n)}</button>`).join('');
   const open=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(view==='all'||whoOf(b)===view)).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
   const L=open.filter(b=>days(b.due)<0),S=open.filter(b=>{const d=days(b.due);return d>=0&&d<=7}),F=open.filter(b=>days(b.due)>7);
@@ -661,7 +728,7 @@ $('bBody').addEventListener('change',e=>{const s=e.target.closest('select[data-a
   upsert({...c,txt:k.join(', ')});renderBudget()});
 /* modifica budget */
 function editRow(kind,r){return `<div class="erow ${kind}" data-kind="${kind}" data-id="${esc(r.id||'')}">
-  <input class="en" value="${esc(r.cred||'')}" placeholder="${kind==='cat'?'Categoria':'Nome (es. Giuli)'}" aria-label="Nome">
+  <input class="en" value="${esc(r.cred||'')}" placeholder="${kind==='cat'?'Categoria':'Nome (es. Giuly)'}" aria-label="Nome">
   <input class="ea" value="${r.amt?esc(r.amt):''}" inputmode="decimal" placeholder="CHF / mese" aria-label="Importo al mese">
   ${kind==='cat'?`<select class="ew" aria-label="Chi paga">${whoOpts(r.who||'')}</select>`:''}<input type="hidden" class="ek" value="${esc(r.txt||'')}"></div>`}
 function openBudEdit(){
@@ -958,6 +1025,137 @@ document.body.addEventListener('click',e=>{
     $('askBtns').onclick=e=>{const a=e.target.closest('button')?.dataset.r;if(!a)return;$('sAsk').classList.remove('on');
       if(a==='si'){upsert({...m,st:'stop'});toast('Ricorrente fermato.','')}}}
 });
+
+/* ---------- calendario di famiglia (Google Calendar condiviso "Famiglia") ---------- */
+const CCOL=[['9','#3f51b5'],['3','#8e24aa'],['2','#33b679'],['5','#f6bf26']]; // colori Google per persona: Giuly blu, Iza viola…
+/* figli: solo nel calendario (non nel budget). Liam azzurro, Liberty rosa */
+const KIDS=[{id:'liam',cred:'Liam',col:['7','#039be5']},{id:'liberty',cred:'Liberty',col:['4','#e67c73']}];
+const calPeople=()=>[...people().map((p,i)=>({id:p.id,cred:p.cred,col:CCOL[i%CCOL.length]})),...KIDS];
+const cName=id=>(calPeople().find(p=>p.id===id)||{}).cred||'';
+const CTUTTI=['10','#0b8043'];
+const CALC='contiDiCasa.cal';
+let cMon=today(),cSel=iso(today()),cWho='all',cEv={},cKey='';
+try{cEv=JSON.parse(localStorage.getItem(CALC))||{}}catch(e){}
+cMon.setDate(1);
+const pCol=id=>(calPeople().find(p=>p.id===id)||{col:CTUTTI}).col;
+const gridStart=()=>{const d=new Date(cMon);d.setDate(1-((d.getDay()+6)%7));return d};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+function evOn(day){
+  return (cEv[cKey]||[]).filter(e=>e.sd<=day&&e.ed>=day&&(cWho==='all'||!e.who||e.who===cWho))
+    .sort((a,b)=>(a.st||'').localeCompare(b.st||''));
+}
+function billsOn(day){return bills.filter(b=>(b.st==='open'||b.st==='auto')&&b.due===day&&(cWho==='all'||whoOf(b)===cWho||!whoOf(b)))}
+async function openCal(){$('sCal').classList.add('on');renderCal();await loadCal()}
+async function loadCal(){
+  const s=gridStart(),key=iso(s);cKey=key;renderCal();
+  if(!cfg.url){$('cMsg').textContent='Collega prima l\'app a Google in Impostazioni.';return}
+  $('cMsg').textContent='Aggiorno da Google Calendar…';$('cMsg').className='hint busy';
+  try{const j=await api('calList',{from:key,to:iso(addD(s,42))});if(cKey!==key)return;
+    cEv[key]=j.events;try{localStorage.setItem(CALC,JSON.stringify({[key]:j.events}))}catch(e){}
+    $('cMsg').className='hint';$('cMsg').textContent='Calendario Google "'+j.cal+'" · condiviso con la famiglia';renderCal()}
+  catch(e){$('cMsg').className='hint';$('cMsg').textContent='Non raggiungo Google Calendar ('+e.message+'). Se è la prima volta: aggiorna lo script (Nuova versione).'}
+}
+function renderCal(){
+  const t=cMon.toLocaleDateString('it-CH',{month:'long',year:'numeric'});$('cMonth').textContent=t.charAt(0).toUpperCase()+t.slice(1);
+  $('cWho').innerHTML=[['all','Tutti'],...calPeople().map(p=>[p.id,p.cred])].map(([id,n])=>`<button role="tab" data-cw="${esc(id)}" aria-selected="${cWho===id}">${esc(n)}</button>`).join('');
+  const s=gridStart(),td=iso(today());
+  let h=['Lu','Ma','Me','Gi','Ve','Sa','Do'].map(d=>`<div class="dn">${d}</div>`).join('');
+  for(let i=0;i<42;i++){const d=addD(s,i),k=iso(d);
+    const dots=evOn(k).slice(0,4).map(e=>`<i style="background:${pCol(e.who)[1]}"></i>`).join('')+(billsOn(k).length?'<i style="background:var(--or)"></i>':'');
+    h+=`<button role="gridcell" data-cd="${k}" class="${d.getMonth()!==cMon.getMonth()?'out':''}${k===td?' td':''}" aria-selected="${k===cSel}" aria-label="${esc(fmtD(k))}">${d.getDate()}<span class="dots">${dots}</span></button>`}
+  $('cGrid').innerHTML=h;
+  const dl=parseD(cSel).toLocaleDateString('it-CH',{weekday:'long',day:'numeric',month:'long'});
+  $('cDayT').textContent=dl.charAt(0).toUpperCase()+dl.slice(1);
+  const E=evOn(cSel),B=billsOn(cSel);
+  $('cDay').innerHTML=E.map(e=>`<button class="cev" data-ce="${esc(e.id)}"><span class="c" style="background:${pCol(e.who)[1]}"></span><b>${esc(e.title)}</b><span class="t">${e.all?'tutto il giorno':esc(e.st+'–'+e.et)}</span>
+    <span class="m">${esc(cName(e.who)||'Tutti')}${e.loc?' · '+esc(e.loc):''}${e.rec?' · si ripete':''}${e.sd!==e.ed?' · '+esc(fmtD(e.sd))+' → '+esc(fmtD(e.ed)):''}</span></button>`).join('')+
+    B.map(b=>`<div class="cev bill2"><span class="c" style="background:var(--or)"></span><b>Pagare ${esc(b.cred)}</b><span class="t">${esc(chf(b.amt))}</span><span class="m">${esc(pName(whoOf(b))||'Comune')} · ${b.st==='auto'?'addebito automatico':'fattura'}</span></div>`).join('')||
+    '<p class="empty">Niente in programma.</p>';
+  $('cDay').innerHTML+='<div class="leg">'+calPeople().map(p=>`<span><i style="background:${pCol(p.id)[1]}"></i>${esc(p.cred)}</span>`).join('')+`<span><i style="background:${CTUTTI[1]}"></i>Tutti</span><span><i style="background:var(--or)"></i>Fatture</span></div>`;
+}
+$('bCal').onclick=openCal;
+$('cClose').onclick=()=>$('sCal').classList.remove('on');
+$('cPrev').onclick=()=>{cMon=new Date(cMon.getFullYear(),cMon.getMonth()-1,1);cSel=iso(cMon);loadCal()};
+$('cNext').onclick=()=>{cMon=new Date(cMon.getFullYear(),cMon.getMonth()+1,1);cSel=iso(cMon);loadCal()};
+$('sCal').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.cd){cSel=t.dataset.cd;const d=parseD(cSel);if(d.getMonth()!==cMon.getMonth()){cMon=new Date(d.getFullYear(),d.getMonth(),1);loadCal()}else renderCal()}
+  if(t.dataset.cw!==undefined){cWho=t.dataset.cw;renderCal()}
+  if(t.dataset.ce)openEv((cEv[cKey]||[]).find(x=>x.id===t.dataset.ce));
+});
+/* modulo evento */
+let evCur=null;
+function remOpts(all,sel){
+  const o=all?[[-1,'Nessuno'],[360,'Il giorno prima alle 18:00'],[1800,'2 giorni prima alle 18:00'],[0,'Il giorno stesso a mezzanotte']]
+    :[[-1,'Nessuno'],[15,'15 minuti prima'],[60,'1 ora prima'],[1440,'1 giorno prima'],[2880,'2 giorni prima']];
+  if(sel!=null&&!o.some(x=>x[0]===Number(sel)))o.push([Number(sel),sel+' minuti prima']);
+  const def=sel??(all?360:60);
+  $('evRem').innerHTML=o.map(([v,n])=>`<option value="${v}"${v===Number(def)?' selected':''}>${n}</option>`).join('');
+}
+function evMode(){const all=$('evAll').checked;$('evTimes').hidden=all;$('evEdBox').hidden=!all;remOpts(all,evCur?null:undefined)}
+function openEv(e){
+  evCur=e||null;
+  $('evT').textContent=e?'Modifica evento':'Nuovo evento';
+  $('evTitle').value=e?e.title:'';$('evLoc').value=e?e.loc:'';$('evNotes').value=e?e.notes:'';
+  $('evWho').innerHTML='<option value="">Tutti</option>'+calPeople().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('');
+  $('evWho').value=e?e.who:(cWho!=='all'?cWho:(cfg.me||''));
+  $('evAll').checked=e?e.all:false;$('evSd').value=e?e.sd:cSel;$('evEd').value=e&&e.all&&e.ed!==e.sd?e.ed:'';
+  $('evSt').value=e&&!e.all?e.st:'09:00';$('evEt').value=e&&!e.all?e.et:'10:00';
+  $('evRep').value='';$('evUntil').value='';$('evRepBox').hidden=!!e;
+  $('evTimes').hidden=$('evAll').checked;$('evEdBox').hidden=!$('evAll').checked;
+  remOpts($('evAll').checked,e?e.rem:undefined);
+  const lockT=!!(e&&e.rec);['evAll','evSd','evEd','evSt','evEt'].forEach(id=>$(id).disabled=lockT);
+  $('evMsg').textContent=lockT?'Evento che si ripete: qui cambi titolo, persona, luogo e note di tutta la serie. Data e ora si cambiano in Google Calendar.':'';
+  $('evDel').hidden=!e;$('evDel').textContent='Elimina';$('evDel').dataset.c='';
+  $('sCalEv').classList.add('on');$('evTitle').focus();
+}
+$('evAll').onchange=evMode;
+$('evSt').onchange=()=>{const [h,m]=$('evSt').value.split(':').map(Number);if(!isNaN(h)&&(!$('evEt').value||$('evEt').value<=$('evSt').value))$('evEt').value=pad(Math.min(h+1,23))+':'+pad(m)};
+$('cAdd').onclick=()=>openEv(null);
+$('evCancel').onclick=()=>$('sCalEv').classList.remove('on');
+$('evForm').onsubmit=async ev=>{ev.preventDefault();
+  const all=$('evAll').checked,who=$('evWho').value;
+  const e={id:evCur?evCur.id:'',rec:evCur?evCur.rec:false,title:$('evTitle').value.trim(),who,color:pCol(who)[0],
+    sd:$('evSd').value,ed:all?($('evEd').value||$('evSd').value):$('evSd').value,st:all?'':$('evSt').value,et:all?'':$('evEt').value,
+    rep:evCur?'':$('evRep').value,until:$('evUntil').value,rem:Number($('evRem').value),loc:$('evLoc').value.trim(),notes:$('evNotes').value.trim()};
+  if(!all&&!e.st){$('evMsg').textContent='Indica l\'ora di inizio o scegli "Tutto il giorno".';return}
+  $('evSave').disabled=true;$('evMsg').className='hint busy';$('evMsg').textContent='Salvo su Google Calendar…';
+  try{await api('calSave',{ev:e});$('sCalEv').classList.remove('on');cSel=e.sd;const d=parseD(e.sd);cMon=new Date(d.getFullYear(),d.getMonth(),1);await loadCal()}
+  catch(x){$('evMsg').className='hint';$('evMsg').textContent='Non salvato: '+x.message}
+  finally{$('evSave').disabled=false;$('evMsg').classList.remove('busy')}
+};
+$('evDel').onclick=async()=>{const b=$('evDel');
+  if(!b.dataset.c){b.dataset.c='1';b.textContent=evCur.rec?'Conferma: elimina tutta la serie':'Conferma eliminazione';return}
+  b.disabled=true;$('evMsg').textContent='Elimino…';
+  try{await api('calDel',{id:evCur.id,rec:evCur.rec});$('sCalEv').classList.remove('on');await loadCal()}
+  catch(x){$('evMsg').textContent='Non eliminato: '+x.message}finally{b.disabled=false}
+};
+
+/* ---------- lista della spesa condivisa (righe kind 'spesa' nel foglio: st 'cat' = da comprare, 'del' = comprato) ---------- */
+const spTodo=()=>bills.filter(b=>b.kind==='spesa'&&b.st==='cat').sort((a,b)=>String(a.created||'').localeCompare(String(b.created||'')));
+function renderSpesa(){
+  const T=spTodo();
+  $('spList').innerHTML=T.map(b=>`<button class="spi" data-spd="${esc(b.id)}"><span class="bx"></span><span>${esc(b.cred)}</span><small>${esc(pName(b.who)||'')}</small></button>`).join('')||'<p class="empty">Lista vuota.</p>';
+  const have=new Set(T.map(b=>norm(b.cred))),seen=new Set();
+  const old=bills.filter(b=>b.kind==='spesa'&&b.st==='del').sort((a,b)=>String(b.paidAt||'').localeCompare(String(a.paidAt||'')))
+    .filter(b=>{const k=norm(b.cred);if(have.has(k)||seen.has(k))return false;seen.add(k);return true}).slice(0,16);
+  $('spOld').innerHTML=old.length?'<h3 class="bh">Comprati di recente: tocca per rimettere in lista</h3><div class="spo">'+old.map(b=>`<button data-spa="${esc(b.cred)}">+ ${esc(b.cred)}</button>`).join('')+'</div>':'';
+  $('bSpesa').textContent='Spesa'+(T.length?' ('+T.length+')':'');
+}
+function spAdd(txt){
+  const have=new Set(spTodo().map(b=>norm(b.cred)));
+  const n=String(txt).split(/[,;\n]/).map(s=>s.trim()).filter(s=>s&&!have.has(norm(s)));
+  if(!n.length)return;
+  const now=new Date().toISOString();
+  saveMany(n.map((s,i)=>({id:'sp'+Date.now().toString(36)+i,kind:'spesa',st:'cat',cred:s.charAt(0).toUpperCase()+s.slice(1),amt:0,due:'',who:cfg.me||'',docs:[],hist:[],created:now})));
+}
+$('bSpesa').onclick=()=>{renderSpesa();$('sSpesa').classList.add('on');load().then(renderSpesa)};
+$('spClose').onclick=()=>$('sSpesa').classList.remove('on');
+$('spForm').onsubmit=e=>{e.preventDefault();spAdd($('spQ').value);$('spQ').value='';renderSpesa();$('spQ').focus()};
+$('sSpesa').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.spd){const b=bills.find(x=>x.id===t.dataset.spd);if(b){saveMany([{...b,st:'del',paidAt:new Date().toISOString()}]);renderSpesa()}}
+  if(t.dataset.spa){spAdd(t.dataset.spa);renderSpesa()}
+});
+renderSpesa();
 render();load();
 }
 </script>

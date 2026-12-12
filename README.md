@@ -73,19 +73,40 @@ Da quel momento, ogni ora:
 
 Alla prima apertura dell'app le fatture arrivate per mail passano dal controllo doppioni/richiami. Se il caso è incerto compare "Da mail: controlla" con il pulsante **Dati giusti**.
 
-## 7. Budget e "chi paga" (Giuli / Iza)
+## 7. Budget e "chi paga" (Giuly / Iza)
 
 - **Budget** (in alto): stipendi al mese, una riga per persona, e budget per categoria con chi la paga.
 - Le fatture vanno da sole nella categoria giusta in base al fornitore; quelle senza categoria si assegnano con un tocco.
-- Ogni fattura ha il nome di chi paga: tocca il nome per cambiarlo (Giuli → Iza → Comune).
-- In alto: filtro **Tutti / Giuli / Iza / Comuni**. In Impostazioni: "Questo telefono è di", per proporre in automatico il nome giusto.
+- Ogni fattura ha il nome di chi paga: tocca il nome per cambiarlo (Giuly → Iza → Comune).
+- In alto: filtro **Tutti / Giuly / Iza / Comuni**. In Impostazioni: "Questo telefono è di", per proporre in automatico il nome giusto.
 - Serve lo `Code.gs` aggiornato (colonna `who` nel foglio): incolla il codice nuovo e fai **Nuova versione** del deployment.
 
 ## 8. Estratti conto e chat del budget
 
 - **Budget → Importa estratti conto**: CSV o PDF dall'e-banking (fino a 12 file). Claude trova stipendio, pagamenti fissi e spesa media per categoria; spunti cosa applicare. I file restano su Drive in `Estratti conto`.
-- **Budget → Consigli**: chat salvata e condivisa tra Giuli e Iza. Si possono chiedere obiettivi ("3'000 franchi entro giugno"): Claude propone le modifiche al budget e voi le applicate con **Applica al budget**.
+- **Budget → Consigli**: chat salvata e condivisa tra Giuly e Iza. Si possono chiedere obiettivi ("3'000 franchi entro giugno"): Claude propone le modifiche al budget e voi le applicate con **Applica al budget**.
 - Richiede lo `Code.gs` aggiornato + **Nuova versione** del deployment.
+
+## 9. Calendario di famiglia (Giuly + Iza)
+
+- Pulsante **Calendario** in alto: mese con i pallini colorati (Giuly blu, Iza viola, Liam azzurro, Liberty rosa, Tutti verde, fatture arancio). Tocca un giorno per vedere cosa c'è; **+ Evento** per aggiungere.
+- Gli eventi stanno nel calendario Google **Famiglia** (creato dallo script al primo uso): si vedono anche in Google Calendar sui telefoni.
+- Eventi ripetuti (ogni settimana / mese / anno, es. compleanni), promemoria sul telefono, luogo e note.
+- Gli eventi aggiunti direttamente in Google Calendar nel calendario Famiglia compaiono anche nell'app.
+- Installazione: incolla il `Code.gs` aggiornato → **Gestisci deployment → Nuova versione**. Facoltativo: esegui **setupFamiglia** per vedere il nome del calendario nel log.
+- Per Iza: Google Calendar (da PC) → calendario **Famiglia** → **Impostazioni e condivisione → Condividi con persone specifiche** → la sua mail → **Apportare modifiche agli eventi**. Dall'app lo vede già, perché usate lo stesso collegamento.
+- Usare un calendario già esistente: proprietà script `FAM_CAL_NAME` = nome del calendario (prima di aprire il calendario la prima volta).
+
+## 10. Lista della spesa
+
+- Pulsante **Spesa** in alto: scrivi una o più cose separate da virgola → **Aggiungi**. Tocca una voce quando l'hai comprata.
+- **Comprati di recente**: un tocco per rimettere in lista le cose che comprate spesso.
+- La lista è salvata nel foglio Google: Giuly e Iza vedono la stessa. Non serve aggiornare lo script.
+
+## 11. Scadenze ricorrenti (assicurazioni, tasse, abbonamenti)
+
+- Si inseriscono con **Ricorrente** (ogni mese, 2, 3, 6 mesi o anno): allarme nel calendario "Conti di Casa" e pallino arancio nel calendario di famiglia.
+- Scadenze senza pagamento (collaudo auto, rinnovo documenti, compleanni): **Calendario → + Evento → Ripeti ogni anno** con promemoria.
 
 ## Come lavora
 

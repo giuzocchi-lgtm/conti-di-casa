@@ -6,6 +6,8 @@
  *   ANTHROPIC_API_KEY  chiave della Claude Console (obbligatoria)
  *   APP_TOKEN          codice di accesso dell'app, scelto da te (obbligatorio)
  *   MODEL              facoltativo, default claude-sonnet-5-5
+ *   FAM_CAL_NAME       facoltativo: nome di un calendario Google già esistente da usare come
+ *                      calendario di famiglia (default: crea "Famiglia")
  * Le altre proprietà (cartella, foglio, calendario) le crea setup().
  */
 
@@ -54,7 +56,7 @@ function doPost(e) {
     const req = JSON.parse(e.postData.contents);
     const tok = P.getProperty('APP_TOKEN');
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_ }[req.action];
+    const fn = { list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -321,16 +323,104 @@ function analyze_(req) {
    req.summary = situazione attuale (dall'app), req.history = messaggi precedenti [{role,content}], req.question = nuova domanda */
 function advice_(req) {
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const system = 'Oggi è ' + today + '. Sei il consulente di budget della famiglia di Giuli e Iza, in Svizzera (CHF). Ognuno paga le sue fatture con il proprio stipendio; "Comune" = spese di entrambi. ' +
+  const system = 'Oggi è ' + today + '. Sei il consulente di budget della famiglia di Giuly e Iza, in Svizzera (CHF). Ognuno paga le sue fatture con il proprio stipendio; "Comune" = spese di entrambi. ' +
     'Sei pratico, diretto, concreto, con cifre. Rispondi in italiano, breve (massimo 200 parole salvo richiesta), con **grassetto** e punti elenco. ' +
     'Ricordi tutta la conversazione precedente. Non inventare dati che non ci sono: se mancano, chiedili. Non sei un consulente finanziario autorizzato: niente consigli su investimenti specifici.\n\n' +
     'Quando proponi di CAMBIARE il budget o di creare/modificare un obiettivo di risparmio, aggiungi in fondo alla risposta un blocco:\n' +
-    '```json\n{"azioni":[{"tipo":"budget","categoria":"nome categoria","importo":numero al mese,"chi":"Giuli|Iza|Comune"},' +
-    '{"tipo":"obiettivo","nome":"es. Vacanze estate","importo":totale da risparmiare,"entro":"AAAA-MM-GG","chi":"Giuli|Iza|Comune","gia_risparmiato":numero}]}\n```\n' +
+    '```json\n{"azioni":[{"tipo":"budget","categoria":"nome categoria","importo":numero al mese,"chi":"Giuly|Iza|Comune"},' +
+    '{"tipo":"obiettivo","nome":"es. Vacanze estate","importo":totale da risparmiare,"entro":"AAAA-MM-GG","chi":"Giuly|Iza|Comune","gia_risparmiato":numero}]}\n```\n' +
     'Solo azioni coerenti con quello che la famiglia ha chiesto; la famiglia le conferma con un tocco. Per un obiettivo indica anche nel testo quanto mettere da parte al mese.\n\n' +
     'SITUAZIONE ATTUALE (dati dell\'app):\n' + JSON.stringify(req.summary).slice(0, 60000);
   const history = (req.history || []).slice(-24).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 4000) }))
     .filter((m, i, a) => m.content && (i === 0 ? m.role === 'user' : true));
   const q = String(req.question || 'Fai il punto della situazione del mese e dammi i consigli principali.').slice(0, 2000);
   return { text: callClaude_(q, 1500, system, history) };
+}
+
+/* ---------- calendario di famiglia (Giuly + Iza) ----------
+ * Un calendario Google condiviso ("Famiglia"): l'app legge e scrive gli eventi,
+ * e gli stessi eventi si vedono in Google Calendar sui telefoni di tutti e due.
+ * Per chi è l'evento: tag privato 'who' (id persona, vuoto = tutti) + colore dell'evento.
+ */
+const FAM_NAME = 'Famiglia';
+function famCal_() {
+  const id = P.getProperty('FAM_CAL_ID');
+  let cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (!cal) {
+    const name = P.getProperty('FAM_CAL_NAME') || FAM_NAME;
+    cal = CalendarApp.getCalendarsByName(name)[0] || CalendarApp.createCalendar(name, { color: CalendarApp.Color.GREEN });
+    P.setProperty('FAM_CAL_ID', cal.getId());
+  }
+  return cal;
+}
+/** Da eseguire una volta a mano (facoltativo: lo fa anche l'app al primo uso). */
+function setupFamiglia() {
+  const cal = famCal_();
+  Logger.log('Calendario di famiglia: "' + cal.getName() + '" (' + cal.getId() + ')');
+  Logger.log('Condividilo con tua moglie da Google Calendar: Impostazioni del calendario > Condividi con persone specifiche > "Apportare modifiche agli eventi".');
+}
+function dt_(s, t) {
+  const [y, m, d] = String(s).split('-').map(Number);
+  const [h, mi] = String(t || '0:0').split(':').map(Number);
+  return new Date(y, m - 1, d, h || 0, mi || 0);
+}
+function calList_(req) {
+  const cal = famCal_(), tz = Session.getScriptTimeZone();
+  const f = (d, x) => Utilities.formatDate(d, tz, x);
+  const evs = cal.getEvents(dt_(req.from), dt_(req.to)).map(ev => {
+    const all = ev.isAllDayEvent();
+    const s = all ? ev.getAllDayStartDate() : ev.getStartTime();
+    let e = all ? ev.getAllDayEndDate() : ev.getEndTime();
+    if (all) e = new Date(e.getTime() - 12 * 3600 * 1000); // fine esclusiva -> ultimo giorno
+    return {
+      id: ev.getId(), title: ev.getTitle(), all: all,
+      sd: f(s, 'yyyy-MM-dd'), st: all ? '' : f(s, 'HH:mm'),
+      ed: f(e, 'yyyy-MM-dd'), et: all ? '' : f(e, 'HH:mm'),
+      loc: ev.getLocation() || '', notes: ev.getDescription() || '',
+      who: ev.getTag('who') || '', rec: ev.isRecurringEvent(),
+      rem: (ev.getPopupReminders() || [])[0] ?? -1
+    };
+  });
+  return { events: evs, cal: cal.getName() };
+}
+function calSave_(req) {
+  const e = req.ev || {};
+  if (!e.title || !e.sd) throw new Error('Titolo e data obbligatori');
+  const cal = famCal_();
+  const all = !e.st;
+  const start = dt_(e.sd, e.st);
+  let end = all ? dt_(e.ed && e.ed >= e.sd ? e.ed : e.sd) : dt_(e.ed || e.sd, e.et || '');
+  if (all) end = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1); // fine esclusiva
+  else if (!e.et || end <= start) end = new Date(start.getTime() + 60 * 60000);  // default 1 ora
+  const opts = { description: e.notes || '', location: e.loc || '' };
+  let ev;
+  if (e.id) {
+    if (e.rec) {
+      ev = cal.getEventSeriesById(e.id);
+      if (!ev) throw new Error('Evento non trovato (forse cancellato in Google Calendar)');
+    } else {
+      ev = cal.getEventById(e.id);
+      if (!ev) throw new Error('Evento non trovato (forse cancellato in Google Calendar)');
+      if (all) ev.setAllDayDates(start, end); else ev.setTime(start, end);
+    }
+    ev.setTitle(e.title); ev.setDescription(opts.description); ev.setLocation(opts.location);
+  } else if (e.rep) {
+    const r = CalendarApp.newRecurrence();
+    const rule = e.rep === 'W' ? r.addWeeklyRule() : e.rep === 'M' ? r.addMonthlyRule() : r.addYearlyRule();
+    if (e.until) rule.until(dt_(e.until, '23:59'));
+    ev = all ? cal.createAllDayEventSeries(e.title, start, r, opts) : cal.createEventSeries(e.title, start, end, r, opts);
+  } else {
+    ev = all ? cal.createAllDayEvent(e.title, start, end, opts) : cal.createEvent(e.title, start, end, opts);
+  }
+  ev.setTag('who', e.who || '');
+  if (e.color) ev.setColor(String(e.color));
+  ev.removeAllReminders();
+  if (Number(e.rem) >= 0) ev.addPopupReminder(Number(e.rem));
+  return { id: ev.getId() };
+}
+function calDel_(req) {
+  const cal = famCal_();
+  if (req.rec) { const s = cal.getEventSeriesById(req.id); if (s) s.deleteEventSeries(); }
+  else { const ev = cal.getEventById(req.id); if (ev) ev.deleteEvent(); }
+  return {};
 }
