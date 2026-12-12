@@ -32,6 +32,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </style>
 </head>
 <body>
+<script>try{document.documentElement.dataset.zt=localStorage.getItem('zhome.tema')||'chiaro'}catch(e){document.documentElement.dataset.zt='chiaro'}</script>
 <!-- ===== ZHome: pagina principale dell'ecosistema ===== -->
 <style>
 #hub{display:none;min-height:100vh;background:transparent;color:#0f1f3d;position:relative;overflow:hidden}
@@ -88,7 +89,7 @@ body.hub{padding-bottom:0;background:#f3f5fb}
   <div class="hw">
     <div class="hhead">
       <div class="brand"><img src="logo.svg" alt="" width="46" height="46" style="width:46px;height:46px;border-radius:12px;box-shadow:0 6px 14px rgba(20,30,80,.25)"><b>ZHome</b></div>
-      <button class="hset" id="hSet" aria-label="Impostazioni">⚙</button>
+      <span style="display:flex;gap:8px"><button class="hset" id="hTema" aria-label="Cambia aspetto chiaro o scuro">🌙</button><button class="hset" id="hSet" aria-label="Impostazioni">⚙</button></span>
     </div>
     <h1 class="hello" id="hHello">Ciao</h1>
     <p class="hsub" id="hDate"></p>
@@ -257,6 +258,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
   <label for="sUrl">URL web app</label><input id="sUrl" type="url" required placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
   <label for="sTok">Codice di accesso</label><input id="sTok" type="password" required autocomplete="off">
   <label for="sMe">Questo telefono è di</label><select id="sMe"></select>
+  <label>Aspetto</label><div class="who" id="sTema" role="radiogroup" aria-label="Aspetto"><button type="button" data-zt="chiaro" role="radio">☀ Chiaro</button><button type="button" data-zt="scuro" role="radio">🌙 Scuro</button></div>
   <p class="hint" id="setMsg" aria-live="polite"></p>
   <div class="btns"><button type="button" id="setClose">Chiudi</button><button class="pri">Salva e prova</button></div>
 </form></div>
@@ -560,6 +562,57 @@ button{border-radius:999px}
 .panel,.enp{background:rgba(255,255,255,.38)!important;backdrop-filter:blur(28px) saturate(180%)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;border:0!important;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),0 -10px 40px rgba(30,30,80,.2)!important}
 #q,.panel input,.panel textarea,.panel select,#evWho,#evRep,#evRem,#ntCat,#ntWho,.ntbar input{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:14px!important}
 .ntc .ntck input{background:rgba(255,255,255,.7)}
+</style>
+
+<!-- ===== ZHome: due temi con i colori del logo (scuro / chiaro), scelta in Impostazioni ===== -->
+<style id="zhome-temi">
+/* Scuro come il logo */
+html[data-zt=scuro]{background:#0a1a3d}
+html[data-zt=scuro] body,html[data-zt=scuro] body.hub{background:radial-gradient(120% 60% at 15% 0%,#1d4fa8 0%,transparent 55%),radial-gradient(90% 50% at 100% 100%,rgba(22,168,98,.28) 0%,transparent 60%),linear-gradient(180deg,#13306b 0%,#0a1a3d 100%) fixed!important;color:#eaf2ff!important}
+html[data-zt=scuro]{--lq:rgba(255,255,255,.07);--lqs:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(255,255,255,.08),inset 0 0 18px rgba(90,162,255,.10),0 10px 26px rgba(0,0,0,.35)}
+html[data-zt=scuro] button,html[data-zt=scuro] #hub .glass,html[data-zt=scuro] .bill,html[data-zt=scuro] .toast,html[data-zt=scuro] .sum div,html[data-zt=scuro] .bsum div,html[data-zt=scuro] .bper div,html[data-zt=scuro] .cgrid button,html[data-zt=scuro] .enc,html[data-zt=scuro] .enchart,html[data-zt=scuro] .ntc,html[data-zt=scuro] .cev,html[data-zt=scuro] .hset,html[data-zt=scuro] .hstat button,html[data-zt=scuro] .tile{background:var(--lq)!important;box-shadow:var(--lqs)!important;color:#eaf2ff!important}
+html[data-zt=scuro] .brand b,html[data-zt=scuro] .hello,html[data-zt=scuro] #hub h3,html[data-zt=scuro] .tile b,html[data-zt=scuro] .hstat b,html[data-zt=scuro] .top h1,html[data-zt=scuro] .panel h2,html[data-zt=scuro] .bill b,html[data-zt=scuro] .ntc h3,html[data-zt=scuro] .cev b,html[data-zt=scuro] .ch h3,html[data-zt=scuro] .bnav h2,html[data-zt=scuro] label,html[data-zt=scuro] .cgrid button,html[data-zt=scuro] h2,html[data-zt=scuro] h3{color:#ffffff!important}
+html[data-zt=scuro] .tile small,html[data-zt=scuro] .hstat span,html[data-zt=scuro] .hstat small,html[data-zt=scuro] .hsub,html[data-zt=scuro] .top p,html[data-zt=scuro] .sum span,html[data-zt=scuro] .meta,html[data-zt=scuro] .hint,html[data-zt=scuro] .hh,html[data-zt=scuro] .cev .m,html[data-zt=scuro] .cev .t,html[data-zt=scuro] .ch,html[data-zt=scuro] .leg,html[data-zt=scuro] .dn,html[data-zt=scuro] .ench,html[data-zt=scuro] .enc span,html[data-zt=scuro] .enc small{color:#9fb8de!important}
+html[data-zt=scuro] .hstat .warn b{color:#ff8a73!important}
+html[data-zt=scuro] .pri,html[data-zt=scuro] .bar .main,html[data-zt=scuro] .hscan,html[data-zt=scuro] .top .hb button.hhome{background:linear-gradient(180deg,rgba(90,162,255,.55),rgba(31,95,214,.55))!important;color:#fff!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.55),inset 0 -8px 16px rgba(10,26,61,.25),0 10px 24px rgba(31,95,214,.35)!important}
+html[data-zt=scuro] .hscan small{color:#d8e7ff!important}
+html[data-zt=scuro] .hscan i,html[data-zt=scuro] .acts .pay,html[data-zt=scuro] button.pay{background:linear-gradient(180deg,#3ee08f,#16a862)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 14px rgba(22,168,98,.4)!important}
+html[data-zt=scuro] .who button[aria-selected=true],html[data-zt=scuro] .cgrid button[aria-selected=true]{background:linear-gradient(180deg,rgba(90,162,255,.7),rgba(31,95,214,.7))!important;color:#fff!important}
+html[data-zt=scuro] .sum .hot{background:linear-gradient(180deg,rgba(255,120,90,.45),rgba(200,50,30,.45))!important}
+html[data-zt=scuro] .sum .hot b,html[data-zt=scuro] .sum .hot span{color:#fff!important}
+html[data-zt=scuro] .bar{background:rgba(10,26,61,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)!important}
+html[data-zt=scuro] .sheet{background:rgba(3,8,25,.45)!important}
+html[data-zt=scuro] .panel,html[data-zt=scuro] .enp{background:rgba(19,48,107,.55)!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.3),0 -10px 40px rgba(0,0,0,.4)!important;color:#eaf2ff}
+html[data-zt=scuro] #q,html[data-zt=scuro] .panel input,html[data-zt=scuro] .panel textarea,html[data-zt=scuro] .panel select,html[data-zt=scuro] #evWho,html[data-zt=scuro] #evRep,html[data-zt=scuro] #evRem,html[data-zt=scuro] #ntCat,html[data-zt=scuro] #ntWho,html[data-zt=scuro] .ntbar input{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important}
+html[data-zt=scuro] .cgrid button.out{opacity:.35}
+html[data-zt=scuro] .cgrid button.td{box-shadow:inset 0 0 0 2px #3ee08f,var(--lqs)!important}
+html[data-zt=scuro] .ntck span,html[data-zt=scuro] .spi span,html[data-zt=scuro] .ntc p{color:#eaf2ff!important}
+html[data-zt=scuro] .ntc .meta span{background:rgba(255,255,255,.1)!important;color:#cfe0ff!important}
+html[data-zt=scuro] .sum div:not(.hot),html[data-zt=scuro] .sum div:not(.hot) b{color:#eaf2ff!important}
+html[data-zt=scuro] .sum div:not(.hot) span{color:#9fb8de!important}
+html[data-zt=scuro] .bill .who,html[data-zt=scuro] .bill small,html[data-zt=scuro] .sumr,html[data-zt=scuro] .sumr b{color:#cfe0ff!important}
+html[data-zt=scuro] .cev{background:rgba(255,255,255,.06)!important}
+html[data-zt=scuro] .lt3 div:not(.hot){background:rgba(255,255,255,.08)!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.3)!important}
+html[data-zt=scuro] .lt3 div:not(.hot) b{color:#fff!important}
+html[data-zt=scuro] .lt3 div:not(.hot) span{color:#9fb8de!important}
+html[data-zt=scuro] .lper,html[data-zt=scuro] .lper b,html[data-zt=scuro] [class^=lp] b{color:#fff!important}
+html[data-zt=scuro] .top .hb button{opacity:1!important;color:#eaf2ff!important}
+html[data-zt=scuro]{--ink:#eaf2ff;--mut:#9fb8de;--ok:#3ee08f;--ln:rgba(255,255,255,.15);--soft:rgba(255,255,255,.08);--bg:#0a1a3d}
+html[data-zt=scuro] .enc b,html[data-zt=scuro] .ench b,html[data-zt=scuro] .panel b,html[data-zt=scuro] .panel strong{color:#fff}
+html[data-zt=scuro] .bper div,html[data-zt=scuro] .bsum div,html[data-zt=scuro] .panel p,html[data-zt=scuro] .panel small,html[data-zt=scuro] .panel span{color:#cfe0ff}
+html[data-zt=scuro] select option{color:#0a1a3d}
+html[data-zt=scuro] .enst{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.25)!important;color:#fff!important}html[data-zt=scuro] #enHelp p{color:#9fb8de}
+/* Chiaro con i colori del logo */
+html[data-zt=chiaro]{background:#eef3fa}
+html[data-zt=chiaro] body,html[data-zt=chiaro] body.hub{background:radial-gradient(100% 50% at 0% 0%,rgba(90,162,255,.25),transparent 60%),radial-gradient(80% 40% at 100% 100%,rgba(62,224,143,.18),transparent 60%),linear-gradient(180deg,#f6f9fd,#e8eef7) fixed!important;color:#0a1a3d!important}
+html[data-zt=chiaro]{--lq:rgba(255,255,255,.6);--lqs:inset 1px 1px 0 #fff,inset -1px -1px 0 rgba(255,255,255,.6),0 8px 22px rgba(10,26,61,.10)}
+html[data-zt=chiaro] button,html[data-zt=chiaro] #hub .glass,html[data-zt=chiaro] .bill,html[data-zt=chiaro] .toast,html[data-zt=chiaro] .sum div,html[data-zt=chiaro] .bsum div,html[data-zt=chiaro] .bper div,html[data-zt=chiaro] .cgrid button,html[data-zt=chiaro] .enc,html[data-zt=chiaro] .enchart,html[data-zt=chiaro] .ntc,html[data-zt=chiaro] .cev,html[data-zt=chiaro] .hset,html[data-zt=chiaro] .hstat button,html[data-zt=chiaro] .tile{background:var(--lq)!important;box-shadow:var(--lqs)!important;color:#0a1a3d!important}
+html[data-zt=chiaro] .brand b,html[data-zt=chiaro] .hello,html[data-zt=chiaro] .tile b,html[data-zt=chiaro] .hstat b,html[data-zt=chiaro] .top h1{color:#0a1a3d!important}
+html[data-zt=chiaro] .pri,html[data-zt=chiaro] .bar .main,html[data-zt=chiaro] .hscan,html[data-zt=chiaro] .top .hb button.hhome{background:linear-gradient(180deg,#13306b,#0a1a3d)!important;color:#fff!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.3),0 10px 22px rgba(10,26,61,.3)!important}
+html[data-zt=chiaro] .hscan small{color:#b8cdf0!important}
+html[data-zt=chiaro] .hscan i,html[data-zt=chiaro] .acts .pay,html[data-zt=chiaro] button.pay{background:linear-gradient(180deg,#3ee08f,#16a862)!important;color:#fff!important}
+html[data-zt=chiaro] .who button[aria-selected=true],html[data-zt=chiaro] .cgrid button[aria-selected=true]{background:linear-gradient(180deg,#5aa2ff,#1f5fd6)!important;color:#fff!important}
+html[data-zt=chiaro] .tile small,html[data-zt=chiaro] .hstat span,html[data-zt=chiaro] .hstat small,html[data-zt=chiaro] .hsub,html[data-zt=chiaro] .top p,html[data-zt=chiaro] .hh{color:#4a5f85!important}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -1537,6 +1590,15 @@ function importFromLink(){
   saveMany(out);openNotes();toast('<b>Importate '+out.length+(out.length>1?' note':' nota')+'.</b> Controlla che ci sia tutto.');
 }
 setTimeout(importFromLink,1200);
+
+/* ---------- tema: chiaro o scuro (colori del logo), salvato su questo telefono ---------- */
+function setTema(t){t=t==='scuro'?'scuro':'chiaro';document.documentElement.dataset.zt=t;try{localStorage.setItem('zhome.tema',t)}catch(e){}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='scuro'?'#0a1a3d':'#f6f9fd';
+  if($('hTema'))$('hTema').textContent=t==='scuro'?'☀':'🌙';
+  document.querySelectorAll('#sTema [data-zt]').forEach(b=>b.setAttribute('aria-checked',b.dataset.zt===t)||b.setAttribute('aria-selected',b.dataset.zt===t));}
+$('hTema').onclick=()=>setTema(document.documentElement.dataset.zt==='scuro'?'chiaro':'scuro');
+$('sTema').addEventListener('click',e=>{const b=e.target.closest('[data-zt]');if(b)setTema(b.dataset.zt)});
+setTema(document.documentElement.dataset.zt);
 render();load();
 }
 </script>
