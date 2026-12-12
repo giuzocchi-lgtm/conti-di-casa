@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ZHome</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f3f5fb">
+<meta name="theme-color" content="#b9d9ff">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -62,8 +62,8 @@ body.hub{padding-bottom:0;background:#f3f5fb}
 .hstat b{display:block;font:700 clamp(18px,5.2vw,24px) Outfit,sans-serif;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hstat small{display:block;font-size:12px;color:#5b6b85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hstat .warn b{color:#d23a2a}
-.hscan{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(110deg,#2b6bff,#8b3bff 60%,#e0479b);color:#fff;font-weight:700;font-size:16px;box-shadow:0 12px 28px rgba(80,50,200,.35),inset 0 1px 0 rgba(255,255,255,.5)}
-.hscan i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);color:#fff;font-style:normal}
+.hscan{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(180deg,#3d7fe0 0%,#2b66c9 100%);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 16px rgba(30,70,150,.22),inset 0 1px 0 rgba(255,255,255,.25)}
+.hscan i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,#2bb673,#1e9a5e);border:1px solid rgba(255,255,255,.35);color:#fff;font-style:normal;box-shadow:none}
 .hscan small{display:block;font-weight:500;font-size:13px;color:rgba(255,255,255,.85)}
 .hscan:focus-visible{outline:3px solid #2b6bff}
 .hh{margin:26px 2px 10px;font:600 13px Inter,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:#7a879e}
@@ -499,7 +499,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 <!-- ===== ZHome: stessa grafica della pagina principale su tutte le pagine (chiaro, vetro) ===== -->
 <style id="zhome-theme">
 :root,:root[data-theme]{color-scheme:light;--bg:#f3f5fb;--card:rgba(255,255,255,.78);--ink:#0f1f3d;--mut:#5b6b85;--sky:#2b6bff;--skyd:#2b4fd0;--soft:rgba(234,240,252,.9);--ln:#e2e8f4;
-  --zg:linear-gradient(110deg,#2b6bff,#8b3bff 60%,#e0479b);--zglass:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.55));--zsh:inset 0 1px 0 #fff,0 8px 24px rgba(40,50,120,.10)}
+  --zg:linear-gradient(180deg,#3d7fe0 0%,#2b66c9 100%);--zgreen:linear-gradient(180deg,#2bb673,#1e9a5e);--zglass:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.55));--zsh:inset 0 1px 0 #fff,0 8px 24px rgba(40,50,120,.10)}
 body,body.hub{background:#f3f5fb;color:#0f1f3d}
 .hbg{z-index:0}header.top,main,#hub{position:relative;z-index:1}
 /* testata delle pagine */
@@ -514,8 +514,8 @@ body,body.hub{background:#f3f5fb;color:#0f1f3d}
 .bill,.toast{background:var(--zglass);border:1px solid #fff;box-shadow:var(--zsh);border-radius:20px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .bill.late{border-left:5px solid var(--red)}.bill.soon{border-left:5px solid var(--or)}
 button{background:var(--zglass);border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(40,50,120,.08)}
-.pri,.bar .main{background:var(--zg)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 8px 20px rgba(80,50,200,.28),inset 0 1px 0 rgba(255,255,255,.4)}
-.acts .pay{background:linear-gradient(135deg,#00b386,#1f8bff);color:#fff;border-color:transparent}
+.pri,.bar .main{background:var(--zg)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 3px 10px rgba(30,70,150,.18),inset 0 1px 0 rgba(255,255,255,.25)}
+.acts .pay{background:var(--zgreen);color:#fff;border-color:transparent}
 .who button[aria-selected=true]{background:var(--zg);color:#fff;border-color:transparent}
 .chip{background:rgba(234,240,252,.95)}.chip.rm{background:var(--zg);color:#fff}
 #q,.panel input,.panel textarea,.panel select{background:rgba(255,255,255,.9);border:1px solid #e2e8f4;border-radius:12px}
@@ -527,7 +527,39 @@ button{background:var(--zglass);border:1px solid #fff;box-shadow:inset 0 1px 0 #
 .panel h2{letter-spacing:-.3px}
 .bsum div,.bper div,.cgrid button{background:var(--zglass);border:1px solid #fff}
 .cgrid button[aria-selected=true]{background:var(--zg);color:#fff}
-.bbar{background:rgba(255,255,255,.8)}.bbar i{background:var(--zg)}
+.bbar{background:rgba(255,255,255,.8)}.bbar i{background:var(--zgreen)}
+</style>
+
+<!-- ===== ZHome: stile "vetro liquido" (scelto il 12.12.2026) ===== -->
+<style id="zhome-liquid">
+:root{--lq:rgba(255,255,255,.24);--lqs:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1.5px -1.5px 0 rgba(255,255,255,.5),inset 0 0 14px rgba(255,255,255,.45),0 8px 22px rgba(40,40,90,.16);--lqb:blur(8px) saturate(200%)}
+html{background:#cfe3ff}
+body,body.hub{background:linear-gradient(160deg,#8fc4f5 0%,#b5dcf7 50%,#e3f1fb 100%) fixed;color:#0f2a55}
+.hbg{display:none}
+/* tutto ciò che si tocca o si legge in un riquadro: vetro liquido */
+button,#hub .glass,.bill,.toast,.sum div,.bsum div,.bper div,.cgrid button,.enc,.enchart,.ntc,.cev,.hset,.hstat button,.tile{
+  background:var(--lq)!important;border:0!important;box-shadow:var(--lqs)!important;backdrop-filter:var(--lqb)!important;-webkit-backdrop-filter:var(--lqb)!important;color:#0f2a55}
+#hub .glass::before{display:none}
+button{border-radius:999px}
+.tile,#hub .glass,.bill,.enc,.enchart,.ntc{border-radius:24px}
+.cgrid button{border-radius:14px}
+/* tasti principali: vetro un po' più pieno, scritta blu notte */
+.pri,.bar .main,.hscan,.top .hb button.hhome{background:rgba(255,255,255,.45)!important;color:#0f2a55!important;font-weight:700}
+.hscan{border-radius:24px!important;padding:14px 16px!important;box-shadow:var(--lqs)!important;backdrop-filter:var(--lqb)!important;-webkit-backdrop-filter:var(--lqb)!important}
+.hscan small{color:#3d5a85!important}
+.hscan i,.acts .pay,button.pay{background:linear-gradient(180deg,#2bb673,#1e9a5e)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 10px rgba(20,120,70,.3)!important}
+/* selezionato: vetro più chiaro */
+.who button[aria-selected=true],.cgrid button[aria-selected=true]{background:rgba(255,255,255,.7)!important;color:#0f2a55!important}
+.sum .hot{background:rgba(255,255,255,.6)!important}.sum .hot b,.sum .hot span{color:#0f2a55}
+.top .hb button{color:#0f2a55!important}
+.tile small,.hstat span,.hstat small,.hsub,.top p,.sum span,.meta,.hint{color:#3d5a85}
+.hh{color:#46608a}
+/* barra in basso e pannelli */
+.bar{background:rgba(255,255,255,.22)!important;border-top:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;backdrop-filter:blur(18px) saturate(200%)!important;-webkit-backdrop-filter:blur(18px) saturate(200%)!important}
+.sheet{background:rgba(40,40,90,.18)!important}
+.panel,.enp{background:rgba(255,255,255,.38)!important;backdrop-filter:blur(28px) saturate(180%)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;border:0!important;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),0 -10px 40px rgba(30,30,80,.2)!important}
+#q,.panel input,.panel textarea,.panel select,#evWho,#evRep,#evRem,#ntCat,#ntWho,.ntbar input{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:14px!important}
+.ntc .ntck input{background:rgba(255,255,255,.7)}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
