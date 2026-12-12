@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conti di Casa</title>
+<title>ZHome</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1d4fa8">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Conti di Casa">
+<meta name="apple-mobile-web-app-title" content="ZHome">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -45,8 +45,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .sum .hot{background:#fff;color:#0f1f3d}.sum .hot b{color:#1d4fa8}
 </style>
 <header class="top"><div class="wrap">
-  <h1>Conti di Casa</h1>
-  <div class="hb"><p>Fatture, richiami e documenti di casa</p><span><button id="bCal">Calendario</button><button id="bSpesa">Spesa</button><button id="bBud">Budget</button><button id="bSync">Aggiorna</button><button id="bSet">Impostazioni</button></span></div>
+  <h1>ZHome</h1>
+  <div class="hb"><p>Conti, calendario e spesa di famiglia</p><span><button id="bCal">Calendario</button><button id="bSpesa">Spesa</button><button id="bBud">Budget</button><button id="bSync">Aggiorna</button><button id="bSet">Impostazioni</button></span></div>
   <div class="sum" id="sum"></div>
 </div></header>
 
@@ -504,7 +504,7 @@ $('bCsv').onclick=()=>{
   const rows=[['Scadenza','Fornitore','Chi paga','Importo CHF','Stato','N. fattura','IBAN','Riferimento','Note']].concat(
     tabRows(open).map(b=>[fmtD(b.due),b.cred,pName(whoOf(b))||'Comune',Number(b.amt||0).toFixed(2),stato(b)[1],b.no,b.iban,b.ref,b.txt]));
   const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Conti di Casa - da pagare '+iso(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ZHome - da pagare '+iso(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 
 /* ---------- "Entro il…": cosa scade entro una data, diviso per persona, e cosa pagare prima con un importo dato ----------
    Priorità: 1) addebiti automatici (partono comunque, il conto deve coprirli)  2) richiami e scadute  3) per data di scadenza.

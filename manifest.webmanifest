@@ -1,7 +1,7 @@
 {
-  "name": "Conti di Casa",
-  "short_name": "Conti di Casa",
-  "description": "Fatture, richiami e documenti di casa",
+  "name": "ZHome",
+  "short_name": "ZHome",
+  "description": "Conti, calendario e spesa di famiglia",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

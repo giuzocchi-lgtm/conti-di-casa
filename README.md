@@ -1,4 +1,4 @@
-# Conti di Casa
+# ZHome (ex Conti di Casa)
 
 App per i pagamenti di casa: foto o PDF di una fattura → Claude legge i dati → l'app riconosce doppioni, richiami e piani di pagamento → salva tutto su Google.
 
