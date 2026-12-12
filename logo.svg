@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<clipPath id="c"><rect width="512" height="512" rx="120"/></clipPath>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13306b"/><stop offset="1" stop-color="#0a1a3d"/></linearGradient>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="50"/></filter>
+<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa2ff" stop-opacity=".95"/><stop offset="1" stop-color="#1f5fd6" stop-opacity=".75"/></linearGradient>
+<linearGradient id="barhl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="arr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#16a862"/><stop offset="1" stop-color="#3ee08f"/></linearGradient>
+<linearGradient id="house" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe9ff"/></linearGradient>
+<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="pane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#030a20" flood-opacity=".55"/></filter>
+</defs>
+<g clip-path="url(#c)">
+<rect width="512" height="512" fill="url(#bg)"/>
+<g filter="url(#blur)" opacity=".75"><circle cx="110" cy="420" r="150" fill="#1f6bff"/><circle cx="420" cy="120" r="130" fill="#17b06a" opacity=".7"/><circle cx="420" cy="440" r="120" fill="#5a3bff" opacity=".6"/></g>
+<!-- lastra di vetro dietro la casa -->
+<path d="M256 112 L404 236 V404 Q404 418 390 418 H122 Q108 418 108 404 V236 Z" fill="url(#pane)" stroke="url(#edge)" stroke-width="2.5"/>
+<!-- barre di vetro -->
+<g filter="url(#sh)">
+<rect x="168" y="318" width="44" height="74" rx="8" fill="url(#bar)"/><rect x="230" y="286" width="44" height="106" rx="8" fill="url(#bar)"/><rect x="292" y="250" width="44" height="142" rx="8" fill="url(#bar)"/></g>
+<g><rect x="168" y="318" width="44" height="74" rx="8" fill="url(#barhl)"/><rect x="230" y="286" width="44" height="106" rx="8" fill="url(#barhl)"/><rect x="292" y="250" width="44" height="142" rx="8" fill="url(#barhl)"/></g>
+<g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"><rect x="169" y="319" width="42" height="72" rx="7"/><rect x="231" y="287" width="42" height="104" rx="7"/><rect x="293" y="251" width="42" height="140" rx="7"/></g>
+<!-- casa bianca con comignolo -->
+<g filter="url(#sh)" fill="none" stroke="url(#house)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M318 150 V118 H352 V178" stroke-width="22"/>
+<path d="M372 206 L256 106 L90 250" stroke-width="26"/>
+<path d="M122 224 V410 H390 V296" stroke-width="26"/></g>
+<path d="M120 236 L256 120 L300 158" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" stroke-linecap="round"/>
+<!-- freccia verde -->
+<g filter="url(#glow)"><path d="M140 330 C 220 300 300 260 376 196" fill="none" stroke="url(#arr)" stroke-width="20" stroke-linecap="round"/>
+<path d="M346 176 L404 170 L392 228 Z" fill="#3ee08f" stroke="#3ee08f" stroke-width="6" stroke-linejoin="round"/></g>
+<path d="M150 322 C 220 296 290 262 352 214" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+<rect width="512" height="512" fill="url(#gloss)"/>
+</g>
+<rect x="1.5" y="1.5" width="509" height="509" rx="119" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3"/>
+</svg>

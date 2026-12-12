@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ZHome</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1d4fa8">
+<meta name="theme-color" content="#f3f5fb">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,6 +32,86 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </style>
 </head>
 <body>
+<!-- ===== ZHome: pagina principale dell'ecosistema ===== -->
+<style>
+#hub{display:none;min-height:100vh;background:#f3f5fb;color:#0f1f3d;position:relative;overflow:hidden}
+body.hub #hub{display:block}body.hub>header.top,body.hub>main,body.hub>nav.bar{display:none}
+body.hub{padding-bottom:0;background:#f3f5fb}
+.hbg{position:fixed;inset:-15%;filter:blur(90px);opacity:.5;pointer-events:none}
+.hbg i{position:absolute;border-radius:50%}
+.hbg i:nth-child(1){width:360px;height:300px;left:5%;top:8%;background:#00d9b0}
+.hbg i:nth-child(2){width:380px;height:320px;right:0;top:0;background:#2b6bff}
+.hbg i:nth-child(3){width:360px;height:300px;right:12%;top:40%;background:#b33bff}
+.hbg i:nth-child(4){width:300px;height:260px;left:12%;top:46%;background:#ff4f8b}
+.hbg i:nth-child(5){width:340px;height:300px;left:-5%;top:70%;background:#2b6bff}
+.hbg i:nth-child(6){width:320px;height:300px;right:-5%;top:80%;background:#00d9b0}
+.hw{position:relative;max-width:560px;margin:0 auto;padding:26px 18px calc(30px + env(safe-area-inset-bottom))}
+.hhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:46px;height:46px;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.brand b{font:700 28px Outfit,sans-serif;letter-spacing:-.5px}
+.hset{min-height:42px;width:42px;padding:0;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.5));border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(40,50,120,.12);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#3b4a78;font-size:18px}
+.hello{margin:26px 0 4px;font:700 clamp(26px,7vw,34px)/1.1 Outfit,sans-serif;letter-spacing:-.5px}
+.hsub{margin:0;color:#5b6b85;font-size:15px}
+#hub .glass{background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.42));border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,0 10px 30px rgba(40,50,120,.12);backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);border-radius:22px}
+#hub .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.6),transparent 40%);pointer-events:none}
+.hstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+.hstat button{all:unset;cursor:pointer;padding:12px;border-radius:18px;display:block;position:relative;overflow:hidden}
+.hstat button:focus-visible{outline:3px solid #2b6bff}
+.hstat span{display:block;font-size:12px;font-weight:600;color:#5b6b85}
+.hstat b{display:block;font:700 clamp(18px,5.2vw,24px) Outfit,sans-serif;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstat small{display:block;font-size:12px;color:#5b6b85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstat .warn b{color:#d23a2a}
+.hscan{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(110deg,#2b6bff,#8b3bff 60%,#e0479b);color:#fff;font-weight:700;font-size:16px;box-shadow:0 12px 28px rgba(80,50,200,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.hscan i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5);color:#fff;font-style:normal}
+.hscan small{display:block;font-weight:500;font-size:13px;color:rgba(255,255,255,.85)}
+.hscan:focus-visible{outline:3px solid #2b6bff}
+.hh{margin:26px 2px 10px;font:600 13px Inter,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:#7a879e}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;padding:16px;border-radius:22px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;transition:transform .15s}
+.tile:active{transform:scale(.97)}.tile:focus-visible{outline:3px solid #2b6bff}
+.tile .ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 18px rgba(0,0,0,.3);position:relative;overflow:hidden}
+.tile .ic::after{content:"";position:absolute;inset:0 0 50% 0;background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,0))}
+.tile .ic svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile b{display:block;font:700 18px Outfit,sans-serif;margin-top:14px}
+.tile small{display:block;font-size:13px;color:#5b6b85;margin-top:2px}
+.tile.big{grid-column:1/-1;min-height:118px;flex-direction:row;align-items:center;gap:14px;justify-content:flex-start}
+.tile.big b{margin-top:0}
+.tile.soon{opacity:.55;cursor:default}.tile .tag{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fff;color:#5b6b85}
+.g-blue{background:linear-gradient(135deg,#2b6bff,#5a3bff)}.g-green{background:linear-gradient(135deg,#00c9a7,#1f8bff)}.g-pink{background:linear-gradient(135deg,#ff4f8b,#b33bff)}
+.g-orange{background:linear-gradient(135deg,#ffb23d,#ff5f5f)}.g-violet{background:linear-gradient(135deg,#8b5cff,#d14bff)}.g-cyan{background:linear-gradient(135deg,#22d3ff,#3b82f6)}.g-lime{background:linear-gradient(135deg,#a3e635,#10b981)}
+.hfoot{margin:26px 0 0;text-align:center;font-size:12px;color:#8a96ab}
+.hhome{background:rgba(255,255,255,.16)!important;color:#fff!important;border-color:transparent!important}
+</style>
+<section id="hub" aria-label="ZHome">
+  <div class="hbg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="hw">
+    <div class="hhead">
+      <div class="brand"><img src="logo.svg" alt="" width="46" height="46" style="width:46px;height:46px;border-radius:12px;box-shadow:0 6px 14px rgba(20,30,80,.25)"><b>ZHome</b></div>
+      <button class="hset" id="hSet" aria-label="Impostazioni">⚙</button>
+    </div>
+    <h1 class="hello" id="hHello">Ciao</h1>
+    <p class="hsub" id="hDate"></p>
+    <div class="hstat">
+      <button class="glass" id="hsPay"><span>Da pagare</span><b id="hsPayV">–</b><small id="hsPayS"></small></button>
+      <button class="glass" id="hsCal"><span>Oggi</span><b id="hsCalV">–</b><small id="hsCalS"></small></button>
+      <button class="glass" id="hsSp"><span>Spesa</span><b id="hsSpV">–</b><small id="hsSpS"></small></button>
+    </div>
+    <button class="hscan" id="hScan"><i>＋</i><span>Aggiungi una fattura<small>Foto o PDF: la legge Claude</small></span></button>
+    <p class="hh">La tua casa</p>
+    <div class="tiles">
+      <button class="tile big glass" data-go="conti"><span class="ic g-blue"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span><b>Conti e fatture</b><small id="tConti">Scadenze, richiami, pagamenti</small></span></button>
+      <button class="tile glass" data-go="cal"><span class="ic g-green"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>Calendario</b><small id="tCal">Famiglia, condiviso</small></span></button>
+      <button class="tile glass" data-go="spesa"><span class="ic g-pink"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></span><span><b>Spesa</b><small id="tSpesa">Lista condivisa</small></span></button>
+      <button class="tile glass" data-go="budget"><span class="ic g-violet"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2 2.7 5 3.2 5 1.4 5 3.3-2.2 3-5 3-5-1.1-5-3"/></svg></span><span><b>Budget</b><small>Mese, obiettivi, consigli</small></span></button>
+      <button class="tile glass" data-go="entro"><span class="ic g-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Entro il…</b><small>Cosa pagare prima</small></span></button>
+      <button class="tile glass" data-go="docs"><span class="ic g-cyan"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><b>Documenti</b><small id="tDocs">Per fornitore, su Drive</small></span></button>
+      <button class="tile glass soon" aria-disabled="true" tabindex="-1"><span class="tag">In arrivo</span><span class="ic g-lime"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span><b>Energia</b><small>Fotovoltaico di casa</small></span></button>
+    </div>
+    <p class="hfoot" id="hFoot">ZHome · dati salvati sul vostro Google</p>
+  </div>
+</section>
+
 
 <style>
 .top{background:var(--sky);color:#fff;padding:22px 0 26px}
@@ -45,8 +125,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .sum .hot{background:#fff;color:#0f1f3d}.sum .hot b{color:#1d4fa8}
 </style>
 <header class="top"><div class="wrap">
-  <h1>ZHome</h1>
-  <div class="hb"><p>Conti, calendario e spesa di famiglia</p><span><button id="bCal">Calendario</button><button id="bSpesa">Spesa</button><button id="bBud">Budget</button><button id="bSync">Aggiorna</button><button id="bSet">Impostazioni</button></span></div>
+  <h1>Conti e fatture</h1>
+  <div class="hb"><p>Scadenze, richiami e documenti</p><span><button id="bHome" class="hhome">‹ ZHome</button><button id="bCal">Calendario</button><button id="bSpesa">Spesa</button><button id="bBud">Budget</button><button id="bSync">Aggiorna</button><button id="bSet">Impostazioni</button></span></div>
   <div class="sum" id="sum"></div>
 </div></header>
 
@@ -442,6 +522,7 @@ function renderDocs(){
 }
 function render(){
   if(typeof renderSpesa==='function')renderSpesa();
+  if(typeof renderHub==='function'&&document.body.classList.contains('hub'))renderHub();
   $('whoBar').innerHTML=[['all','Tutti'],...people().map(p=>[p.id,p.cred]),['','Comuni']].map(([id,n])=>`<button role="tab" data-view="${esc(id)}" aria-selected="${view===id}">${esc(n)}</button>`).join('');
   const open=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(view==='all'||whoOf(b)===view)).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
   const L=open.filter(b=>days(b.due)<0),S=open.filter(b=>{const d=days(b.due);return d>=0&&d<=7}),F=open.filter(b=>days(b.due)>7);
@@ -1156,6 +1237,52 @@ $('sSpesa').addEventListener('click',e=>{const t=e.target.closest('button');if(!
   if(t.dataset.spa){spAdd(t.dataset.spa);renderSpesa()}
 });
 renderSpesa();
+
+/* ---------- ZHome: pagina principale (hub) ---------- */
+let hubToday=null,hubTodayAt=0;
+function showHub(on){document.body.classList.toggle('hub',on);window.scrollTo(0,0);if(on)renderHub()}
+function goSection(fn){showHub(false);try{history.pushState({z:'s'},'')}catch(e){}fn&&fn()}
+window.addEventListener('popstate',()=>{if(!document.body.classList.contains('hub')){document.querySelectorAll('.sheet.on').forEach(s=>s.classList.remove('on'));showHub(true)}});
+async function hubLoadToday(){
+  if(!cfg.url||Date.now()-hubTodayAt<5*60e3)return;hubTodayAt=Date.now();
+  const t=iso(today());
+  try{const j=await api('calList',{from:t,to:plus(1)});hubToday=j.events.filter(e=>e.sd<=t&&e.ed>=t).sort((a,b)=>(a.st||'').localeCompare(b.st||''));renderHub()}catch(e){hubToday=hubToday||null}
+}
+function renderHub(){
+  if(!$('hub'))return;
+  const h=new Date().getHours(),me=pName(cfg.me||'');
+  $('hHello').textContent=(h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera')+(me?', '+me:'');
+  const d=today().toLocaleDateString('it-CH',{weekday:'long',day:'numeric',month:'long'});$('hDate').textContent=d.charAt(0).toUpperCase()+d.slice(1);
+  const open=bills.filter(b=>b.st==='open'),late=open.filter(b=>days(b.due)<0),week=open.filter(b=>days(b.due)>=0&&days(b.due)<=7);
+  const tot=open.reduce((a,b)=>a+Number(b.amt||0),0);
+  $('hsPayV').textContent=open.length?'CHF '+Math.round(tot).toLocaleString('de-CH'):'Tutto ok';
+  $('hsPayS').textContent=late.length?late.length+' scadut'+(late.length>1?'e':'a'):week.length?week.length+' entro 7 giorni':open.length+' fatture aperte';
+  $('hsPay').classList.toggle('warn',late.length>0);
+  const ev=hubToday||((cEv&&cEv[cKey])||[]).filter(e=>e.sd<=iso(today())&&e.ed>=iso(today()));
+  const dueToday=open.filter(b=>days(b.due)===0).length;
+  $('hsCalV').textContent=ev.length?ev.length+' event'+(ev.length>1?'i':'o'):'Libero';
+  $('hsCalS').textContent=ev.length?(ev[0].all?'':ev[0].st+' ')+ev[0].title:dueToday?dueToday+' fattur'+(dueToday>1?'e':'a')+' in scadenza':'niente in agenda';
+  const sp=spTodo();$('hsSpV').textContent=sp.length?sp.length+' cos'+(sp.length>1?'e':'a'):'Vuota';
+  $('hsSpS').textContent=sp.slice(0,3).map(b=>b.cred).join(', ');
+  $('tConti').textContent=open.length?open.length+' da pagare'+(late.length?' · '+late.length+' scadut'+(late.length>1?'e':'a'):''):'Nessuna fattura aperta';
+  $('tSpesa').textContent=sp.length?sp.length+' in lista':'Lista condivisa';
+  let nd=0;bills.forEach(b=>nd+=b.docs.length);$('tDocs').textContent=nd?nd+(nd>1?' documenti':' documento'):'Per fornitore, su Drive';
+  hubLoadToday();
+}
+const GO={
+  conti:()=>{},
+  cal:()=>openCal(),
+  spesa:()=>$('bSpesa').click(),
+  budget:()=>$('bBud').click(),
+  entro:()=>$('bEntro').click(),
+  docs:()=>{const d=$('docsBox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}
+};
+$('hub').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t&&GO[t.dataset.go])goSection(GO[t.dataset.go])});
+$('hsPay').onclick=()=>goSection(GO.conti);$('hsCal').onclick=()=>goSection(GO.cal);$('hsSp').onclick=()=>goSection(GO.spesa);
+$('hScan').onclick=()=>{goSection();$('bScan').click()};
+$('hSet').onclick=openSet;
+$('bHome').onclick=()=>{try{history.back()}catch(e){}showHub(true)};
+showHub(true);
 render();load();
 }
 </script>
