@@ -108,6 +108,18 @@ Alla prima apertura dell'app le fatture arrivate per mail passano dal controllo 
 - Si inseriscono con **Ricorrente** (ogni mese, 2, 3, 6 mesi o anno): allarme nel calendario "Conti di Casa" e pallino arancio nel calendario di famiglia.
 - Scadenze senza pagamento (collaudo auto, rinnovo documenti, compleanni): **Calendario → + Evento → Ripeti ogni anno** con promemoria.
 
+## 12. Note di casa
+
+- Pulsante **Note** nella pagina principale: note, liste da spuntare, categoria (Casa, Manutenzione, Auto, Scuola, Spese, Idee, Altro) e per chi.
+- **Fissa in alto** per le note importanti; ricerca nel testo.
+- Con una data di promemoria la nota va anche nel calendario **Famiglia** (serve lo script aggiornato).
+- Salvate nel foglio Google: Giuly e Iza vedono le stesse note.
+
+## 13. Energia (fotovoltaico)
+
+- Pulsante **Energia**: produzione, consumo, rete, wallbox, kWh di oggi e grafico 24 ore, con ora e fonte del dato.
+- Fonti: Home Assistant ogni 5 minuti (cartella `home-assistant`) e riserva FusionSolar ogni ora (proprietà `FS_USER`, `FS_PASS`, poi **setupEnergia**).
+
 ## Come lavora
 
 - **Foto**: viene letto anche il QR svizzero. Importo, IBAN e riferimento presi dal QR (esatti), il resto dal testo.

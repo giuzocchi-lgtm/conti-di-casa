@@ -103,10 +103,11 @@ body.hub{padding-bottom:0;background:#f3f5fb}
       <button class="tile big glass" data-go="conti"><span class="ic g-blue"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span><b>Conti e fatture</b><small id="tConti">Scadenze, richiami, pagamenti</small></span></button>
       <button class="tile glass" data-go="cal"><span class="ic g-green"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>Calendario</b><small id="tCal">Famiglia, condiviso</small></span></button>
       <button class="tile glass" data-go="spesa"><span class="ic g-pink"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></span><span><b>Spesa</b><small id="tSpesa">Lista condivisa</small></span></button>
+      <button class="tile glass" data-go="note"><span class="ic g-orange" style="background:linear-gradient(135deg,#ffcf3d,#ff8a3d)"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></svg></span><span><b>Note</b><small id="tNote">Note, liste, promemoria</small></span></button>
       <button class="tile glass" data-go="budget"><span class="ic g-violet"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2 2.7 5 3.2 5 1.4 5 3.3-2.2 3-5 3-5-1.1-5-3"/></svg></span><span><b>Budget</b><small>Mese, obiettivi, consigli</small></span></button>
       <button class="tile glass" data-go="entro"><span class="ic g-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Entro il…</b><small>Cosa pagare prima</small></span></button>
       <button class="tile glass" data-go="docs"><span class="ic g-cyan"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><b>Documenti</b><small id="tDocs">Per fornitore, su Drive</small></span></button>
-      <button class="tile glass soon" aria-disabled="true" tabindex="-1"><span class="tag">In arrivo</span><span class="ic g-lime"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span><b>Energia</b><small>Fotovoltaico di casa</small></span></button>
+      <button class="tile big glass" data-go="energia"><span class="ic g-lime"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span><b>Energia</b><small id="tEn">Fotovoltaico di casa</small></span></button>
     </div>
     <p class="hfoot" id="hFoot">ZHome · dati salvati sul vostro Google</p>
   </div>
@@ -430,6 +431,71 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .spo{display:flex;flex-wrap:wrap;gap:6px}.spo button{min-height:36px;font-size:14px;border-radius:99px;font-weight:500}
 </style>
 
+<div class="sheet" id="sEn"><div class="panel enp">
+  <div class="bnav"><h2>Energia</h2><button id="enRef" aria-label="Aggiorna">↻</button><button id="enClose" aria-label="Chiudi">✕</button></div>
+  <p class="enst" id="enSt" aria-live="polite">Carico…</p>
+  <div class="eng">
+    <div class="enc"><i class="g-orange">☀</i><span>Produzione</span><b id="enPv">–</b><small id="enPvD"></small></div>
+    <div class="enc"><i class="g-blue">⌂</i><span>Casa</span><b id="enLoad">–</b><small>consumo ora</small></div>
+    <div class="enc"><i class="g-violet">⚡</i><span id="enGridL">Rete</span><b id="enGrid">–</b><small id="enGridS"></small></div>
+    <div class="enc"><i class="g-green">🚗</i><span>Wallbox</span><b id="enWb">–</b><small id="enWbS"></small></div>
+  </div>
+  <div class="enchart"><div class="ench"><b>Ultime 24 ore</b><span><i style="background:#ff9a2e"></i>produzione <i style="background:#3b6bff"></i>consumo</span></div><svg id="enSvg" viewBox="0 0 340 130" preserveAspectRatio="none" role="img" aria-label="Grafico produzione e consumo"></svg></div>
+  <div id="enHelp"></div>
+</div></div>
+<style>
+.enp{background:linear-gradient(160deg,#eef4ff,#f7efff 55%,#e9fbf6)}
+.enp .bnav h2{flex:1}
+.enst{display:inline-block;margin:0 0 12px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.8);border:1px solid #fff;font-size:13px;font-weight:600;color:#3b4a78}
+.enst.old{background:#fff4e5;color:#9a4b00}
+.eng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.enc{padding:14px;border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(255,255,255,.55));border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 8px 22px rgba(40,50,120,.1)}
+.enc i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-style:normal;color:#fff;font-size:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.enc span{display:block;margin-top:10px;font-size:13px;font-weight:600;color:#5b6b85}
+.enc b{display:block;font:700 26px Outfit,sans-serif;color:#0f1f3d;margin-top:2px}
+.enc small{display:block;font-size:12px;color:#5b6b85;min-height:15px}
+.enchart{margin-top:12px;padding:14px;border-radius:20px;background:rgba(255,255,255,.8);border:1px solid #fff}
+.ench{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#5b6b85;margin-bottom:6px}.ench b{font-size:14px;color:#0f1f3d}
+.ench i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 8px}
+#enSvg{width:100%;height:130px;display:block}
+#enHelp p{font-size:14px;color:#3b4a78;margin:12px 2px 0}
+.g-green{background:linear-gradient(135deg,#00c9a7,#1f8bff)}
+</style>
+
+<div class="sheet" id="sNote"><div class="panel enp">
+  <div class="bnav"><h2>Note di casa</h2><button id="ntClose" aria-label="Chiudi">✕</button></div>
+  <div class="ntbar"><input id="ntQ" type="search" placeholder="Cerca nelle note" aria-label="Cerca nelle note"><button class="pri" id="ntAdd">+ Nota</button></div>
+  <div class="who cwho" id="ntCats" role="tablist" aria-label="Categoria"></div>
+  <div id="ntList"></div>
+</div></div>
+<div class="sheet" id="sNoteEd"><form class="panel" id="ntForm">
+  <h2 id="ntT">Nuova nota</h2>
+  <label for="ntTitle">Titolo</label><input id="ntTitle" required placeholder="Es. Caldaia: revisione annuale">
+  <div class="row"><div><label for="ntCat">Categoria</label><select id="ntCat"></select></div><div><label for="ntWho">Per chi</label><select id="ntWho"></select></div></div>
+  <label for="ntBody">Testo</label><textarea id="ntBody" rows="4" placeholder="Scrivi qui"></textarea>
+  <label>Lista da spuntare</label><div id="ntItems"></div><button type="button" class="add" id="ntAddItem">+ Voce</button>
+  <div class="row"><div><label for="ntDate">Promemoria (facoltativo)</label><input id="ntDate" type="date"></div>
+  <div><label class="chk" for="ntPin" style="margin-top:28px"><input type="checkbox" id="ntPin"> <span>Fissa in alto</span></label></div></div>
+  <p class="hint" id="ntMsg" aria-live="polite">Con una data, la nota va anche nel calendario Famiglia.</p>
+  <div class="btns"><button type="button" id="ntDel" hidden>Elimina</button><button type="button" id="ntCancel">Annulla</button><button class="pri" id="ntSave">Salva</button></div>
+</form></div>
+<style>
+.ntbar{display:flex;gap:8px;margin-bottom:10px}.ntbar input{flex:1;min-height:44px;border:1px solid #fff;border-radius:14px;padding:8px 12px;background:rgba(255,255,255,.85);font-size:16px}
+.ntc{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px;border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,255,255,.6));border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 8px 22px rgba(40,50,120,.1);font-weight:400;min-height:0;height:auto}
+.ntc h3{margin:0;font:700 17px Outfit,sans-serif;color:#0f1f3d;display:flex;gap:8px;align-items:center}
+.ntc .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;font-size:12px;color:#5b6b85}
+.ntc .meta span{padding:2px 8px;border-radius:99px;background:#eef2fb}
+.ntc .meta .pin{background:#fff1d6;color:#8a5200}.ntc .meta .dt{background:#e6f7f1;color:#0b6b55}
+.ntc p{margin:8px 0 0;font-size:14px;color:#2b3a55;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ntc .ntck{display:flex;flex-direction:row;gap:10px;align-items:center;margin:6px 0 0;padding:0;font-size:15px;font-weight:500;color:#0f1f3d}.ntc .ntck span{margin:0}
+.ntc .ntck input{width:22px!important;height:22px;min-height:0;margin:0;accent-color:#2b6bff;flex:none}
+.ntck.done span{text-decoration:line-through;color:#8a96ab}
+.nti{display:flex;gap:8px;align-items:center;margin-bottom:6px}.nti input[type=text]{flex:1}.nti input[type=checkbox]{width:22px;height:22px;flex:none}
+.nti button{width:40px;min-height:40px;padding:0}
+#ntCat,#ntWho{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+#ntDel{color:var(--red)}
+</style>
+
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 {
@@ -522,6 +588,7 @@ function renderDocs(){
 }
 function render(){
   if(typeof renderSpesa==='function')renderSpesa();
+  if(typeof renderNotes==='function')renderNotes();
   if(typeof renderHub==='function'&&document.body.classList.contains('hub'))renderHub();
   $('whoBar').innerHTML=[['all','Tutti'],...people().map(p=>[p.id,p.cred]),['','Comuni']].map(([id,n])=>`<button role="tab" data-view="${esc(id)}" aria-selected="${view===id}">${esc(n)}</button>`).join('');
   const open=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(view==='all'||whoOf(b)===view)).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
@@ -1277,12 +1344,120 @@ const GO={
   entro:()=>$('bEntro').click(),
   docs:()=>{const d=$('docsBox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}
 };
-$('hub').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t&&GO[t.dataset.go])goSection(GO[t.dataset.go])});
-$('hsPay').onclick=()=>goSection(GO.conti);$('hsCal').onclick=()=>goSection(GO.cal);$('hsSp').onclick=()=>goSection(GO.spesa);
+$('hub').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!t||!GO[t.dataset.go])return;
+  if(['cal','spesa','budget','entro','energia','note'].includes(t.dataset.go))GO[t.dataset.go]();else goSection(GO[t.dataset.go])}); // i pannelli si aprono sopra la pagina principale
+$('hsPay').onclick=()=>goSection(GO.conti);$('hsCal').onclick=()=>GO.cal();$('hsSp').onclick=()=>GO.spesa();
 $('hScan').onclick=()=>{goSection();$('bScan').click()};
 $('hSet').onclick=openSet;
 $('bHome').onclick=()=>{try{history.back()}catch(e){}showHub(true)};
 showHub(true);
+
+/* ---------- Energia (fotovoltaico): dati da Google, mai collegamento diretto a casa ---------- */
+const ENC='contiDiCasa.energy';
+let enData=null;try{enData=JSON.parse(localStorage.getItem(ENC))}catch(e){}
+const ekw=v=>v==null?'–':(Math.abs(v)<10?v.toFixed(2):v.toFixed(1)).replace('.',',')+' kW';
+const ekwh=v=>v==null?'':v.toFixed(1).replace('.',',')+' kWh';
+function renderEnergy(){
+  const d=enData&&enData.now;
+  if(!d){$('enSt').textContent='Nessun dato ancora';$('enSt').className='enst';}
+  else{const t=new Date(d.at),age=(Date.now()-t)/60000;
+    $('enSt').textContent='Aggiornato '+(t.toDateString()===new Date().toDateString()?'alle ':t.toLocaleDateString('it-CH')+' ')+t.toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'})+' · '+(d.src==='ha'?'Home Assistant':'FusionSolar');
+    $('enSt').className='enst'+(age>75?' old':'');}
+  $('enPv').textContent=ekw(d&&d.pv);$('enPvD').textContent=d&&d.pvDay!=null?'oggi '+ekwh(d.pvDay):'';
+  $('enLoad').textContent=ekw(d&&d.load);
+  const g=d&&d.grid;$('enGridL').textContent=g==null?'Rete':g<0?'Immissione in rete':'Prelievo dalla rete';
+  $('enGrid').textContent=g==null?'–':ekw(Math.abs(g));$('enGridS').textContent=g==null?'':g<0?'stai vendendo':'stai comprando';
+  $('enWb').textContent=d&&d.wb!=null?ekw(d.wb):'–';$('enWbS').textContent=d&&d.wb!=null?(d.wb>0.05?'in carica':'ferma'):'con Home Assistant';
+  // grafico 24 ore
+  const H=(enData&&enData.hist)||[],W=340,Ht=130;
+  if(H.length<2){$('enSvg').innerHTML=`<text x="170" y="68" text-anchor="middle" font-size="12" fill="#8a96ab">Il grafico si riempie con i dati delle prossime ore</text>`}
+  else{const t0=Date.now()-24*3600e3,mx=Math.max(1,...H.map(r=>Math.max(r.pv||0,r.load||0)));
+    const pts=k=>H.filter(r=>r[k]!=null).map(r=>[(new Date(r.t)-t0)/(24*3600e3)*W,Ht-8-(r[k]/mx)*(Ht-20)]);
+    const line=(p,c)=>p.length?`<path d="M${p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`:'';
+    const pv=pts('pv');const area=pv.length?`<path d="M${pv[0][0]} ${Ht} L${pv.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L')} L${pv[pv.length-1][0]} ${Ht} Z" fill="#ff9a2e" opacity=".18"/>`:'';
+    $('enSvg').innerHTML=area+line(pv,'#ff9a2e')+line(pts('load'),'#3b6bff')+`<text x="2" y="12" font-size="10" fill="#8a96ab">${ekw(mx)}</text>`}
+  // aiuto se non configurato
+  let h='';
+  if(enData&&!enData.fsOn&&!enData.ha)h='<p><b>Da collegare.</b> Riserva FusionSolar: crea l\'account API (Northbound) dal portale FusionSolar e inserisci FS_USER e FS_PASS nelle proprietà dello script, poi esegui setupEnergia. Home Assistant si aggiunge dopo.</p>';
+  else if(enData&&enData.fsErr&&(!d||d.src!=='ha'))h='<p>FusionSolar: '+esc(enData.fsErr)+'</p>';
+  if(enData&&!enData.ha)h+='<p>Home Assistant non ancora collegato: i dati arrivano da FusionSolar circa una volta all\'ora.</p>';
+  $('enHelp').innerHTML=h;
+  if($('tEn'))$('tEn').textContent=d&&d.pv!=null?'Ora '+ekw(d.pv)+(d.pvDay!=null?' · oggi '+ekwh(d.pvDay):''):'Fotovoltaico di casa';
+}
+async function loadEnergy(act){
+  if(!cfg.url){$('enSt').textContent='Collega prima l\'app in Impostazioni';return}
+  try{enData=await api(act||'energy',{});try{localStorage.setItem(ENC,JSON.stringify(enData))}catch(e){}renderEnergy()}
+  catch(e){$('enSt').textContent='Non raggiungo Google ('+e.message+')';$('enSt').className='enst old'}
+}
+function openEnergy(){$('sEn').classList.add('on');renderEnergy();loadEnergy()}
+$('enClose').onclick=()=>$('sEn').classList.remove('on');
+$('enRef').onclick=()=>{$('enSt').textContent='Chiedo i dati a FusionSolar…';loadEnergy(enData&&enData.fsOn?'energyRefresh':'energy')};
+GO.energia=()=>openEnergy();
+renderEnergy();if(cfg.url)loadEnergy();
+
+/* ---------- Note di casa (righe kind 'nota': st 'cat' = attiva, 'del' = eliminata; dettagli in txt come JSON) ---------- */
+const NCATS=['Casa','Manutenzione','Auto','Scuola','Spese','Idee','Altro'];
+let ntCat='Tutte',ntCur=null;
+const ntData=b=>{try{return Object.assign({body:'',items:[],cat:'Casa',pin:false,date:'',ev:''},JSON.parse(b.txt||'{}'))}catch(e){return {body:String(b.txt||''),items:[],cat:'Casa',pin:false,date:'',ev:''}}};
+const notes=()=>bills.filter(b=>b.kind==='nota'&&b.st==='cat');
+function renderNotes(){
+  if(!$('sNote'))return;
+  const used=new Set(notes().map(b=>ntData(b).cat));
+  $('ntCats').innerHTML=['Tutte',...NCATS.filter(c=>used.has(c))].map(c=>`<button role="tab" data-nc="${esc(c)}" aria-selected="${ntCat===c}">${esc(c)}</button>`).join('');
+  const q=norm($('ntQ').value||'');
+  const L=notes().map(b=>({b,d:ntData(b)})).filter(x=>(ntCat==='Tutte'||x.d.cat===ntCat)&&(!q||norm(x.b.cred+' '+x.d.body+' '+x.d.items.map(i=>i.t).join(' ')).includes(q)))
+    .sort((a,c)=>(c.d.pin-a.d.pin)||String(c.b.updated||c.b.created||'').localeCompare(String(a.b.updated||a.b.created||'')));
+  $('ntList').innerHTML=L.map(({b,d})=>{const open=d.items.filter(i=>!i.done).length;
+    return `<div class="ntc" data-ntid="${esc(b.id)}" role="button" tabindex="0"><h3>${esc(b.cred)}</h3>
+    <div class="meta"><span>${esc(d.cat)}</span><span>${esc(cName(b.who)||'Tutti')}</span>${d.pin?'<span class="pin">fissata</span>':''}${d.date?`<span class="dt">${esc(fmtD(d.date))}</span>`:''}${d.items.length?`<span>${open?open+' da fare':'tutto fatto'}</span>`:''}</div>
+    ${d.body?`<p>${esc(d.body)}</p>`:''}
+    ${d.items.slice(0,8).map((it,i)=>`<label class="ntck${it.done?' done':''}"><input type="checkbox" data-nck="${esc(b.id)}" data-i="${i}"${it.done?' checked':''}><span>${esc(it.t)}</span></label>`).join('')}</div>`}).join('')||'<p class="empty">Nessuna nota. Tocca + Nota.</p>';
+  if($('tNote')){const n=notes().length;$('tNote').textContent=n?n+(n>1?' note':' nota'):'Note, liste, promemoria'}
+}
+function openNotes(){renderNotes();$('sNote').classList.add('on')}
+$('ntClose').onclick=()=>$('sNote').classList.remove('on');
+$('ntQ').oninput=renderNotes;
+$('sNote').addEventListener('click',e=>{
+  const c=e.target.closest('[data-nc]');if(c){ntCat=c.dataset.nc;renderNotes();return}
+  const k=e.target.closest('[data-nck]');if(k){e.stopPropagation();const b=bills.find(x=>x.id===k.dataset.nck);if(!b)return;const d=ntData(b);d.items[+k.dataset.i].done=k.checked;saveMany([{...b,txt:JSON.stringify(d)}]);setTimeout(renderNotes,0);return}
+  if(e.target.closest('label'))return;
+  const n=e.target.closest('[data-ntid]');if(n)openNoteEd(bills.find(x=>x.id===n.dataset.ntid));
+});
+$('sNote').addEventListener('keydown',e=>{const n=e.target.closest&&e.target.closest('[data-ntid]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openNoteEd(bills.find(x=>x.id===n.dataset.ntid))}});
+function ntItemRow(it){return `<div class="nti"><input type="checkbox"${it.done?' checked':''} aria-label="Fatto"><input type="text" value="${esc(it.t)}" placeholder="Voce"><button type="button" aria-label="Togli voce">✕</button></div>`}
+function openNoteEd(b){
+  ntCur=b||null;const d=b?ntData(b):{body:'',items:[],cat:ntCat!=='Tutte'?ntCat:'Casa',pin:false,date:'',ev:''};
+  $('ntT').textContent=b?'Modifica nota':'Nuova nota';
+  $('ntTitle').value=b?b.cred:'';$('ntBody').value=d.body;$('ntDate').value=d.date||'';$('ntPin').checked=!!d.pin;
+  $('ntCat').innerHTML=NCATS.map(c=>`<option${c===d.cat?' selected':''}>${esc(c)}</option>`).join('');
+  $('ntWho').innerHTML='<option value="">Tutti</option>'+calPeople().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('');$('ntWho').value=b?(b.who||''):'';
+  $('ntItems').innerHTML=d.items.map(ntItemRow).join('');
+  $('ntDel').hidden=!b;$('ntDel').dataset.c='';$('ntDel').textContent='Elimina';
+  $('ntMsg').textContent='Con una data, la nota va anche nel calendario Famiglia.';
+  $('sNoteEd').classList.add('on');$('ntTitle').focus();
+}
+$('ntAdd').onclick=()=>openNoteEd(null);
+$('ntCancel').onclick=()=>$('sNoteEd').classList.remove('on');
+$('ntAddItem').onclick=()=>{$('ntItems').insertAdjacentHTML('beforeend',ntItemRow({t:'',done:false}));$('ntItems').lastElementChild.querySelector('input[type=text]').focus()};
+$('ntItems').addEventListener('click',e=>{if(e.target.closest('button'))e.target.closest('.nti').remove()});
+$('ntForm').onsubmit=async ev=>{ev.preventDefault();
+  const old=ntCur?ntData(ntCur):{ev:''};
+  const d={body:$('ntBody').value.trim(),cat:$('ntCat').value,pin:$('ntPin').checked,date:$('ntDate').value,ev:old.ev||'',
+    items:[...$('ntItems').querySelectorAll('.nti')].map(r=>({t:r.querySelector('input[type=text]').value.trim(),done:r.querySelector('input[type=checkbox]').checked})).filter(i=>i.t)};
+  const b={...(ntCur||{id:'nt'+Date.now().toString(36),kind:'nota',st:'cat',amt:0,due:'',docs:[],hist:[]}),cred:$('ntTitle').value.trim(),who:$('ntWho').value};
+  $('ntSave').disabled=true;
+  // promemoria nel calendario Famiglia (se lo script è aggiornato); la nota si salva comunque
+  try{
+    if(d.date&&cfg.url){const who=b.who;const r=await api('calSave',{ev:{id:d.ev||'',rec:false,title:'Nota: '+b.cred,who,color:pCol(who)[0],sd:d.date,ed:d.date,st:'',et:'',rep:'',until:'',rem:360,loc:'',notes:d.body+(d.items.length?'\n'+d.items.map(i=>'- '+i.t).join('\n'):'')}});d.ev=r.id}
+    else if(!d.date&&d.ev&&cfg.url){await api('calDel',{id:d.ev,rec:false});d.ev=''}
+  }catch(x){toast('Nota salvata, ma il promemoria nel calendario non è riuscito: '+esc(x.message))}
+  b.txt=JSON.stringify(d);
+  saveMany([b]);$('ntSave').disabled=false;$('sNoteEd').classList.remove('on');renderNotes();
+};
+$('ntDel').onclick=async()=>{const t=$('ntDel');if(!t.dataset.c){t.dataset.c='1';t.textContent='Conferma eliminazione';return}
+  const d=ntData(ntCur);if(d.ev&&cfg.url){try{await api('calDel',{id:d.ev,rec:false})}catch(e){}}
+  saveMany([{...ntCur,st:'del'}]);$('sNoteEd').classList.remove('on');renderNotes()};
+GO.note=()=>openNotes();
 render();load();
 }
 </script>

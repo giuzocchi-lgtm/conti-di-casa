@@ -1,0 +1,37 @@
+# Tema ZHome per Home Assistant: chiaro, sfumature pastello e schede in vetro,
+# come la pagina principale dell'app. Dove va: /config/themes/zhome.yaml
+# In configuration.yaml:
+#   frontend:
+#     themes: !include_dir_merge_named themes
+ZHome:
+  primary-color: "#2b6bff"
+  accent-color: "#8b3bff"
+  primary-text-color: "#0f1f3d"
+  secondary-text-color: "#5b6b85"
+  text-primary-color: "#ffffff"
+  lovelace-background: "fixed radial-gradient(circle at 10% 10%, #c9f5ec 0%, transparent 45%), radial-gradient(circle at 90% 15%, #cfdcff 0%, transparent 45%), radial-gradient(circle at 80% 70%, #ead4ff 0%, transparent 45%), radial-gradient(circle at 15% 85%, #ffd6e6 0%, transparent 45%), #f3f5fb"
+  primary-background-color: "#f3f5fb"
+  secondary-background-color: "#eef1f8"
+  card-background-color: "rgba(255,255,255,0.62)"
+  ha-card-background: "linear-gradient(145deg, rgba(255,255,255,0.80), rgba(255,255,255,0.45))"
+  ha-card-border-radius: "22px"
+  ha-card-border-width: "1px"
+  ha-card-border-color: "rgba(255,255,255,0.95)"
+  ha-card-box-shadow: "inset 0 1px 0 #fff, 0 10px 30px rgba(40,50,120,0.12)"
+  app-header-background-color: "rgba(243,245,251,0.7)"
+  app-header-text-color: "#0f1f3d"
+  sidebar-background-color: "#f3f5fb"
+  state-icon-color: "#2b6bff"
+  paper-item-icon-color: "#2b6bff"
+  energy-solar-color: "#ff9a2e"
+  energy-grid-consumption-color: "#3b6bff"
+  energy-grid-return-color: "#8b3bff"
+  mush-rgb-orange: "255,154,46"
+  mush-rgb-blue: "43,107,255"
+  mush-rgb-purple: "139,59,255"
+  mush-rgb-green: "0,201,167"
+  mush-card-primary-font-size: "16px"
+  mush-icon-border-radius: "14px"
+  card-mod-theme: ZHome
+  card-mod-card: |
+    ha-card { backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); }

@@ -6,6 +6,7 @@
  *   ANTHROPIC_API_KEY  chiave della Claude Console (obbligatoria)
  *   APP_TOKEN          codice di accesso dell'app, scelto da te (obbligatorio)
  *   MODEL              facoltativo, default claude-sonnet-5-5
+ *   FS_URL / FS_USER / FS_PASS   facoltativi: accesso API FusionSolar (Northbound), riserva per l'energia
  *   FAM_CAL_NAME       facoltativo: nome di un calendario Google già esistente da usare come
  *                      calendario di famiglia (default: crea "Famiglia")
  * Le altre proprietà (cartella, foglio, calendario) le crea setup().
@@ -55,8 +56,10 @@ function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents);
     const tok = P.getProperty('APP_TOKEN');
+    // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
+    if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_ }[req.action];
+    const fn = { list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -423,4 +426,122 @@ function calDel_(req) {
   if (req.rec) { const s = cal.getEventSeriesById(req.id); if (s) s.deleteEventSeries(); }
   else { const ev = cal.getEventById(req.id); if (ev) ev.deleteEvent(); }
   return {};
+}
+
+/* ---------- Energia: fotovoltaico di casa ----------
+ * Il telefono non si collega mai a casa. Due fonti, entrambe verso Google:
+ *  1. Home Assistant (a casa) manda i dati ogni 5 minuti con action 'energyPush' e il codice ENERGY_TOKEN.
+ *  2. Riserva: Google legge da solo FusionSolar (cloud Huawei) ogni ora con l'account API (Northbound).
+ * L'app chiede 'energy' e riceve il dato più fresco, con ora e fonte.
+ * Convenzioni: kW istantanei; grid > 0 = prelievo dalla rete, < 0 = immissione; kWh per i totali del giorno.
+ */
+const EN_SHEET = 'Energia';
+const num_ = v => (v === '' || v == null || isNaN(Number(v))) ? null : Math.round(Number(v) * 1000) / 1000;
+
+function setupEnergia() {
+  if (!P.getProperty('ENERGY_TOKEN')) P.setProperty('ENERGY_TOKEN', Utilities.getUuid().replace(/-/g, ''));
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'fsPull').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('fsPull').timeBased().everyHours(1).create();
+  enSheet_();
+  Logger.log('Codice per Home Assistant (ENERGY_TOKEN): ' + P.getProperty('ENERGY_TOKEN'));
+  Logger.log('URL da usare in Home Assistant: quello della web app (Gestisci deployment).');
+  if (P.getProperty('FS_USER')) { fsPull(); Logger.log('FusionSolar: ' + (P.getProperty('ENERGY_FS') || 'nessun dato (vedi FS_ERR: ' + P.getProperty('FS_ERR') + ')')); }
+  else Logger.log('FusionSolar non configurato: aggiungi FS_USER, FS_PASS (e FS_URL se diverso da https://eu5.fusionsolar.huawei.com).');
+}
+function enSheet_() {
+  const ss = SpreadsheetApp.openById(P.getProperty('SHEET_ID'));
+  let sh = ss.getSheetByName(EN_SHEET);
+  if (!sh) { sh = ss.insertSheet(EN_SHEET); sh.appendRow(['ora', 'fonte', 'produzione kW', 'consumo kW', 'rete kW', 'wallbox kW', 'prodotti oggi kWh']); sh.setFrozenRows(1); }
+  return sh;
+}
+function enStore_(key, d) {
+  d.at = new Date().toISOString();
+  P.setProperty(key, JSON.stringify(d));
+  const last = Number(P.getProperty('EN_ROW_AT') || 0);
+  if (Date.now() - last >= 14 * 60000) { // storico: una riga ogni ~15 minuti
+    enSheet_().appendRow([new Date(), d.src, d.pv, d.load, d.grid, d.wb, d.pvDay]);
+    P.setProperty('EN_ROW_AT', String(Date.now()));
+  }
+  return d;
+}
+function energyPush_(req) {
+  const v = req.data || {};
+  const d = { src: 'ha', pv: num_(v.pv), load: num_(v.load), grid: num_(v.grid), wb: num_(v.wb), pvDay: num_(v.pvDay), gridInDay: num_(v.gridInDay), gridOutDay: num_(v.gridOutDay), batt: num_(v.batt) };
+  if (d.load == null && d.pv != null && d.grid != null) d.load = num_(d.pv + d.grid);
+  enStore_('ENERGY_HA', d);
+  return { stored: true };
+}
+function energy_() {
+  const get = k => { try { return JSON.parse(P.getProperty(k) || 'null'); } catch (e) { return null; } };
+  const ha = get('ENERGY_HA'), fs = get('ENERGY_FS');
+  const age = d => d ? (Date.now() - new Date(d.at).getTime()) / 60000 : 1e9;
+  let now = null;
+  if (ha && age(ha) <= 20) now = ha;                 // Home Assistant fresco: è il dato migliore
+  else if (ha || fs) now = age(ha) <= age(fs) ? ha : fs;
+  // storico ultime 24 ore
+  let hist = [];
+  try {
+    const sh = SpreadsheetApp.openById(P.getProperty('SHEET_ID')).getSheetByName(EN_SHEET);
+    if (sh && sh.getLastRow() > 1) {
+      const n = Math.min(120, sh.getLastRow() - 1), from = Date.now() - 24 * 3600e3;
+      hist = sh.getRange(sh.getLastRow() - n + 1, 1, n, 7).getValues()
+        .filter(r => r[0] instanceof Date && r[0].getTime() >= from)
+        .map(r => ({ t: r[0].toISOString(), pv: num_(r[2]), load: num_(r[3]), grid: num_(r[4]) }));
+    }
+  } catch (e) {}
+  return { now: now, ha: ha ? ha.at : '', fs: fs ? fs.at : '', fsOn: !!P.getProperty('FS_USER'), haOn: !!P.getProperty('ENERGY_TOKEN'), fsErr: P.getProperty('FS_ERR') || '', hist: hist };
+}
+function energyRefresh_() { fsPull(); return energy_(); }
+
+/* FusionSolar Northbound API (limiti: pochi accessi all'ora, per questo solo ogni ora) */
+function fsCall_(path, body, retry) {
+  const base = (P.getProperty('FS_URL') || 'https://eu5.fusionsolar.huawei.com').replace(/\/$/, '');
+  let tok = CacheService.getScriptCache().get('FS_TOK');
+  if (!tok) tok = fsLogin_(base);
+  const r = UrlFetchApp.fetch(base + path, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body || {}), headers: { 'XSRF-TOKEN': tok }, muteHttpExceptions: true });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (j.failCode === 305 && !retry) { CacheService.getScriptCache().remove('FS_TOK'); return fsCall_(path, body, true); }
+  if (!j.success) throw new Error('FusionSolar ' + path + ': ' + (j.message || j.failCode || r.getResponseCode()));
+  return j.data;
+}
+function fsLogin_(base) {
+  const r = UrlFetchApp.fetch(base + '/thirdData/login', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ userName: P.getProperty('FS_USER'), systemCode: P.getProperty('FS_PASS') }), muteHttpExceptions: true });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (!j.success) throw new Error('Login FusionSolar non riuscito: ' + (j.message || j.failCode || r.getResponseCode()));
+  const h = r.getAllHeaders();
+  let tok = h['xsrf-token'] || h['XSRF-TOKEN'] || '';
+  if (!tok) { const c = [].concat(h['Set-Cookie'] || h['set-cookie'] || []).join(';'); const m = c.match(/XSRF-TOKEN=([^;]+)/i); tok = m ? m[1] : ''; }
+  if (!tok) throw new Error('FusionSolar: token mancante dopo il login');
+  CacheService.getScriptCache().put('FS_TOK', tok, 25 * 60);
+  return tok;
+}
+function fsPull() {
+  if (!P.getProperty('FS_USER')) return;
+  try {
+    let st = P.getProperty('FS_STATION');
+    if (!st) {
+      let d;
+      try { d = fsCall_('/thirdData/stations', { pageNo: 1 }); st = d && d.list && d.list[0] && d.list[0].plantCode; } catch (e) {}
+      if (!st) { d = fsCall_('/thirdData/getStationList', {}); st = d && d[0] && d[0].stationCode; }
+      if (!st) throw new Error('nessun impianto visibile con questo account API');
+      P.setProperty('FS_STATION', st);
+    }
+    let devs = JSON.parse(P.getProperty('FS_DEVS') || 'null');
+    if (!devs) {
+      const list = fsCall_('/thirdData/getDevList', { stationCodes: st }) || [];
+      const inv = list.find(x => x.devTypeId === 1 || x.devTypeId === 38), met = list.find(x => x.devTypeId === 17 || x.devTypeId === 47);
+      devs = { inv: inv ? [inv.id, inv.devTypeId] : null, met: met ? [met.id, met.devTypeId] : null };
+      P.setProperty('FS_DEVS', JSON.stringify(devs));
+    }
+    const d = { src: 'fs', pv: null, load: null, grid: null, wb: null, pvDay: null };
+    const sk = fsCall_('/thirdData/getStationRealKpi', { stationCodes: st });
+    if (sk && sk[0] && sk[0].dataItemMap) d.pvDay = num_(sk[0].dataItemMap.day_power);
+    if (devs.inv) { const k = fsCall_('/thirdData/getDevRealKpi', { devIds: String(devs.inv[0]), devTypeId: devs.inv[1] }); if (k && k[0]) d.pv = num_(k[0].dataItemMap.active_power); }
+    if (devs.met) { const k = fsCall_('/thirdData/getDevRealKpi', { devIds: String(devs.met[0]), devTypeId: devs.met[1] }); if (k && k[0]) d.grid = num_(-Number(k[0].dataItemMap.active_power)); } // contatore Huawei: + = immissione
+    if (d.pv != null && d.grid != null) d.load = num_(d.pv + d.grid);
+    enStore_('ENERGY_FS', d);
+    P.deleteProperty('FS_ERR');
+  } catch (e) {
+    P.setProperty('FS_ERR', new Date().toISOString().slice(0, 16) + ' ' + String(e.message || e));
+  }
 }

@@ -1,0 +1,54 @@
+# ZHome — invio dei dati energia da Home Assistant a Google (ogni 5 minuti)
+# Il telefono non si collega mai a casa: Home Assistant spedisce i dati verso Google,
+# l'app ZHome li legge da lì. Nessuna porta aperta sul router, niente Tailscale.
+#
+# Dove va: /config/packages/zhome_energia.yaml
+# In configuration.yaml deve esserci:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# In secrets.yaml:
+#   zhome_url: "https://script.google.com/macros/s/....../exec"   (URL della web app)
+#   zhome_energy_token: "....."                                    (dal log di setupEnergia)
+#
+# I nomi dei sensori sotto sono quelli dell'integrazione "Huawei Solar" (HACS, wlcrs/huawei_solar).
+# DA VERIFICARE quando la configuriamo: se i nomi sono diversi, si cambiano solo qui sotto in "variables".
+
+rest_command:
+  zhome_energia:
+    url: !secret zhome_url
+    method: post
+    content_type: "application/json"
+    timeout: 20
+    payload: >
+      {"action":"energyPush","token":"{{ token }}","data":{
+        "pv": {{ pv }}, "grid": {{ grid }}, "load": {{ load }},
+        "wb": {{ wb }}, "pvDay": {{ pv_day }}}}
+
+automation:
+  - id: zhome_energia_invio
+    alias: "ZHome · invia energia a Google"
+    mode: single
+    trigger:
+      - platform: time_pattern
+        minutes: "/5"
+    variables:
+      # kW prodotti adesso dai pannelli
+      pv: "{{ (states('sensor.inverter_input_power') | float(0) / 1000) | round(3) }}"
+      # contatore Huawei: positivo = immissione in rete -> per ZHome positivo = prelievo
+      grid: "{{ (0 - states('sensor.power_meter_active_power') | float(0) / 1000) | round(3) }}"
+      load: "{{ (pv | float(0) + grid | float(0)) | round(3) }}"
+      # wallbox: somma delle due, se presenti (altrimenti null)
+      wb: >
+        {% set w = [states('sensor.wallbox_1_power'), states('sensor.wallbox_2_power')] | select('is_number') | map('float') | list %}
+        {{ (w | sum / 1000) | round(3) if w else 'null' }}
+      pv_day: "{{ states('sensor.inverter_daily_yield') | float(0) | round(2) }}"
+      token: !secret zhome_energy_token
+    action:
+      - service: rest_command.zhome_energia
+        data:
+          token: "{{ token }}"
+          pv: "{{ pv }}"
+          grid: "{{ grid }}"
+          load: "{{ load }}"
+          wb: "{{ wb }}"
+          pv_day: "{{ pv_day }}"

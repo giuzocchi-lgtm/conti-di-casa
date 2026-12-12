@@ -1,0 +1,53 @@
+# Dashboard "Casa" in stile ZHome. Richiede da HACS: Mushroom (piitaya/lovelace-mushroom) e card-mod.
+# Come si usa: Impostazioni > Dashboard > Aggiungi > "Da zero" > ⋮ > Editor di configurazione grezza > incolla.
+# I nomi dei sensori sono quelli dell'integrazione Huawei Solar: DA VERIFICARE dopo la configurazione.
+title: Casa
+views:
+  - title: Casa
+    path: casa
+    icon: mdi:home
+    theme: ZHome
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: "{% set h = now().hour %}{{ 'Buongiorno' if h < 12 else 'Buon pomeriggio' if h < 18 else 'Buonasera' }}"
+            subtitle: "{{ now().strftime('%d.%m.%Y') }} · ZHome"
+          - type: custom:mushroom-template-card
+            primary: Produzione
+            secondary: "{{ (states('sensor.inverter_input_power')|float(0)/1000)|round(2) }} kW · oggi {{ states('sensor.inverter_daily_yield') }} kWh"
+            icon: mdi:solar-power-variant
+            icon_color: orange
+            layout: vertical
+          - type: custom:mushroom-template-card
+            primary: Casa
+            secondary: "{{ ((states('sensor.inverter_input_power')|float(0) - states('sensor.power_meter_active_power')|float(0))/1000)|round(2) }} kW"
+            icon: mdi:home-lightning-bolt
+            icon_color: blue
+            layout: vertical
+          - type: custom:mushroom-template-card
+            primary: "{{ 'Immissione' if states('sensor.power_meter_active_power')|float(0) > 0 else 'Prelievo' }}"
+            secondary: "{{ (states('sensor.power_meter_active_power')|float(0)|abs/1000)|round(2) }} kW"
+            icon: mdi:transmission-tower
+            icon_color: purple
+            layout: vertical
+          - type: custom:mushroom-template-card
+            primary: Wallbox
+            secondary: "{{ states('sensor.wallbox_1_power') }} W · {{ states('sensor.wallbox_2_power') }} W"
+            icon: mdi:ev-station
+            icon_color: green
+            layout: vertical
+      - type: grid
+        cards:
+          - type: energy-distribution
+            title: Flussi di energia
+          - type: history-graph
+            title: Ultime 24 ore
+            hours_to_show: 24
+            entities:
+              - entity: sensor.inverter_input_power
+                name: Produzione
+              - entity: sensor.power_meter_active_power
+                name: Rete
