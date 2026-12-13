@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ZHome</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#b9d9ff">
@@ -22,7 +22,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1428);--card:light-dark(#ffffff,#111f3b);--ink:light-dark(#0f1f3d,#e9effa);--mut:light-dark(#5b6b85,#9aabc6);--sky:#1d4fa8;--skyd:light-dark(#1d4fa8,#8fb4ff);--soft:light-dark(#eef3fc,#16284a);--or:#ff7a1a;--red:light-dark(#c8321e,#ff8a73);--ok:light-dark(#1f7a4d,#7fd6a0);--ln:light-dark(#dde5f2,#243a63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--ln);background:var(--card);padding:0 14px;font-weight:600}
@@ -543,7 +543,7 @@ body,body.hub{background:linear-gradient(160deg,#8fc4f5 0%,#b5dcf7 50%,#e3f1fb 1
 button,#hub .glass,.bill,.toast,.sum div,.bsum div,.bper div,.cgrid button,.enc,.enchart,.ntc,.cev,.hset,.hstat button,.tile{
   background:var(--lq)!important;border:0!important;box-shadow:var(--lqs)!important;backdrop-filter:var(--lqb)!important;-webkit-backdrop-filter:var(--lqb)!important;color:#0f2a55}
 #hub .glass::before{display:none}
-button{border-radius:999px}
+button{border-radius:14px}.who button,.top .hb button,.hset,.ctop button,#sTema button{border-radius:999px}.dl button{border-radius:16px!important}
 .tile,#hub .glass,.bill,.enc,.enchart,.ntc{border-radius:24px}
 .cgrid button{border-radius:14px}
 /* tasti principali: vetro un po' più pieno, scritta blu notte */
@@ -558,7 +558,7 @@ button{border-radius:999px}
 .tile small,.hstat span,.hstat small,.hsub,.top p,.sum span,.meta,.hint{color:#3d5a85}
 .hh{color:#46608a}
 /* barra in basso e pannelli */
-.bar{background:rgba(255,255,255,.22)!important;border-top:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;backdrop-filter:blur(18px) saturate(200%)!important;-webkit-backdrop-filter:blur(18px) saturate(200%)!important}
+.bar{padding-bottom:max(12px,calc(10px + env(safe-area-inset-bottom)))!important;background:rgba(255,255,255,.22)!important;border-top:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;backdrop-filter:blur(18px) saturate(200%)!important;-webkit-backdrop-filter:blur(18px) saturate(200%)!important}
 .sheet{background:rgba(40,40,90,.18)!important}
 .panel,.enp{background:rgba(255,255,255,.38)!important;backdrop-filter:blur(28px) saturate(180%)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;border:0!important;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),0 -10px 40px rgba(30,30,80,.2)!important}
 #q,.panel input,.panel textarea,.panel select,#evWho,#evRep,#evRem,#ntCat,#ntWho,.ntbar input{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:14px!important}
@@ -703,7 +703,7 @@ function renderDocs(){
   const g={};f.forEach(x=>{(g[x.b.cred]=g[x.b.cred]||[]).push(x)});
   $('docT').textContent='Documenti per fornitore ('+all.length+')';
   $('docs').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b)).map(k=>`<div class="grp"><h3>${esc(k)}</h3><div class="dl">`+
-    g[k].sort((a,b)=>String(b.d.at).localeCompare(String(a.d.at))).map(x=>`<button data-v="${esc(x.b.id)}" data-i="${x.i}"><span><b>${esc(x.d.label||'Documento')}</b><br>${esc(fmtD(x.d.at))}<br>${esc(x.b.no||'')} · ${esc(chf(x.b.amt))}</span></button>`).join('')+'</div></div>').join('')
+    g[k].sort((a,b)=>String(b.d.at).localeCompare(String(a.d.at))).map(x=>`<button data-v="${esc(x.b.id)}" data-i="${x.i}"><span><b>${esc(x.d.label||'Documento')}</b><br>${esc(fmtD(x.d.at))}<br>${x.b.no?esc(x.b.no)+' · ':''}${esc(chf(x.b.amt))}</span></button>`).join('')+'</div></div>').join('')
     ||'<p class="empty">'+(all.length?'Nessun risultato.':'Ancora nessun documento salvato.')+'</p>';
 }
 function render(){
