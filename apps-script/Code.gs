@@ -59,7 +59,7 @@ function doPost(e) {
     // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
     if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
+    const fn = { docRead: docRead_, list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -106,8 +106,8 @@ function saveOne_(b) {
   const old = idx >= 0 ? rowToObj_(sh.getRange(idx + 2, 1, 1, COLS.length).getValues()[0]) : null;
   const now = new Date().toISOString();
   b.created = old ? old.created : now; b.updated = now;
-  b.eventId = syncEvent_(b, old);
-  fileDocs_(b);
+  if (b.kind === 'docu') { b.eventId = syncDocEvents_(b, old); fileHomeDocs_(b); }
+  else { b.eventId = syncEvent_(b, old); fileDocs_(b); }
   const row = COLS.map(c => JSON_COLS.includes(c) ? JSON.stringify(b[c] || []) : (b[c] == null ? '' : b[c]));
   if (idx >= 0) sh.getRange(idx + 2, 1, 1, COLS.length).setValues([row]);
   else { const r = sh.getLastRow() + 1; sh.getRange(r, 1, 1, COLS.length).setNumberFormat('@').setValues([row]); }
@@ -545,4 +545,84 @@ function fsPull() {
   } catch (e) {
     P.setProperty('FS_ERR', new Date().toISOString().slice(0, 16) + ' ' + String(e.message || e));
   }
+}
+
+
+/* ---------- Documenti di casa (ricette, abbonamenti, passaporti, garanzie…) ----------
+   Riga nel foglio con kind 'docu', st 'doc' (attivo) o 'del' (archiviato).
+   cred = titolo, due = scadenza, who = persona, txt = JSON {cat, note, avviso (giorni prima)}.
+   PDF su Drive in "Documenti di casa/<categoria>". Con una scadenza: nel calendario Famiglia
+   un evento il giorno della scadenza e uno "Da rinnovare" N giorni prima. */
+const HOME_DOCS = 'Documenti di casa';
+const DOC_CATS = ['Identità','Salute','Abbonamenti','Auto','Casa','Assicurazioni','Scuola e figli','Garanzie','Lavoro','Altro'];
+
+function homeDocFolder_(cat) {
+  const base = folder_(HOME_DOCS);
+  const name = String(cat || 'Altro').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Altro';
+  const it = base.getFoldersByName(name);
+  return it.hasNext() ? it.next() : base.createFolder(name);
+}
+function docMeta_(b) { try { return JSON.parse(b.txt || '{}') || {}; } catch (e) { return {}; } }
+
+function docRead_(req) {
+  const mime = req.mime === 'application/pdf' ? 'application/pdf' : 'image/jpeg';
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH-mm-ss');
+  const file = homeDocFolder_('_Nuovi').createFile(Utilities.newBlob(Utilities.base64Decode(req.data), mime, stamp + (mime === 'application/pdf' ? '.pdf' : '.jpg')));
+  const doc = { id: file.getId(), url: file.getUrl(), at: stamp.slice(0, 10), mime: mime };
+  if (req.noRead) return { doc: doc, fields: null };
+  const today = stamp.slice(0, 10);
+  const prompt = 'Oggi è ' + today + '. Il documento allegato è un documento di una famiglia svizzera (ricetta medica, abbonamento, passaporto o carta d\'identità, patente, polizza, garanzia, certificato, contratto, pagella…), in italiano, tedesco, francese o inglese.\n' +
+    'Rispondi SOLO con un oggetto JSON, senza altro testo (stringa vuota se manca):\n' +
+    '{"titolo":"nome breve e chiaro, es. \'Passaporto Giuly\', \'Abbonamento Arcobaleno\', \'Ricetta Dr. Rossi\'",' +
+    '"categoria":"una di: ' + DOC_CATS.join(', ') + '","persona":"nome della persona a cui si riferisce, se scritto",' +
+    '"scadenza":"AAAA-MM-GG: data di scadenza o di fine validità; per una ricetta senza scadenza scritta lascia vuoto",' +
+    '"avviso_giorni":"quanti giorni prima conviene essere avvisati: passaporto/identità 180, patente 90, abbonamento 14, ricetta 7, garanzia 30, altro 30",' +
+    '"note":"cosa contiene, massimo 25 parole (numeri utili come n. documento o n. abbonamento)"}';
+  const part = mime === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: mime, data: req.data } }
+    : { type: 'image', source: { type: 'base64', media_type: mime, data: req.data } };
+  try {
+    const text = callClaude_([part, { type: 'text', text: prompt }], 800);
+    const m = text.match(/\{[\s\S]*\}/);
+    return { doc: doc, fields: m ? JSON.parse(m[0]) : null, error: m ? '' : 'Risposta non leggibile' };
+  } catch (e) { return { doc: doc, fields: null, error: String(e.message || e) }; }
+}
+
+function fileHomeDocs_(b) {
+  const meta = docMeta_(b);
+  (b.docs || []).forEach((d, i) => {
+    try {
+      const f = DriveApp.getFileById(d.id);
+      const folder = homeDocFolder_(meta.cat);
+      const parents = f.getParents();
+      if (!parents.hasNext() || parents.next().getId() !== folder.getId()) f.moveTo(folder);
+      const ext = (f.getName().match(/\.\w+$/) || ['.pdf'])[0];
+      f.setName([b.cred, b.due ? 'scad. ' + b.due : '', (b.docs.length > 1 ? String(i + 1) : '')].filter(Boolean).join(' - ') + ext);
+      d.filed = true;
+    } catch (e) { /* file non trovato: resta il riferimento */ }
+  });
+}
+
+/* eventId = "idScadenza|idAvviso" */
+function syncDocEvents_(b, old) {
+  const cal = famCal_();
+  const ids = String((old && old.eventId) || b.eventId || '').split('|');
+  ids.forEach(id => { if (!id) return; try { const ev = cal.getEventById(id); if (ev) ev.deleteEvent(); } catch (e) {} });
+  if (b.st !== 'doc' || !/^\d{4}-\d{2}-\d{2}$/.test(String(b.due || ''))) return '';
+  const meta = docMeta_(b), who = b.whoName ? ' (' + b.whoName + ')' : '';
+  const day = dt_(b.due), desc = [meta.note || '', (b.docs && b.docs[0] && b.docs[0].url) || ''].filter(Boolean).join('\n');
+  const evS = cal.createAllDayEvent('Scade: ' + b.cred + who, day, { description: desc });
+  evS.removeAllReminders(); evS.addPopupReminder(15 * 60); // il giorno prima alle 9
+  evS.setTag('cat', 'Documenti'); evS.setTag('who', b.who || '');
+  const n = Number(meta.avviso) || 0;
+  let evA = null;
+  if (n > 0) {
+    const a = new Date(day.getTime() - n * 864e5);
+    if (a > new Date()) {
+      evA = cal.createAllDayEvent('Da rinnovare: ' + b.cred + who + ' — scade il ' + Utilities.formatDate(day, Session.getScriptTimeZone(), 'dd.MM.yyyy'), a, { description: desc });
+      evA.removeAllReminders(); evA.addPopupReminder(15 * 60);
+      evA.setTag('cat', 'Documenti'); evA.setTag('who', b.who || '');
+    }
+  }
+  return evS.getId() + '|' + (evA ? evA.getId() : '');
 }

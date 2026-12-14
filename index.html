@@ -115,7 +115,7 @@ body.hub{padding-bottom:0;background:#f3f5fb}
       <button class="tile glass" data-go="note"><span class="ic g-orange" style="background:linear-gradient(135deg,#ffcf3d,#ff8a3d)"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></svg></span><span><b>Note</b><small id="tNote">Note, liste, promemoria</small></span></button>
       <button class="tile glass" data-go="budget"><span class="ic g-violet"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2 2.7 5 3.2 5 1.4 5 3.3-2.2 3-5 3-5-1.1-5-3"/></svg></span><span><b>Budget</b><small>Mese, obiettivi, consigli</small></span></button>
       <button class="tile glass" data-go="entro"><span class="ic g-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Entro il…</b><small>Cosa pagare prima</small></span></button>
-      <button class="tile glass" data-go="docs"><span class="ic g-cyan"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><b>Documenti</b><small id="tDocs">Per fornitore, su Drive</small></span></button>
+      <button class="tile glass" data-go="docs"><span class="ic g-cyan"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><b>Documenti</b><small id="tDocs">Ricette, abbonamenti, passaporti</small></span></button>
       <button class="tile big glass" data-go="energia"><span class="ic g-lime"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span><b>Energia</b><small id="tEn">Fotovoltaico di casa</small></span></button>
     </div>
     <p class="hfoot" id="hFoot">ZHome · dati salvati sul vostro Google</p>
@@ -178,6 +178,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .lt3 b{display:block;font:700 clamp(15px,4.4vw,19px) Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lt3 .hot{background:var(--red);color:#fff}.lt3 .hot span{color:#fff;opacity:.9}
 .lper{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin:0 2px 4px}.lper b{color:var(--ink);font-weight:600}
+#tab .lnm{all:unset;cursor:pointer;display:block;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;min-height:0!important;color:inherit!important;text-align:left;overflow-wrap:break-word}#tab .lnm span{font-size:12px;font-weight:700;color:#2b66c9;white-space:nowrap}
 .lg{margin-top:16px}.lg h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;padding:8px 12px;border-radius:12px 12px 0 0;background:var(--soft)}
 .lg h3 small{font:700 15px Outfit,sans-serif}.lg p.d{margin:0;padding:0 12px 6px;font-size:12px;color:var(--mut);background:var(--soft)}
 .lg.g1 h3,.lg.g1 p.d{background:var(--red);color:#fff}.lg.g2 h3,.lg.g2 p.d{background:var(--or);color:#10223a}
@@ -473,6 +474,74 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .g-green{background:linear-gradient(135deg,#00c9a7,#1f8bff)}
 </style>
 
+<div class="sheet" id="sDocu"><div class="panel enp">
+  <div class="bnav"><h2>Documenti di casa</h2><button id="dcClose" aria-label="Chiudi">✕</button></div>
+  <div class="dcadd"><button class="pri" id="dcScan">📷 Scansiona</button><button id="dcFile">📎 Carica file</button></div>
+  <input id="dcCam" type="file" accept="image/*" capture="environment" multiple hidden><input id="dcPick" type="file" accept="image/*,application/pdf" multiple hidden>
+  <div class="ntbar"><input id="dcQ" type="search" placeholder="Cerca: passaporto, tessera, ricetta…" aria-label="Cerca nei documenti"></div>
+  <div class="who cwho ctop" id="dcWhoF" role="tablist" aria-label="Di chi"></div>
+  <div class="who cwho ctop" id="dcCatF" role="tablist" aria-label="Tipo"></div>
+  <div class="dcbar"><select id="dcStF" aria-label="Scadenza"><option value="">Tutte le scadenze</option><option value="warn">Da rinnovare o scaduti</option><option value="exp">Con scadenza</option><option value="none">Senza scadenza</option><option value="arch">Archiviati</option></select>
+  <select id="dcSort" aria-label="Ordina"><option value="due">Prima chi scade</option><option value="new">Più recenti</option><option value="az">Nome A–Z</option></select></div>
+  <div id="wlBox" hidden><h3 class="wlh">💳 Portafoglio tessere</h3><div class="wlg" id="wlGrid"></div></div>
+  <div id="dcList"></div>
+  <button class="add" id="dcFatt" style="margin-top:14px">Documenti delle fatture (per fornitore)</button>
+</div></div>
+<div class="sheet" id="sScan"><div class="panel">
+  <div class="bnav"><h2>Scansione</h2><button id="scClose" aria-label="Chiudi">✕</button></div>
+  <div id="scPages" class="scp"></div>
+  <button class="add" id="scMore">＋ Aggiungi pagina (fronte/retro)</button>
+  <label for="scType">Cosa stai scansionando</label><select id="scType"><option value="a4">Foglio (lettera, ricetta, contratto)</option><option value="card">Tessera o carta (assicurazione, identità, patente)</option><option value="book">Libretto o passaporto aperto</option><option value="auto">Altro (forma come nella foto)</option></select>
+  <label class="chk" for="scBw"><input type="checkbox" id="scBw"> <span>Bianco e nero (testo più nitido, solo per fogli)</span></label>
+  <p class="hint" id="scMsg" aria-live="polite">Fotografa il documento su un piano scuro, dall'alto, con buona luce.</p>
+  <div class="btns"><button type="button" id="scCancel">Annulla</button><button class="pri" id="scGo">Crea PDF</button></div>
+</div></div>
+<div class="sheet" id="sCrop"><div class="panel">
+  <div class="bnav"><h2>Ritaglia</h2><button id="crClose" aria-label="Chiudi">✕</button></div>
+  <p class="hint">Trascina i 4 cerchi sugli angoli del documento. L'app lo raddrizza.</p>
+  <canvas id="crCv" style="width:100%;touch-action:none;border-radius:12px;background:#111;display:block"></canvas>
+  <div class="btns"><button type="button" id="crAll">Tutta la foto</button><button type="button" id="crAuto">Rileva di nuovo</button><button class="pri" type="button" id="crOk">Conferma</button></div>
+</div></div>
+<div class="wlv" id="wlView" hidden role="dialog" aria-modal="true" aria-label="Tessera">
+  <div class="wlvt"><b id="wlvT"></b><button id="wlvX" aria-label="Chiudi">✕</button></div>
+  <div class="wlvi"><img id="wlvImg" alt=""></div>
+  <div class="wlvb"><button id="wlvFlip" hidden>Gira: retro</button><button id="wlvRot">Ruota ⟳</button></div>
+  <p id="wlvN"></p>
+</div>
+<div class="sheet" id="sDocEd"><form class="panel" id="dcForm">
+  <h2 id="dcT">Documento</h2>
+  <p class="hint" id="dcMsg" aria-live="polite"></p>
+  <label for="dcTitle">Nome</label><input id="dcTitle" required placeholder="Es. Passaporto Giuly, Tessera cassa malati Liam">
+  <div class="row"><div><label for="dcCat">Tipo</label><select id="dcCat"></select></div><div><label for="dcWho">Di chi</label><select id="dcWho"></select></div></div>
+  <div class="row"><div><label for="dcDue">Scadenza (facoltativa)</label><input id="dcDue" type="date"></div>
+  <div><label for="dcRem">Avvisami prima</label><select id="dcRem"><option value="0">Nessun avviso</option><option value="7">1 settimana</option><option value="14">2 settimane</option><option value="30">1 mese</option><option value="60">2 mesi</option><option value="90">3 mesi</option><option value="180">6 mesi</option><option value="365">1 anno</option></select></div></div>
+  <label class="chk" for="dcWal"><input type="checkbox" id="dcWal"> <span>💳 Nel Portafoglio tessere (si apre al volo, anche senza internet)</span></label>
+  <label for="dcNote">Note</label><textarea id="dcNote" rows="3" placeholder="Es. n. documento, n. assicurato, dove si rinnova"></textarea>
+  <div id="dcFiles"></div>
+  <p class="hint">Con una scadenza, nel calendario Famiglia arrivano due avvisi: "Da rinnovare" il giorno scelto e "Scade" il giorno della scadenza.</p>
+  <div class="btns"><button type="button" id="dcDel" hidden>Archivia</button><button type="button" id="dcCancel">Annulla</button><button class="pri" id="dcSave">Salva</button></div>
+</form></div>
+<style>
+.dcadd{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:10px}.dcadd button{min-height:50px;font-size:16px}
+.dcbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.dcbar select{min-height:42px;font-size:14px}
+.dcc .meta .warn{background:#fff1d6;color:#8a5200}.dcc .meta .exp{background:#ffe1e1;color:#b3261e;font-weight:700}.dcc .meta .ok{background:#e6f7f1;color:#0b6b55}
+.dcc .dca{display:flex;gap:8px;margin-top:10px}.dcc .dca a,.dcc .dca button{flex:1;display:grid;place-items:center;min-height:40px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;background:#2b66c9;color:#fff;border:0}
+.dcc .dca button{background:transparent;color:inherit;border:1px solid rgba(120,130,170,.35)}
+.scp{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:10px}
+.scp figure{margin:0;position:relative}.scp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:1px solid var(--ln);display:block}
+.scp figcaption{font-size:12px;text-align:center;opacity:.7}.scp img{cursor:pointer;background:#fff;object-fit:contain!important}.scp .crb{position:static!important;width:100%!important;min-height:32px!important;border-radius:10px!important;margin-top:4px;font-size:13px}.scp button{position:absolute;top:4px;right:4px;width:30px;min-height:30px;padding:0;border-radius:50%}
+.wlh{font:700 16px Outfit,sans-serif;margin:4px 2px 8px}.wlg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.wlc{all:unset;box-sizing:border-box;cursor:pointer;display:block;position:relative;aspect-ratio:1.586;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#2b6bff,#8b3bff)!important;box-shadow:0 6px 16px rgba(30,40,100,.25)!important;color:#fff!important;padding:0!important;min-height:0!important}
+.wlc img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}.wlc span{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 6px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65));text-align:left}
+.wlc:not(.im) span{top:0;display:flex;align-items:flex-end;font-size:14px;background:none}
+.wlv{position:fixed;inset:0;z-index:999;background:#fff;color:#111;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.wlv[hidden],.wlvb button[hidden]{display:none!important}.wlvt{display:flex;justify-content:space-between;align-items:center;gap:10px}.wlvt b{font-size:18px}
+.wlvt button,.wlvb button{all:unset;cursor:pointer;min-height:44px;min-width:44px;display:grid;place-items:center;border-radius:12px;background:#eef2fb!important;color:#111!important;font-weight:700;padding:0 14px;box-shadow:none!important}
+.wlvi{flex:1;display:grid;place-items:center;overflow:hidden;position:relative}.wlvi img{max-width:100%;max-height:100%;transition:transform .25s}
+.wlvi img.r{max-width:none;max-height:none;width:min(calc(100vh - 210px),calc((100vw - 28px)*1.5));position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}
+.wlvb{display:flex;gap:10px;justify-content:center}#wlvN{text-align:center;font-size:14px;color:#444;margin:8px 0 0}
+#dcFiles a{display:inline-block;margin:10px 8px 0 0;font-weight:600}
+</style>
 <div class="sheet" id="sNote"><div class="panel enp">
   <div class="bnav"><h2>Note di casa</h2><button id="ntClose" aria-label="Chiudi">✕</button></div>
   <div class="ntbar"><input id="ntQ" type="search" placeholder="Cerca nelle note" aria-label="Cerca nelle note"><button class="pri" id="ntAdd">+ Nota</button></div>
@@ -671,14 +740,14 @@ const fix=b=>({...b,id:String(b.id),amt:Number(b.amt)||0,docs:b.docs||[],hist:b.
 async function saveMany(list){
   markMine(list);
   list.forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i<0)bills.push(b);else bills[i]=b});cache();render();
-  try{const j=await api('save',{bills:list.map(b=>({...b,whoName:pName(whoOf(b))}))});j.bills.map(fix).forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i>=0)bills[i]=b});cache();render()}
+  try{const j=await api('save',{bills:list.map(b=>({...b,whoName:b.kind==='docu'?docWho(b.who):pName(whoOf(b))}))});j.bills.map(fix).forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i>=0)bills[i]=b});cache();render()}
   catch(e){toast('<b>Salvataggio su Google non riuscito:</b> '+esc(e.message)+'. Riprova con "Aggiorna".','warn')}
 }
 const upsert=b=>saveMany([b]);
 
 /* ---------- Novità: cosa ha aggiunto l'altra persona (o un altro telefono) dall'ultima volta ----------
    Senza toccare Google: il telefono ricorda gli id già visti ('zhome.seen') e quelli creati da lui ('zhome.mine'). */
-const NEWK={'':['📄','Fattura','conti'],rem:['⚠️','Richiamo','conti'],rata:['📄','Rata','conti'],modello:['🔁','Pagamento fisso','conti'],spesa:['🛒','Spesa','spesa'],nota:['📝','Nota','note']};
+const NEWK={'':['📄','Fattura','conti'],rem:['⚠️','Richiamo','conti'],rata:['📄','Rata','conti'],modello:['🔁','Pagamento fisso','conti'],spesa:['🛒','Spesa','spesa'],nota:['📝','Nota','note'],docu:['🗂️','Documento','docu']};
 const idSet=k=>{try{return new Set(JSON.parse(localStorage.getItem(k))||[])}catch(e){return new Set()}};
 const idSave=(k,S)=>{try{localStorage.setItem(k,JSON.stringify([...S].slice(-3000)))}catch(e){}};
 let seen=idSet('zhome.seen'),mine=idSet('zhome.mine'),seenInit=(()=>{try{return localStorage.getItem('zhome.seen')!==null}catch(e){return true}})();
@@ -730,7 +799,7 @@ function card(b,arc){
 }
 function renderDocs(){
   const q=norm($('q').value);
-  const all=[];bills.forEach(b=>b.docs.forEach((d,i)=>all.push({b,d,i})));
+  const all=[];bills.forEach(b=>b.kind!=='docu'&&b.docs.forEach((d,i)=>all.push({b,d,i})));
   const f=all.filter(x=>!q||norm(x.b.cred+x.b.no+x.b.txt+x.b.orig).includes(q));
   const g={};f.forEach(x=>{(g[x.b.cred]=g[x.b.cred]||[]).push(x)});
   $('docT').textContent='Documenti per fornitore ('+all.length+')';
@@ -741,6 +810,7 @@ function renderDocs(){
 function render(){
   if(typeof renderSpesa==='function')renderSpesa();
   if(typeof renderNotes==='function')renderNotes();
+  if(typeof renderDocu==='function'&&$('sDocu')&&$('sDocu').classList.contains('on'))renderDocu();
   if(typeof renderHub==='function'&&document.body.classList.contains('hub'))renderHub();
   $('whoBar').innerHTML=[['all','Tutti'],...people().map(p=>[p.id,p.cred]),['','Comuni']].map(([id,n])=>`<button role="tab" data-view="${esc(id)}" aria-selected="${view===id}">${esc(n)}</button>`).join('');
   const open=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(view==='all'||whoOf(b)===view)).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
@@ -793,7 +863,7 @@ function renderTab(open){
   if(per.length)h+='<div class="lper">'+per.map(([n,v])=>`<span>${esc(n)}: <b>${money(v)}</b></span>`).join('')+'</div>';
   G.forEach(([c,t,d,L])=>{if(!L.length)return;
     h+=`<div class="lg ${c}"><h3>${esc(t)} <small>${money(tot(L))}</small></h3><p class="d">${esc(d)}</p><div class="lb">`+
-    L.map(b=>`<div class="li"><b>${esc(b.cred)}</b><span class="q">${money(b.amt)}</span>
+    L.map(b=>`<div class="li">${b.docs.length?`<button class="lnm" data-v="${esc(b.id)}" data-i="0" aria-label="Apri il documento: ${esc(b.cred)}"><b>${esc(b.cred)}</b> <span>📎 apri</span></button>`:`<b>${esc(b.cred)}</b>`}<span class="q">${money(b.amt)}</span>
       <span class="m">${esc(pName(whoOf(b))||'Comune')} · ${b.st==='auto'?'addebito il '+esc(giorno(b.due)):quando(b)}</span>
       ${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:'<span class="au">automatico</span>'}</div>`).join('')+'</div></div>'});
   $('tab').innerHTML=h}
@@ -1493,7 +1563,7 @@ function renderHub(){
   $('hsSpS').textContent=sp.slice(0,3).map(b=>b.cred).join(', ');
   $('tConti').textContent=open.length?open.length+' da pagare'+(late.length?' · '+late.length+' scadut'+(late.length>1?'e':'a'):''):'Nessuna fattura aperta';
   $('tSpesa').textContent=sp.length?sp.length+' in lista':'Lista condivisa';
-  let nd=0;bills.forEach(b=>nd+=b.docs.length);$('tDocs').textContent=nd?nd+(nd>1?' documenti':' documento'):'Per fornitore, su Drive';
+  const HD=bills.filter(b=>b.kind==='docu'&&b.st==='doc'),hdw=HD.filter(b=>['warn','exp'].includes(docState(b))).length;$('tDocs').textContent=HD.length?HD.length+(HD.length>1?' documenti':' documento')+(hdw?' · '+hdw+' da rinnovare':''):'Ricette, abbonamenti, passaporti';
   renderNews();
   hubLoadToday();
 }
@@ -1503,10 +1573,12 @@ const GO={
   spesa:()=>$('bSpesa').click(),
   budget:()=>$('bBud').click(),
   entro:()=>$('bEntro').click(),
-  docs:()=>{const d=$('docsBox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}
+  docs:()=>openDocu(),
+  docu:()=>openDocu(),
+  fattDocs:()=>{const d=$('docsBox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}
 };
 $('hub').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!t||!GO[t.dataset.go])return;
-  if(['cal','spesa','budget','entro','energia','note'].includes(t.dataset.go))GO[t.dataset.go]();else goSection(GO[t.dataset.go])}); // i pannelli si aprono sopra la pagina principale
+  if(['cal','spesa','budget','entro','energia','note','docs','docu'].includes(t.dataset.go))GO[t.dataset.go]();else goSection(GO[t.dataset.go])}); // i pannelli si aprono sopra la pagina principale
 $('hsPay').onclick=()=>goSection(GO.conti);$('hsCal').onclick=()=>GO.cal();$('hsSp').onclick=()=>GO.spesa();
 $('hScan').onclick=()=>{goSection();$('bScan').click()};
 $('hSet').onclick=openSet;
@@ -1624,6 +1696,232 @@ $('ntDel').onclick=async()=>{const t=$('ntDel');if(!t.dataset.c){t.dataset.c='1'
   const d=ntData(ntCur);if(d.ev&&cfg.url){try{await api('calDel',{id:d.ev,rec:false})}catch(e){}}
   saveMany([{...ntCur,st:'del'}]);$('sNoteEd').classList.remove('on');renderNotes()};
 GO.note=()=>openNotes();
+
+/* ---------- Documenti di casa: scansione -> PDF -> Claude propone nome, tipo, persona, scadenza ---------- */
+const DCATS=['Identità','Salute','Abbonamenti','Auto','Casa','Assicurazioni','Scuola e figli','Garanzie','Lavoro','Altro'];
+const DCIC={'Identità':'🛂','Salute':'💊','Abbonamenti':'🎫','Auto':'🚗','Casa':'🏠','Assicurazioni':'🛡️','Scuola e figli':'🎒','Garanzie':'🧾','Lavoro':'💼','Altro':'📁'};
+let dcWho='all',dcCat='all',dcCur=null,scImgs=[],dcNewDocs=null,dcNewCards=null;
+/* immagini delle tessere salvate sul telefono (IndexedDB): si aprono anche senza internet */
+const idb=(()=>{let P;const db=()=>P||(P=new Promise((ok,ko)=>{const r=indexedDB.open('zhome',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
+  const tx=(m,f)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('img',m),q=f(t.objectStore('img'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ko(t.error)}));
+  return {get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>null)}})();
+const wlUrl={};
+async function wlImg(d){if(wlUrl[d.id])return wlUrl[d.id];let v=await idb.get(d.id);
+  if(!v&&cfg.url){try{const r=await api('photo',{id:d.id});v='data:'+r.mime+';base64,'+r.data;idb.put(d.id,v)}catch(e){}}
+  return v?(wlUrl[d.id]=v):''}
+const wlFaces=b=>b.docs.filter(d=>/^image\//.test(d.mime||''));
+function renderWallet(L){
+  const W=L.filter(b=>dcData(b).wallet);$('wlBox').hidden=!W.length;if(!W.length)return;
+  $('wlGrid').innerHTML=W.map(b=>`<button class="wlc" data-wl="${esc(b.id)}" aria-label="Apri tessera ${esc(b.cred)}"><span>${esc(b.cred)}</span></button>`).join('');
+  W.forEach(async b=>{const f=wlFaces(b)[0];if(!f)return;const u=await wlImg(f);const el=$('wlGrid').querySelector(`[data-wl="${CSS.escape(b.id)}"]`);
+    if(u&&el){el.classList.add('im');el.insertAdjacentHTML('afterbegin',`<img src="${u}" alt="">`)}})}
+let wlCur=null,wlFace=0,wlLock=null;
+async function openWallet(b){wlCur=b;wlFace=0;$('wlvT').textContent=b.cred;$('wlvN').textContent=dcData(b).note||'';
+  $('wlvFlip').hidden=wlFaces(b).length<2;$('wlvImg').classList.remove('r');$('wlView').hidden=false;await wlShow();
+  try{wlLock=await navigator.wakeLock?.request('screen')}catch(e){}}
+async function wlShow(){const F=wlFaces(wlCur),f=F[wlFace];$('wlvFlip').textContent=wlFace?'Gira: fronte':'Gira: retro';
+  if(!f){$('wlvImg').removeAttribute('src');$('wlvN').textContent='Questa tessera non ha ancora l\'immagine: rifai la scansione come "Tessera".';return}
+  $('wlvImg').src=await wlImg(f)||'';if(!$('wlvImg').src)$('wlvN').textContent='Immagine non disponibile senza internet: aprila una volta con la rete.'}
+$('wlvX').onclick=()=>{$('wlView').hidden=true;try{wlLock&&wlLock.release()}catch(e){}wlLock=null};
+$('wlvFlip').onclick=()=>{wlFace=wlFace?0:1;wlShow()};
+$('wlvRot').onclick=()=>$('wlvImg').classList.toggle('r');
+function dcData(b){try{return JSON.parse(b.txt||'{}')||{}}catch(e){return {}}}
+function docWho(id){const p=calPeople().find(x=>x.id===id);return p?p.cred:''}
+function docState(b){if(!b.due)return 'none';const d=days(b.due),n=Number(dcData(b).avviso)||0;return d<0?'exp':d<=Math.max(n,7)?'warn':'ok'}
+function dcBadge(b){const st=docState(b);if(st==='none')return '<span>senza scadenza</span>';const d=days(b.due);
+  return `<span class="${st}">${st==='exp'?'scaduto il '+esc(fmtD(b.due)):(st==='warn'?'da rinnovare · ':'scade il ')+esc(fmtD(b.due))+(st==='warn'?' (tra '+d+' g)':'')}</span>`}
+function renderDocu(){
+  if(!$('dcList'))return;
+  const arch=$('dcStF').value==='arch';
+  const A=bills.filter(b=>b.kind==='docu'&&(arch?b.st==='del':b.st==='doc'));
+  const ppl=[['all','Tutti'],['','Famiglia'],...calPeople().map(p=>[p.id,p.cred])];
+  $('dcWhoF').innerHTML=ppl.map(([id,n])=>`<button role="tab" data-dw="${esc(id)}" aria-selected="${id===dcWho}">${esc(n)}</button>`).join('');
+  const used=DCATS.filter(c=>A.some(b=>dcData(b).cat===c));
+  if(dcCat!=='all'&&!used.includes(dcCat))dcCat='all';
+  $('dcCatF').innerHTML=[['all','Tutti i tipi'],...used.map(c=>[c,DCIC[c]+' '+c])].map(([id,n])=>`<button role="tab" data-dct="${esc(id)}" aria-selected="${id===dcCat}">${esc(n)}</button>`).join('');
+  const q=norm($('dcQ').value),sf=$('dcStF').value;
+  let L=A.filter(b=>{const d=dcData(b),st=docState(b);
+    return (dcWho==='all'||(b.who||'')===dcWho)&&(dcCat==='all'||d.cat===dcCat)&&(!q||norm(b.cred+' '+(d.note||'')+' '+d.cat+' '+docWho(b.who)).includes(q))&&
+      (!sf||sf==='arch'||(sf==='warn'&&(st==='warn'||st==='exp'))||(sf==='exp'&&st!=='none')||(sf==='none'&&st==='none'))});
+  const srt=$('dcSort').value;
+  L.sort(srt==='az'?(a,b)=>a.cred.localeCompare(b.cred):srt==='new'?(a,b)=>String(b.created||'').localeCompare(String(a.created||'')):(a,b)=>(a.due?0:1)-(b.due?0:1)||String(a.due).localeCompare(String(b.due))||a.cred.localeCompare(b.cred));
+  renderWallet(dcWho==='all'&&dcCat==='all'&&!q&&!sf?A:L);
+  $('dcList').innerHTML=L.map(b=>{const d=dcData(b),f=b.docs.find(x=>!/^image\//.test(x.mime||''))||b.docs[0];
+    return `<div class="ntc dcc" role="button" tabindex="0" data-dcid="${esc(b.id)}"><h3>${DCIC[d.cat]||'📁'} ${esc(b.cred)}</h3>
+      <div class="meta"><span>${esc(d.cat||'Altro')}</span><span>${esc(docWho(b.who)||'Famiglia')}</span>${dcBadge(b)}</div>
+      ${d.note?`<p>${esc(d.note)}</p>`:''}
+      <div class="dca">${f&&f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">Apri${b.docs.filter(x=>!/^image\//.test(x.mime||'')).length>1?' ('+b.docs.filter(x=>!/^image\//.test(x.mime||'')).length+')':''}</a>`:''}<button type="button" data-dced="${esc(b.id)}">Modifica</button></div></div>`}).join('')||
+    `<p class="empty">${A.length?'Nessun documento con questi filtri.':(arch?'Nessun documento archiviato.':'Ancora nessun documento. Tocca "Scansiona" e fotografa un passaporto, una tessera o una ricetta.')}</p>`;
+}
+function openDocu(){renderDocu();$('sDocu').classList.add('on')}
+$('dcClose').onclick=()=>$('sDocu').classList.remove('on');
+['dcQ','dcStF','dcSort'].forEach(id=>$(id).addEventListener('input',renderDocu));
+$('dcFatt').onclick=()=>{$('sDocu').classList.remove('on');goSection(GO.fattDocs)};
+$('sDocu').addEventListener('click',e=>{
+  const w=e.target.closest('[data-dw]');if(w){dcWho=w.dataset.dw;renderDocu();return}
+  const c=e.target.closest('[data-dct]');if(c){dcCat=c.dataset.dct;renderDocu();return}
+  if(e.target.closest('a'))return;
+  const wl=e.target.closest('[data-wl]');if(wl){openWallet(bills.find(x=>x.id===wl.dataset.wl));return}
+  const k=e.target.closest('[data-dced],[data-dcid]');if(k)openDocEd(bills.find(x=>x.id===(k.dataset.dced||k.dataset.dcid)));
+});
+/* scansione: foto -> canvas (raddrizzata, ridotta, "effetto scanner") -> JPEG -> PDF fatto qui sul telefono */
+$('dcScan').onclick=()=>{scImgs=[];$('dcCam').click()};
+$('scMore').onclick=()=>$('dcCam').click();
+$('dcFile').onclick=()=>$('dcPick').click();
+$('dcCam').onchange=async e=>{const F=[...e.target.files];e.target.value='';if(!F.length)return;await scAdd(F);openScan()};
+$('dcPick').onchange=async e=>{const F=[...e.target.files];e.target.value='';if(!F.length)return;
+  const pdf=F.find(f=>f.type==='application/pdf');
+  if(pdf){dcUpload(await b64(pdf),'application/pdf');return}
+  scImgs=[];await scAdd(F);openScan()};
+/* ---- scanner: trova i bordi del documento, raddrizza (prospettiva), pulisce ombre e sfondo ---- */
+async function scAdd(F){for(const f of F){try{
+  let bmp=await createImageBitmap(f,{imageOrientation:'from-image'});
+  const k=Math.min(1,2400/Math.max(bmp.width,bmp.height));
+  if(k<1){const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp=await createImageBitmap(c)}
+  const pg={bmp,q:scDetect(bmp)};scImgs.push(pg);
+  if(scImgs.length===1){const a=scAspect(pg.q);$('scType').value=Math.abs(a-1.586)<.22||Math.abs(1/a-1.586)<.22?'card':'a4'}
+ }catch(x){toast('Foto non leggibile: '+esc(f.name),'warn')}}}
+function scDetect(bmp){ // documento diverso dallo sfondo: soglia di Otsu + regione più grande + 4 angoli
+  const S=320,k=Math.min(1,S/Math.max(bmp.width,bmp.height)),w=Math.max(8,Math.round(bmp.width*k)),h=Math.max(8,Math.round(bmp.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.filter='blur(1.5px)';x.drawImage(bmp,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,L=new Uint8Array(w*h),hist=new Array(256).fill(0);
+  // colore dello sfondo = media del bordo della foto; ogni pixel = quanto si stacca dallo sfondo
+  let cr=0,cg=0,cb=0,bn=0;for(let y=0;y<h;y++)for(let x2=0;x2<w;x2++){if(y>2&&y<h-3&&x2>2&&x2<w-3)continue;const i=(y*w+x2)*4;cr+=d[i];cg+=d[i+1];cb+=d[i+2];bn++}
+  cr/=bn;cg/=bn;cb/=bn;
+  for(let i=0;i<w*h;i++){L[i]=Math.min(255,Math.hypot(d[i*4]-cr,d[i*4+1]-cg,d[i*4+2]-cb)*.8)|0;hist[L[i]]++}
+  let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,best=0,thr=128;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=w*h-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;thr=t}}
+  const lab=new Int32Array(w*h).fill(-1);let bestN=0,bestId=-1,id=0;const st=[];
+  for(let p0=0;p0<w*h;p0++){if(L[p0]<=thr||lab[p0]>=0)continue;let n=0;st.push(p0);lab[p0]=id;
+    while(st.length){const p=st.pop();n++;const px=p%w,py=(p/w)|0;
+      for(const q of [px>0?p-1:-1,px<w-1?p+1:-1,py>0?p-w:-1,py<h-1?p+w:-1])if(q>=0&&lab[q]<0&&L[q]>thr){lab[q]=id;st.push(q)}}
+    if(n>bestN){bestN=n;bestId=id}id++}
+  const full=[[0,0],[bmp.width,0],[bmp.width,bmp.height],[0,bmp.height]];
+  if(bestN<w*h*.06||bestN>w*h*.985)return full;
+  let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bl=[0,0,1e9];
+  for(let p=0;p<w*h;p++){if(lab[p]!==bestId)continue;const px=p%w,py=(p/w)|0,a=px+py,b=px-py;
+    if(a<tl[2])tl=[px,py,a];if(a>br[2])br=[px,py,a];if(b>tr[2])tr=[px,py,b];if(b<bl[2])bl=[px,py,b]}
+  return [tl,tr,br,bl].map(([px,py])=>[Math.min(bmp.width,Math.max(0,(px+.5)/k)),Math.min(bmp.height,Math.max(0,(py+.5)/k))])}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function scAspect(q){return (dist(q[0],q[1])+dist(q[3],q[2]))/2/Math.max(1,(dist(q[0],q[3])+dist(q[1],q[2]))/2)}
+function scSize(q,type,max){const a=scAspect(q),land=a>=1;
+  if(type==='card'){const W=land?1012:638,H=land?638:1012;return [W,H]}
+  if(type==='a4'){const W=land?1754:1240,H=land?1240:1754;return [W,H]}
+  if(type==='book'){const r=land?1.42:1/1.42;return land?[1600,Math.round(1600/r)]:[Math.round(1600*r),1600]}
+  return land?[max,Math.round(max/a)]:[Math.round(max*a),max]}
+function scWarp(bmp,q,W,H){ // quadrato unitario -> quadrilatero (Heckbert), campionamento bilineare
+  const c0=document.createElement('canvas');c0.width=bmp.width;c0.height=bmp.height;const x0=c0.getContext('2d',{willReadFrequently:true});x0.drawImage(bmp,0,0);
+  const sw=bmp.width,sh=bmp.height,S=x0.getImageData(0,0,sw,sh).data;
+  const [[X0,Y0],[X1,Y1],[X2,Y2],[X3,Y3]]=q,dx1=X1-X2,dx2=X3-X2,dx3=X0-X1+X2-X3,dy1=Y1-Y2,dy2=Y3-Y2,dy3=Y0-Y1+Y2-Y3,den=dx1*dy2-dy1*dx2||1e-9;
+  const g=(dx3*dy2-dy3*dx2)/den,hh=(dx1*dy3-dy1*dx3)/den,a=X1-X0+g*X1,b=X3-X0+hh*X3,cc=X0,d=Y1-Y0+g*Y1,e=Y3-Y0+hh*Y3,f=Y0;
+  const out=document.createElement('canvas');out.width=W;out.height=H;const xo=out.getContext('2d'),im=xo.createImageData(W,H),O=im.data;
+  for(let y=0;y<H;y++){const v=(y+.5)/H;for(let x=0;x<W;x++){const u=(x+.5)/W,z=g*u+hh*v+1;let sx=(a*u+b*v+cc)/z-.5,sy=(d*u+e*v+f)/z-.5;
+    sx=Math.max(0,Math.min(sw-1.001,sx));sy=Math.max(0,Math.min(sh-1.001,sy));const ix=sx|0,iy=sy|0,fx=sx-ix,fy=sy-iy,i0=(iy*sw+ix)*4,i1=i0+4,i2=i0+sw*4,i3=i2+4,o=(y*W+x)*4;
+    for(let ch=0;ch<3;ch++)O[o+ch]=(S[i0+ch]*(1-fx)+S[i1+ch]*fx)*(1-fy)+(S[i2+ch]*(1-fx)+S[i3+ch]*fx)*fy;O[o+3]=255}}
+  xo.putImageData(im,0,0);return out}
+function scClean(cv,type,bw){ // foglio: toglie ombre (divide per lo sfondo sfocato) e rende la carta bianca; tessera: solo livelli e colori
+  const W=cv.width,H=cv.height,x=cv.getContext('2d',{willReadFrequently:true}),im=x.getImageData(0,0,W,H),D=im.data;
+  if(type!=='card'){const bg=document.createElement('canvas');bg.width=W;bg.height=H;const xb=bg.getContext('2d',{willReadFrequently:true});
+    xb.filter='blur('+Math.round(Math.max(W,H)/40)+'px)';xb.drawImage(cv,0,0);const B=xb.getImageData(0,0,W,H).data;
+    for(let i=0;i<D.length;i+=4){if(bw){const l=(D[i]*.299+D[i+1]*.587+D[i+2]*.114)/Math.max(30,B[i]*.299+B[i+1]*.587+B[i+2]*.114)*255;
+        const v=Math.max(0,Math.min(255,(l-110)*255/125));D[i]=D[i+1]=D[i+2]=v}
+      else for(let ch=0;ch<3;ch++){const v=D[i+ch]/Math.max(30,B[i+ch])*255;D[i+ch]=Math.max(0,Math.min(255,(v-40)*255/205))}}}
+  else{const lo=[255,255,255],hi=[0,0,0],H3=[0,1,2].map(()=>new Array(256).fill(0)),n=D.length/4;
+    for(let i=0;i<D.length;i+=4)for(let ch=0;ch<3;ch++)H3[ch][D[i+ch]]++;
+    for(let ch=0;ch<3;ch++){let a=0,l=0,h=255;while(a<n*.005&&l<254)a+=H3[ch][l++];a=0;while(a<n*.005&&h>l+1)a+=H3[ch][h--];lo[ch]=l;hi[ch]=h}
+    for(let i=0;i<D.length;i+=4)for(let ch=0;ch<3;ch++)D[i+ch]=Math.max(0,Math.min(255,(D[i+ch]-lo[ch])*255/Math.max(40,hi[ch]-lo[ch])))}
+  x.putImageData(im,0,0);
+  if(type==='card'){ // tessera: angoli arrotondati su foglio bianco, come una scansione vera
+    const m=Math.round(W*.04),o=document.createElement('canvas');o.width=W+2*m;o.height=H+2*m;const xo=o.getContext('2d');xo.fillStyle='#fff';xo.fillRect(0,0,o.width,o.height);
+    const r=Math.round(Math.min(W,H)*.055);xo.save();xo.beginPath();xo.roundRect(m,m,W,H,r);xo.clip();xo.drawImage(cv,m,m);xo.restore();
+    xo.strokeStyle='rgba(0,0,0,.18)';xo.lineWidth=2;xo.beginPath();xo.roundRect(m,m,W,H,r);xo.stroke();return o}
+  return cv}
+function scPage(pg,type,bw,max){const [W,H]=scSize(pg.q,type,max||1600);const k=max&&max<400?max/Math.max(W,H):1;
+  const cv=scClean(scWarp(pg.bmp,pg.q,Math.round(W*k),Math.round(H*k)),type,bw&&type!=='card');
+  return {w:cv.width,h:cv.height,url:cv.toDataURL('image/jpeg',k<1?.7:.82)}}
+function openScan(){
+  const type=$('scType').value,bw=$('scBw').checked;
+  $('scPages').innerHTML=scImgs.map((pg,i)=>`<figure><img src="${scPage(pg,type,bw,220).url}" alt="Pagina ${i+1}" data-crop="${i}"><figcaption>Pagina ${i+1}</figcaption><button type="button" data-scdel="${i}" aria-label="Togli pagina ${i+1}">✕</button><button type="button" class="crb" data-crop="${i}">✂ Ritaglia</button></figure>`).join('');
+  $('scMsg').textContent=scImgs.length?(scImgs.length>1?scImgs.length+' pagine. ':'')+'Così verrà il PDF. Se i bordi non sono giusti, tocca "Ritaglia".':'Fotografa il documento su un piano scuro, dall\'alto, con buona luce.';
+  $('scBw').closest('label').hidden=type==='card';
+  $('scGo').disabled=!scImgs.length;$('sScan').classList.add('on')}
+['scType','scBw'].forEach(id=>$(id).addEventListener('input',()=>scImgs.length&&openScan()));
+$('scPages').onclick=e=>{const t=e.target.closest('[data-scdel]');if(t){scImgs.splice(+t.dataset.scdel,1);openScan();return}
+  const c=e.target.closest('[data-crop]');if(c)openCrop(+c.dataset.crop)};
+$('scClose').onclick=$('scCancel').onclick=()=>{scImgs=[];$('sScan').classList.remove('on')};
+/* ritaglio a mano: 4 cerchi trascinabili */
+let crI=-1,crQ=null,crDrag=-1,crK=1;
+function openCrop(i){crI=i;crQ=scImgs[i].q.map(p=>p.slice());$('sCrop').classList.add('on');requestAnimationFrame(drawCrop)}
+function drawCrop(){const cv=$('crCv'),bmp=scImgs[crI].bmp,W=cv.clientWidth||340;crK=W/bmp.width;const dpr=devicePixelRatio||1;
+  cv.width=W*dpr;cv.height=bmp.height*crK*dpr;cv.style.height=bmp.height*crK+'px';const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  x.drawImage(bmp,0,0,W,bmp.height*crK);const P=crQ.map(([a,b])=>[a*crK,b*crK]);
+  x.fillStyle='rgba(0,0,0,.45)';x.beginPath();x.rect(0,0,W,bmp.height*crK);x.moveTo(...P[0]);x.lineTo(...P[3]);x.lineTo(...P[2]);x.lineTo(...P[1]);x.closePath();x.fill('evenodd');
+  x.strokeStyle='#3ee08f';x.lineWidth=2.5;x.beginPath();P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.stroke();
+  P.forEach(p=>{x.beginPath();x.arc(p[0],p[1],13,0,7);x.fillStyle='rgba(62,224,143,.35)';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke()})}
+const crPos=e=>{const r=$('crCv').getBoundingClientRect();return [(e.clientX-r.left)/crK,(e.clientY-r.top)/crK]};
+$('crCv').addEventListener('pointerdown',e=>{const p=crPos(e);let bi=-1,bd=48/crK;crQ.forEach((q,i)=>{const d=dist(q,p);if(d<bd){bd=d;bi=i}});crDrag=bi;if(bi>=0){$('crCv').setPointerCapture(e.pointerId);e.preventDefault()}});
+$('crCv').addEventListener('pointermove',e=>{if(crDrag<0)return;const b=scImgs[crI].bmp,p=crPos(e);crQ[crDrag]=[Math.max(0,Math.min(b.width,p[0])),Math.max(0,Math.min(b.height,p[1]))];drawCrop()});
+$('crCv').addEventListener('pointerup',()=>crDrag=-1);$('crCv').addEventListener('pointercancel',()=>crDrag=-1);
+$('crAll').onclick=()=>{const b=scImgs[crI].bmp;crQ=[[0,0],[b.width,0],[b.width,b.height],[0,b.height]];drawCrop()};
+$('crAuto').onclick=()=>{crQ=scDetect(scImgs[crI].bmp);drawCrop()};
+$('crOk').onclick=()=>{scImgs[crI].q=crQ;$('sCrop').classList.remove('on');openScan()};
+$('crClose').onclick=()=>$('sCrop').classList.remove('on');
+function makePdf(pages){ // PDF minimo con una immagine JPEG per pagina, larghezza A4
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
+  const obj=(n,body)=>{offs[n]=len;push(n+' 0 obj\n');body();push('\nendobj\n')};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const N=pages.length,kids=pages.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>push('<< /Type /Pages /Kids ['+kids+'] /Count '+N+' >>'));
+  pages.forEach((p,i)=>{const o=3+i*3,W=595,H=Math.round(595*p.h/p.w);
+    const jpg=Uint8Array.from(atob(p.url.split(',')[1]),ch=>ch.charCodeAt(0)),cs='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';
+    obj(o,()=>push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 '+(o+2)+' 0 R >> >> /Contents '+(o+1)+' 0 R >>'));
+    obj(o+1,()=>{push('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream')});
+    obj(o+2,()=>{push('<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n');push(jpg);push('\nendstream')})});
+  const xref=len,tot=3+N*3;
+  push('xref\n0 '+tot+'\n0000000000 65535 f \n'+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  push('trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'})}
+$('scGo').onclick=async()=>{if(!scImgs.length)return;$('scGo').disabled=true;$('scMsg').textContent='Creo la scansione…';
+  await new Promise(r=>setTimeout(r,30));
+  try{const type=$('scType').value,bw=$('scBw').checked,P=scImgs.map(pg=>scPage(pg,type,bw)),pdf=makePdf(P);scImgs=[];$('sScan').classList.remove('on');
+    dcNewCards=type==='card'?P.slice(0,2).map(x=>x.url):null;dcUpload(await b64(pdf),'application/pdf')}
+  catch(x){$('scMsg').textContent='Non riesco a creare il PDF: '+x.message;$('scGo').disabled=false}};
+async function dcUpload(data,mime){
+  openDocEd(null);$('dcMsg').textContent='Salvo il PDF su Drive e lo faccio leggere a Claude…';$('dcSave').disabled=true;
+  const cards=dcNewCards;dcNewCards=null;$('dcWal').checked=!!cards;
+  try{const [r,...F]=await Promise.all([api('docRead',{data,mime}),...(cards||[]).map(u=>api('docRead',{data:u.split(',')[1],mime:'image/jpeg',noRead:true}))]);
+    dcNewDocs=[{...r.doc,label:'Documento'},...F.map((x,i)=>{idb.put(x.doc.id,cards[i]);wlUrl[x.doc.id]=cards[i];return {...x.doc,label:i?'Retro':'Fronte'}})];
+    const f=r.fields||{};
+    if(f.titolo&&!$('dcTitle').value)$('dcTitle').value=f.titolo;
+    if(DCATS.includes(f.categoria))$('dcCat').value=f.categoria;
+    const pw=calPeople().find(p=>f.persona&&norm(f.persona).includes(norm(p.cred)));if(pw)$('dcWho').value=pw.id;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(f.scadenza||'')){$('dcDue').value=f.scadenza;const n=Number(f.avviso_giorni)||30,o=[...$('dcRem').options].map(x=>+x.value).filter(Boolean);$('dcRem').value=String(o.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a))}
+    if(f.note&&!$('dcNote').value)$('dcNote').value=f.note;
+    $('dcFiles').innerHTML=`<a href="${esc(r.doc.url)}" target="_blank" rel="noopener">Vedi il PDF</a>`;
+    $('dcMsg').textContent=r.fields?'Claude ha compilato i campi: controlla e salva.':'PDF salvato. Compila tu i campi ('+(r.error||'lettura non riuscita')+').'}
+  catch(x){$('dcMsg').textContent=/Azione sconosciuta/.test(x.message)?'Il codice in Google va aggiornato (Code.gs) per salvare i documenti.':'Non riesco a salvare su Google: '+x.message;dcNewDocs=null}
+  $('dcSave').disabled=false}
+function openDocEd(b){
+  dcCur=b||null;dcNewDocs=null;const d=b?dcData(b):{};
+  $('dcT').textContent=b?'Modifica documento':'Nuovo documento';$('dcMsg').textContent='';
+  $('dcTitle').value=b?b.cred:'';$('dcDue').value=b?b.due||'':'';$('dcWal').checked=!!d.wallet;$('dcNote').value=d.note||'';$('dcRem').value=String(d.avviso||0);
+  $('dcCat').innerHTML=DCATS.map(c=>`<option${c===(d.cat||(dcCat!=='all'?dcCat:'Altro'))?' selected':''}>${esc(c)}</option>`).join('');
+  $('dcWho').innerHTML='<option value="">Famiglia</option>'+calPeople().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('');$('dcWho').value=b?(b.who||''):(dcWho!=='all'?dcWho:'');
+  $('dcFiles').innerHTML=b?b.docs.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">Vedi ${/^image\//.test(f.mime||'')?esc((f.label||'immagine').toLowerCase()):'il PDF'}</a>`).join(''):'';
+  $('dcDel').hidden=!b;$('dcDel').textContent=b&&b.st==='del'?'Ripristina':'Archivia';
+  $('sDocEd').classList.add('on')}
+$('dcCancel').onclick=()=>$('sDocEd').classList.remove('on');
+$('dcDue').oninput=()=>{if($('dcDue').value&&$('dcRem').value==='0')$('dcRem').value=$('dcCat').value==='Identità'?'180':'30'};
+$('dcForm').onsubmit=e=>{e.preventDefault();
+  if(!dcCur&&!dcNewDocs){$('dcMsg').textContent='Aspetta che il PDF sia salvato su Drive.';return}
+  const b={...(dcCur||{id:'dc'+Date.now().toString(36),kind:'docu',st:'doc',amt:0,hist:[],docs:dcNewDocs}),cred:$('dcTitle').value.trim(),due:$('dcDue').value,who:$('dcWho').value,
+    txt:JSON.stringify({cat:$('dcCat').value,note:$('dcNote').value.trim(),avviso:Number($('dcRem').value)||0,wallet:$('dcWal').checked})};
+  saveMany([b]);$('sDocEd').classList.remove('on');renderDocu();
+  toast('<b>Documento salvato.</b>'+(b.due?' Avvisi nel calendario Famiglia.':''),'ok')};
+$('dcDel').onclick=()=>{if(!dcCur)return;saveMany([{...dcCur,st:dcCur.st==='del'?'doc':'del'}]);$('sDocEd').classList.remove('on');renderDocu()};
+GO.docu=GO.docs=()=>openDocu();
 
 /* ---------- importazione una tantum da link (#importa=<base64 JSON>): i dati stanno solo nel link, mai nel codice ---------- */
 function importFromLink(){
