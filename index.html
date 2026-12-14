@@ -63,6 +63,13 @@ body.hub{padding-bottom:0;background:#f3f5fb}
 .hstat b{display:block;font:700 clamp(18px,5.2vw,24px) Outfit,sans-serif;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hstat small{display:block;font-size:12px;color:#5b6b85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hstat .warn b{color:#d23a2a}
+#hub .hni{background:transparent!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;border-top:1px solid rgba(120,130,170,.2)!important;color:inherit!important;min-height:0!important}#hub .hni:first-child{border-top:0!important}
+#hub .hnh button{background:#2b66c9!important;color:#fff!important;border:0!important;box-shadow:none!important}
+.hnew{margin-top:12px;padding:12px 14px;border-left:5px solid #ff4f8b!important}
+.hnh{display:flex;justify-content:space-between;align-items:center;gap:10px}.hnh b{font-size:16px}
+.hnh button{all:unset;cursor:pointer;font-weight:700;font-size:14px;padding:8px 12px;border-radius:12px;background:#2b66c9;color:#fff}
+.hni{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:baseline;width:100%;padding:7px 0;border-top:1px solid rgba(120,130,170,.2);font-size:15px}
+.hni:first-child{border-top:0;margin-top:6px}.hni i{font-style:normal}.hni span{flex:1;min-width:0;overflow-wrap:break-word}.hni small{opacity:.7;font-size:13px;white-space:nowrap}
 .hscan{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(180deg,#3d7fe0 0%,#2b66c9 100%);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 16px rgba(30,70,150,.22),inset 0 1px 0 rgba(255,255,255,.25)}
 .hscan i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,#2bb673,#1e9a5e);border:1px solid rgba(255,255,255,.35);color:#fff;font-style:normal;box-shadow:none}
 .hscan small{display:block;font-weight:500;font-size:13px;color:rgba(255,255,255,.85)}
@@ -98,6 +105,7 @@ body.hub{padding-bottom:0;background:#f3f5fb}
       <button class="glass" id="hsCal"><span>Oggi</span><b id="hsCalV">–</b><small id="hsCalS"></small></button>
       <button class="glass" id="hsSp"><span>Spesa</span><b id="hsSpV">–</b><small id="hsSpS"></small></button>
     </div>
+    <div class="hnew glass" id="hNew" hidden><div class="hnh"><b id="hNewT">Novità</b><button id="hNewOk">Ok, visto</button></div><div id="hNewL"></div></div>
     <button class="hscan" id="hScan"><i>＋</i><span>Aggiungi una fattura<small>Foto o PDF: la legge Claude</small></span></button>
     <p class="hh">La tua casa</p>
     <div class="tiles">
@@ -661,11 +669,35 @@ async function load(){
 }
 const fix=b=>({...b,id:String(b.id),amt:Number(b.amt)||0,docs:b.docs||[],hist:b.hist||[]});
 async function saveMany(list){
+  markMine(list);
   list.forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i<0)bills.push(b);else bills[i]=b});cache();render();
   try{const j=await api('save',{bills:list.map(b=>({...b,whoName:pName(whoOf(b))}))});j.bills.map(fix).forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i>=0)bills[i]=b});cache();render()}
   catch(e){toast('<b>Salvataggio su Google non riuscito:</b> '+esc(e.message)+'. Riprova con "Aggiorna".','warn')}
 }
 const upsert=b=>saveMany([b]);
+
+/* ---------- Novità: cosa ha aggiunto l'altra persona (o un altro telefono) dall'ultima volta ----------
+   Senza toccare Google: il telefono ricorda gli id già visti ('zhome.seen') e quelli creati da lui ('zhome.mine'). */
+const NEWK={'':['📄','Fattura','conti'],rem:['⚠️','Richiamo','conti'],rata:['📄','Rata','conti'],modello:['🔁','Pagamento fisso','conti'],spesa:['🛒','Spesa','spesa'],nota:['📝','Nota','note']};
+const idSet=k=>{try{return new Set(JSON.parse(localStorage.getItem(k))||[])}catch(e){return new Set()}};
+const idSave=(k,S)=>{try{localStorage.setItem(k,JSON.stringify([...S].slice(-3000)))}catch(e){}};
+let seen=idSet('zhome.seen'),mine=idSet('zhome.mine'),seenInit=(()=>{try{return localStorage.getItem('zhome.seen')!==null}catch(e){return true}})();
+function markMine(list){let ch=false;list.forEach(b=>{if(!bills.some(x=>x.id===b.id)){mine.add(b.id);seen.add(b.id);ch=true}});if(ch){idSave('zhome.mine',mine);idSave('zhome.seen',seen)}}
+function news(){
+  if(!seenInit){bills.forEach(b=>seen.add(b.id));idSave('zhome.seen',seen);seenInit=true} // prima volta: niente valanga di "novità"
+  return bills.filter(b=>NEWK[b.kind||'']&&!seen.has(b.id)&&!mine.has(b.id)&&b.st!=='del'&&b.st!=='dup')
+    .sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')))}
+function renderNews(){
+  if(!$('hNew'))return;const N=news();
+  try{N.length?navigator.setAppBadge&&navigator.setAppBadge(N.length):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
+  $('hNew').hidden=!N.length;if(!N.length)return;
+  const by=b=>(b.kind==='spesa'||b.kind==='nota')&&pName(b.who)?' · '+pName(b.who):'';
+  $('hNewT').textContent='🔔 '+N.length+(N.length>1?' novità':' novità');
+  $('hNewL').innerHTML=N.slice(0,8).map(b=>{const [ic,t,go]=NEWK[b.kind||''];
+    const amt=Number(b.amt)?' · '+chf(b.amt):'';
+    return `<button class="hni" data-go="${go}" data-nid="${esc(b.id)}"><i>${ic}</i><span><b>${esc(t)}:</b> ${esc(b.cred||'')}${esc(amt)}</span><small>${esc(by(b).slice(3))}</small></button>`}).join('')+
+    (N.length>8?`<p style="margin:6px 0 0;font-size:13px;opacity:.7">e altre ${N.length-8}</p>`:'')}
+function newsSeen(ids){(ids||news().map(b=>b.id)).forEach(id=>seen.add(id));idSave('zhome.seen',seen);renderNews()}
 /* nome corretto: Giuly (con la y). Corregge una volta le righe stipendio salvate come 'Giuli' */
 function fixNames(){const w=bills.filter(b=>b.kind==='entrata'&&String(b.cred).trim()==='Giuli');if(w.length)saveMany(w.map(b=>({...b,cred:'Giuly'})))}
 
@@ -1462,6 +1494,7 @@ function renderHub(){
   $('tConti').textContent=open.length?open.length+' da pagare'+(late.length?' · '+late.length+' scadut'+(late.length>1?'e':'a'):''):'Nessuna fattura aperta';
   $('tSpesa').textContent=sp.length?sp.length+' in lista':'Lista condivisa';
   let nd=0;bills.forEach(b=>nd+=b.docs.length);$('tDocs').textContent=nd?nd+(nd>1?' documenti':' documento'):'Per fornitore, su Drive';
+  renderNews();
   hubLoadToday();
 }
 const GO={
@@ -1477,6 +1510,11 @@ $('hub').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!
 $('hsPay').onclick=()=>goSection(GO.conti);$('hsCal').onclick=()=>GO.cal();$('hsSp').onclick=()=>GO.spesa();
 $('hScan').onclick=()=>{goSection();$('bScan').click()};
 $('hSet').onclick=openSet;
+$('hNewOk').onclick=e=>{e.stopPropagation();newsSeen()};
+$('hNewL').addEventListener('click',e=>{const t=e.target.closest('[data-nid]');if(t)newsSeen([t.dataset.nid])},true);
+/* quando riapri l'app (torna in primo piano) ricarica da Google, così le novità compaiono subito */
+let lastLoad=Date.now();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>30e3){lastLoad=Date.now();load()}});
 $('bHome').onclick=()=>{try{history.back()}catch(e){}showHub(true)};
 showHub(true);
 
