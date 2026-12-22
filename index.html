@@ -188,6 +188,8 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .li .m{font-size:13px;color:var(--mut)}.li .m em{font-style:normal;font-weight:700;color:var(--red)}
 .li .pay{min-height:36px;font-size:14px;padding:0 12px;background:var(--ok);color:#fff;border-color:transparent;justify-self:end}
 .li .au{font-size:12px;color:var(--mut);justify-self:end}
+.li .la{display:flex;gap:6px;align-items:center;justify-self:end}.li .la .ed{min-height:36px;font-size:14px;padding:0 10px}
+#sForm{z-index:7}
 .view .panel{max-height:96vh}.view img{width:100%;border-radius:10px;display:block;background:var(--ln)}
 .view p{font-size:14px;color:var(--mut);margin:8px 0 0}
 </style>
@@ -240,7 +242,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 <input type="file" id="file" accept="image/*,application/pdf" hidden>
 
 <div class="sheet" id="sForm"><form class="panel" id="form">
-  <h2>Nuovo documento</h2>
+  <h2 id="fTitle">Nuovo documento</h2>
   <p class="hint" id="qrInfo" aria-live="polite">Dati letti dal QR o da inserire. L'app decide da sola se è nuova, doppione o richiamo.</p>
   <label for="fCred">Fornitore</label><input id="fCred" required>
   <label for="fIban">IBAN</label><input id="fIban" autocomplete="off">
@@ -249,10 +251,10 @@ body.tbl main>.sec:not(#tabBox){display:none}
   <div class="row"><div><label for="fRef">Riferimento</label><input id="fRef" autocomplete="off"></div>
   <div><label for="fNo">N. fattura</label><input id="fNo" autocomplete="off"></div></div>
   <div class="row"><div><label for="fOrig">Richiamo di fattura n.</label><input id="fOrig" autocomplete="off"></div>
-  <div><label for="fKind">Tipo letto</label><input id="fKind" readonly></div></div>
+  <div id="fKindBox"><label for="fKind">Tipo letto</label><input id="fKind" readonly></div></div>
   <label for="fWho">Chi paga</label><select id="fWho"></select>
   <label for="fTxt">Testo / messaggio sul documento</label><textarea id="fTxt"></textarea>
-  <div class="btns"><button type="button" id="fCancel">Annulla</button><button class="pri">Controlla e salva</button></div>
+  <div class="btns"><button type="button" id="fCancel">Annulla</button><button class="pri" id="fSave">Controlla e salva</button></div>
 </form></div>
 
 <div class="sheet view" id="sView"><div class="panel">
@@ -795,7 +797,7 @@ function card(b,arc){
   ${b.txt?'<div class="meta">'+esc(b.txt)+'</div>':''}
   ${b.hist.length?'<div class="meta">Collegata a: '+b.hist.map(esc).join(', ')+'</div>':''}
   ${docBtns(b)}
-  ${open&&!arc?`<div class="acts">${b.kind==='mailq'?`<button data-ok="${esc(b.id)}">Dati giusti</button>`:''}<button class="pay" data-pay="${esc(b.id)}">Pagata</button><button data-arc="${esc(b.id)}">Archivia</button></div>`:''}</article>`;
+  ${(open||auto)&&!arc?`<div class="acts">${b.kind==='mailq'?`<button data-ok="${esc(b.id)}">Dati giusti</button>`:''}<button data-edit="${esc(b.id)}">Modifica</button>${open?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button><button data-arc="${esc(b.id)}">Archivia</button>`:''}</div>`:''}</article>`;
 }
 function renderDocs(){
   const q=norm($('q').value);
@@ -865,7 +867,7 @@ function renderTab(open){
     h+=`<div class="lg ${c}"><h3>${esc(t)} <small>${money(tot(L))}</small></h3><p class="d">${esc(d)}</p><div class="lb">`+
     L.map(b=>`<div class="li">${b.docs.length?`<button class="lnm" data-v="${esc(b.id)}" data-i="0" aria-label="Apri il documento: ${esc(b.cred)}"><b>${esc(b.cred)}</b> <span>📎 apri</span></button>`:`<b>${esc(b.cred)}</b>`}<span class="q">${money(b.amt)}</span>
       <span class="m">${esc(pName(whoOf(b))||'Comune')} · ${b.st==='auto'?'addebito il '+esc(giorno(b.due)):quando(b)}</span>
-      ${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:'<span class="au">automatico</span>'}</div>`).join('')+'</div></div>'});
+      <span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:'<span class="au">automatico</span>'}</span></div>`).join('')+'</div></div>'});
   $('tab').innerHTML=h}
 document.querySelector('.mode').onclick=e=>{const m=e.target.closest('button')?.dataset.mode;if(!m)return;mode=m;try{localStorage.setItem('contiDiCasa.mode',m)}catch(x){}render()};
 $('bCsv').onclick=()=>{
@@ -1318,14 +1320,25 @@ function process(n){
 /* ---------- modulo ---------- */
 const F=['Cred','Iban','Amt','Due','Ref','No','Orig','Kind','Txt'];
 let pending={docs:[],rate:[]};
-function openForm(d={}){$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due)$('fDue').value=plus(30);$('sForm').classList.add('on')}
+let editId=null; // id della fattura in modifica, null = inserimento nuovo
+function formMode(id){editId=id||null;$('fTitle').textContent=id?'Modifica fattura':'Nuovo documento';$('fSave').textContent=id?'Salva modifiche':'Controlla e salva';$('fKindBox').hidden=!!id}
+function openEdit(b){if(!b)return;pending={docs:[],rate:[]};openForm({...b,amt:Number(b.amt||0).toFixed(2),who:whoOf(b)},b.id);
+  info(b.st==='auto'?'Addebito automatico: la modifica vale solo per questa scadenza.':b.kind==='ric'?'Pagamento ricorrente: la modifica vale solo per questa scadenza.':'Correggi i dati e salva. Si aggiorna anche l\'allarme nel calendario.')}
+function saveEdit(n){const b=bills.find(x=>x.id===editId);formMode(null);$('sForm').classList.remove('on');
+  if(!b||!['open','auto'].includes(b.st)){toast('<b>Non modificata:</b> questa fattura non è più da pagare.','warn');return}
+  const u={...b,cred:n.cred,iban:n.iban,amt:n.amt,due:n.due,ref:n.ref,no:n.no,orig:n.orig,txt:n.txt};
+  if(n.who!==whoOf(b))u.who=n.who||'-';
+  if(b.kind==='mailq')u.kind=''; // dati da mail: salvandoli li hai controllati
+  toast(`<b>Fattura modificata.</b> ${esc(u.cred)}, ${esc(chf(u.amt))}, scadenza ${esc(fmtD(u.due))}.`,'');upsert(u)}
+function openForm(d={},id){formMode(id);$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due)$('fDue').value=plus(30);$('sForm').classList.add('on')}
 const info=(t,busy)=>{const h=$('qrInfo');h.textContent=t;h.classList.toggle('busy',!!busy)};
 $('bMan').onclick=()=>{pending={docs:[],rate:[]};info("Inserisci i dati. L'app decide da sola se è nuova, doppione o richiamo.");openForm()};
-$('fCancel').onclick=()=>{$('sForm').classList.remove('on');if(pending.docs.length)toast('Inserimento annullato. Il documento resta su Drive nella cartella "_In arrivo".','');pending={docs:[],rate:[]}};
+$('fCancel').onclick=()=>{$('sForm').classList.remove('on');formMode(null);if(pending.docs.length)toast('Inserimento annullato. Il documento resta su Drive nella cartella "_In arrivo".','');pending={docs:[],rate:[]}};
 $('form').onsubmit=e=>{e.preventDefault();
   const n={};F.forEach(k=>n[k.toLowerCase()]=$('f'+k).value.trim());
   n.amt=parseFloat(n.amt.replace(/'/g,'').replace(',','.'));if(!(n.amt>0)){$('fAmt').focus();return}
-  n.who=$('fWho').value||'';n.docs=pending.docs;n.rate=pending.rate;pending={docs:[],rate:[]};
+  n.who=$('fWho').value||'';if(editId)return saveEdit(n);
+  n.docs=pending.docs;n.rate=pending.rate;pending={docs:[],rate:[]};
   $('sForm').classList.remove('on');process(n)};
 
 /* ---------- foto / PDF: Drive + Claude ---------- */
@@ -1383,6 +1396,7 @@ document.body.addEventListener('click',e=>{
   if(p){upsert({...bills.find(b=>b.id===p),st:'paid',paidAt:iso(new Date())});toast('Segnata come pagata. Allarme tolto dal calendario.','')}
   if(a){upsert({...bills.find(b=>b.id===a),st:'arch'})}
   if(v)openView(v,Number(t.dataset.i));
+  if(t.dataset.edit)openEdit(bills.find(b=>b.id===t.dataset.edit));
   if(t.dataset.who!==undefined&&t.classList.contains('wh')){const b=bills.find(x=>x.id===t.dataset.who);const ids=[...people().map(p=>p.id),''];
     const cur=whoOf(b);const nx=ids[(ids.indexOf(cur)+1)%ids.length];upsert({...b,who:nx||'-'});}
   if(t.dataset.view!==undefined){view=t.dataset.view;try{localStorage.setItem('contiDiCasa.view',view)}catch(x){}render()}
