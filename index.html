@@ -163,7 +163,7 @@ details.arc summary{cursor:pointer;font:600 16px Outfit,sans-serif;margin:22px 0
 .who{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto}.who button{min-height:38px;border-radius:99px;font-size:14px;padding:0 16px;flex:none}.who button[aria-selected=true]{background:var(--sky);color:#fff;border-color:transparent}
 .chip.wh{background:var(--soft);color:var(--ink);border:1px solid var(--ln);cursor:pointer;font-family:inherit;min-height:0;padding:2px 8px;border-radius:99px}
 .note{font-size:13px;color:var(--mut);margin:24px 0 8px}
-#q{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;margin-bottom:10px}
+#q,#qs{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;margin-bottom:10px}
 .grp h3{font-size:16px;margin:14px 0 6px}
 .dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .dl button{padding:8px;height:auto;min-height:88px;overflow:hidden;text-align:left;font-weight:500;font-size:12px;background:var(--card)}
@@ -190,10 +190,17 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .li .au{font-size:12px;color:var(--mut);justify-self:end}
 .li .la{display:flex;gap:6px;align-items:center;justify-self:end}.li .la .ed{min-height:36px;font-size:14px;padding:0 10px}
 #sForm{z-index:7}
+.srb{position:relative;margin-top:14px}.srb #qs{margin:0;padding-right:48px;-webkit-appearance:none;appearance:none}.srb #qs::-webkit-search-cancel-button{display:none}
+.srb #qsX{position:absolute;right:2px;top:2px;min-height:40px;width:42px;padding:0;border:0!important;background:transparent!important;box-shadow:none!important}.srb #qsX[hidden]{display:none}
+body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.who{display:none!important}
+.li .d2{grid-column:1/-1;font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+#srBox .lnm{all:unset;cursor:pointer;display:block;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;min-height:0!important;color:inherit!important;overflow-wrap:break-word}#srBox .lnm span{font-size:12px;font-weight:700;color:#2b66c9;white-space:nowrap}
 .view .panel{max-height:96vh}.view img{width:100%;border-radius:10px;display:block;background:var(--ln)}
 .view p{font-size:14px;color:var(--mut);margin:8px 0 0}
 </style>
 <main class="wrap">
+  <div class="srb"><input id="qs" type="search" enterkeyhint="search" autocomplete="off" placeholder="Cerca: nome, importo, IBAN, n. fattura…" aria-label="Cerca tra fatture da pagare e pagate"><button id="qsX" type="button" aria-label="Cancella ricerca" hidden>✕</button></div>
+  <div id="srBox" aria-live="polite" hidden></div>
   <div class="who" id="whoBar" role="tablist" aria-label="Di chi"></div>
   <div class="mode" role="tablist" aria-label="Vista"><button role="tab" data-mode="tab">Lista semplice</button><button role="tab" data-mode="card">Schede dettagliate</button></div>
   <div class="toast" id="toast" role="status"></div>
@@ -600,7 +607,7 @@ button{background:var(--zglass);border:1px solid #fff;box-shadow:inset 0 1px 0 #
 .acts .pay{background:var(--zgreen);color:#fff;border-color:transparent}
 .who button[aria-selected=true]{background:var(--zg);color:#fff;border-color:transparent}
 .chip{background:rgba(234,240,252,.95)}.chip.rm{background:var(--zg);color:#fff}
-#q,.panel input,.panel textarea,.panel select{background:rgba(255,255,255,.9);border:1px solid #e2e8f4;border-radius:12px}
+#q,#qs,.panel input,.panel textarea,.panel select{background:rgba(255,255,255,.9);border:1px solid #e2e8f4;border-radius:12px}
 /* barra in basso */
 .bar{background:rgba(255,255,255,.7);border-top:1px solid #fff;backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);z-index:3}
 /* pannelli (calendario, spesa, budget, impostazioni…) */
@@ -640,7 +647,7 @@ button{border-radius:14px}.who button,.top .hb button,.hset,.ctop button,#sTema 
 .bar{padding-bottom:max(12px,calc(10px + env(safe-area-inset-bottom)))!important;background:rgba(255,255,255,.22)!important;border-top:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;backdrop-filter:blur(18px) saturate(200%)!important;-webkit-backdrop-filter:blur(18px) saturate(200%)!important}
 .sheet{background:rgba(40,40,90,.18)!important}
 .panel,.enp{background:rgba(255,255,255,.38)!important;backdrop-filter:blur(28px) saturate(180%)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;border:0!important;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),0 -10px 40px rgba(30,30,80,.2)!important}
-#q,.panel input,.panel textarea,.panel select,#evWho,#evRep,#evRem,#ntCat,#ntWho,.ntbar input{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:14px!important}
+#q,#qs,.panel input,.panel textarea,.panel select,#evWho,#evRep,#evRem,#ntCat,#ntWho,.ntbar input{background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:14px!important}
 .ntc .ntck input{background:rgba(255,255,255,.7)}
 </style>
 
@@ -663,7 +670,7 @@ html[data-zt=scuro] .sum .hot b,html[data-zt=scuro] .sum .hot span{color:#fff!im
 html[data-zt=scuro] .bar{background:rgba(10,26,61,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)!important}
 html[data-zt=scuro] .sheet{background:rgba(3,8,25,.45)!important}
 html[data-zt=scuro] .panel,html[data-zt=scuro] .enp{background:rgba(19,48,107,.55)!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.3),0 -10px 40px rgba(0,0,0,.4)!important;color:#eaf2ff}
-html[data-zt=scuro] #q,html[data-zt=scuro] .panel input,html[data-zt=scuro] .panel textarea,html[data-zt=scuro] .panel select,html[data-zt=scuro] #evWho,html[data-zt=scuro] #evRep,html[data-zt=scuro] #evRem,html[data-zt=scuro] #ntCat,html[data-zt=scuro] #ntWho,html[data-zt=scuro] .ntbar input{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important}
+html[data-zt=scuro] #q,html[data-zt=scuro] #qs,html[data-zt=scuro] .panel input,html[data-zt=scuro] .panel textarea,html[data-zt=scuro] .panel select,html[data-zt=scuro] #evWho,html[data-zt=scuro] #evRep,html[data-zt=scuro] #evRem,html[data-zt=scuro] #ntCat,html[data-zt=scuro] #ntWho,html[data-zt=scuro] .ntbar input{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important}
 html[data-zt=scuro] .cgrid button.out{opacity:.35}
 html[data-zt=scuro] .cgrid button.td{box-shadow:inset 0 0 0 2px #3ee08f,var(--lqs)!important}
 html[data-zt=scuro] .ntck span,html[data-zt=scuro] .spi span,html[data-zt=scuro] .ntc p{color:#eaf2ff!important}
@@ -829,8 +836,44 @@ function render(){
   renderDocs();
   renderTab(open);
   if($('sEntro').classList.contains('on'))renderEntro();
+  if($('qs').value)renderSearch();
 }
 $('q').oninput=renderDocs;
+
+/* ---------- ricerca unica: da pagare + pagate + archiviate, di tutte le persone ----------
+   Ogni parola deve trovarsi da qualche parte: nome, testo, n. fattura, IBAN, riferimento, chi paga, data. Un numero cerca anche l'importo (dall'inizio). */
+const plain=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const NOBILL=['modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota'];
+const asNum=t=>{const x=t.replace(/['’\s]/g,'').replace(',','.').replace(/\.-+$/,'');return /^\d+(\.\d{0,2})?$/.test(x)?x:''};
+const amtHit=(b,x)=>Number(b.amt||0).toFixed(2).startsWith(x);
+function searchHit(b,q){
+  const full=asNum(q.replace(/chf|fr\./gi,''));if(full&&amtHit(b,full))return true;
+  const mon=s=>s?[fmtD(s),meseAnno(s)]:[];
+  const txt=plain([b.cred,b.txt,b.no,b.orig,pName(whoOf(b))||'comune',...mon(b.due),...mon(b.paidAt)].join(' | '));
+  const nums=[b.no,b.orig].map(norm),codes=[b.iban,b.ref].map(norm);
+  return plain(q).split(/\s+/).filter(t=>t&&t!=='chf').every(t=>{const n=asNum(t),k=norm(t);
+    if(txt.includes(t)||(n&&amtHit(b,n)))return true;
+    if(!k)return false;
+    return nums.some(x=>x.includes(k))||((k.length>=4||!/^\d+$/.test(k))&&codes.some(x=>x.includes(k)))||codes.some(x=>x&&x.includes(norm(q))&&norm(q).length>=4)})}
+function renderSearch(){
+  const q=$('qs').value.trim();document.body.classList.toggle('srch',!!q);$('srBox').hidden=!q;$('qsX').hidden=!$('qs').value;
+  if(!q){$('srBox').innerHTML='';return}
+  const H=bills.filter(b=>!NOBILL.includes(b.kind)&&['open','auto','paid','arch','replaced'].includes(b.st)&&searchHit(b,q));
+  const tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0),last=b=>String(b.paidAt||b.due);
+  const isO=b=>b.st==='open'||b.st==='auto';
+  const G=[['g2','Da pagare',H.filter(isO).sort(byPrio)],
+    ['','Pagate',H.filter(b=>b.st==='paid').sort((a,b)=>last(b).localeCompare(last(a)))],
+    ['','Archiviate o sostituite',H.filter(b=>b.st==='arch'||b.st==='replaced').sort((a,b)=>last(b).localeCompare(last(a)))]];
+  const MAX=100;
+  $('srBox').innerHTML=G.map(([c,t,L])=>L.length?`<div class="lg ${c}"><h3>${esc(t)} (${L.length}) <small>${esc(chf(tot(L)))}</small></h3><div class="lb">`+L.slice(0,MAX).map(b=>{
+    const m=b.st==='auto'?'addebito il '+esc(giorno(b.due)):b.st==='open'?quando(b):b.st==='paid'?'pagata'+(b.paidAt?' il '+esc(fmtD(b.paidAt)):'')+' · scadenza '+esc(fmtD(b.due)):(b.st==='arch'?'archiviata':'sostituita da richiamo')+' · scadenza '+esc(fmtD(b.due));
+    const d2=[b.no?'N. '+b.no:'',b.iban?'IBAN '+b.iban:'',b.ref?'Rif. '+b.ref:''].filter(Boolean).join(' · ');
+    return `<div class="li">${b.docs.length?`<button class="lnm" data-v="${esc(b.id)}" data-i="0" aria-label="Apri il documento: ${esc(b.cred)}"><b>${esc(b.cred)}</b> <span>📎 apri</span></button>`:`<b>${esc(b.cred)}</b>`}<span class="q">${esc(chf(b.amt))}</span>
+      <span class="m">${esc(pName(whoOf(b))||'Comune')} · ${m}</span>${isO(b)?`<span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:''}</span>`:'<span></span>'}
+      ${d2?`<span class="d2">${esc(d2)}</span>`:''}</div>`}).join('')+(L.length>MAX?`<p class="empty">Altre ${L.length-MAX}: scrivi qualcosa in più per restringere.</p>`:'')+'</div></div>':'').join('')
+    ||'<p class="empty" style="margin-top:14px">Nessuna fattura trovata, né da pagare né pagata.</p>'}
+$('qs').oninput=renderSearch;
+$('qsX').onclick=()=>{$('qs').value='';renderSearch();$('qs').focus()};
 
 /* ---------- vista Tabella: lista tipo Excel delle fatture aperte, in ordine di priorità ---------- */
 let mode='tab';try{mode=localStorage.getItem('contiDiCasa.mode')||'tab'}catch(e){}
