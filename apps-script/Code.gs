@@ -16,7 +16,7 @@ const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const ROOT_NAME = 'Conti di Casa';
 const SHEET_NAME = 'Fatture';
 const CAL_NAME = 'Conti di Casa';
-const COLS = ['id','cred','iban','amt','due','ref','no','orig','kind','txt','st','fee','hist','docs','eventId','created','updated','paidAt','who','npay','lvl','pf'];
+const COLS = ['id','cred','iban','amt','due','ref','no','orig','kind','txt','st','fee','hist','docs','eventId','created','updated','paidAt','who','npay','lvl','pf','tax'];
 const JSON_COLS = ['hist','docs'];
 const P = PropertiesService.getScriptProperties();
 
@@ -59,7 +59,7 @@ function doPost(e) {
     // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
     if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { docRead: docRead_, fullText: fullText_, textIds: textIds_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
+    const fn = { docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -90,8 +90,8 @@ function list_() {
   const sh = sheet_();
   const n = sh.getLastRow() - 1;
   const movN = movCount_();
-  if (n < 1) return { bills: [], movN: movN };
-  return { movN: movN, bills: sh.getRange(2, 1, n, COLS.length).getValues().filter(r => r[0] !== '').map(rowToObj_) };
+  if (n < 1) return { bills: [], movN: movN, auto: autoInfo_() };
+  return { movN: movN, auto: autoInfo_(), bills: sh.getRange(2, 1, n, COLS.length).getValues().filter(r => r[0] !== '').map(rowToObj_) };
 }
 function save_(req) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -217,6 +217,7 @@ function docKeys_(known) {
     '"non_copre":"elenco delle esclusioni scritte, massimo 15 frasi brevi, []",' +
     '"disdetta":"come e entro quando si disdice, come scritto, o vuoto","contatti":"numeri utili (sinistri, assistenza, consulente), o vuoto",' +
     '"non_pagare":"motivo breve se il documento stesso dice che NON va pagato a mano: addebito diretto LSV/Debit Direct, eBill, già saldato, credito a favore, fattura annullata. Altrimenti vuoto",' +
+    '"imposte":"se serve per la dichiarazione dei redditi, una di: sal (certificato di salario), p3a (terzo pilastro, previdenza), cassa (premi cassa malati), med (spese mediche, dentista, farmacia), saldo (attestato fiscale o interessi di un conto), int (ipoteca, interessi pagati), casa (manutenzione della casa di proprietà), figli (asilo, mensa, custodia), form (formazione professionale), don (donazioni). Altrimenti vuoto",' +
     '"azioni":"cose da fare o da ricordare con una data: appuntamenti, termini per rispondere, spedire, disdire o rinnovare. Elenco [{\\"titolo\\":\\"cosa fare, breve\\",\\"data\\":\\"AAAA-MM-GG o vuoto\\",\\"ora\\":\\"HH:MM o vuoto\\",\\"luogo\\":\\"\\",\\"nota\\":\\"\\"}], massimo 6. Non mettere la scadenza di pagamento né la fine validità già indicata in scadenza. [] se non ce ne sono"',
     known: Array.isArray(known) && known.length ? 'Schede già esistenti (f fornitore, p polizza, n nomi dei parametri): ' + JSON.stringify(known).slice(0, 6000) + '. Se il documento riguarda una di queste, usa esattamente gli stessi nomi dei parametri.\n' : '' };
 }
@@ -323,7 +324,7 @@ function importMail() {
           saveOne_({
             id: 'm' + msg.getId() + '-' + i, cred: f.fornitore || sender, iban: String(f.iban || '').replace(/\s/g, ''),
             amt: amt, due: due, ref: String(f.riferimento || '').replace(/\s/g, ''), no: f.numero_fattura || '', orig: f.fattura_originale || '',
-            kind: 'mail', st: 'open', fee: '', hist: [], npay: str_(f.non_pagare), lvl: f.tipo === 'richiamo' ? Math.min(3, Number(f.livello_richiamo) || 1) : '',
+            kind: 'mail', st: 'open', fee: '', hist: [], tax: str_(f.imposte), npay: str_(f.non_pagare), lvl: f.tipo === 'richiamo' ? Math.min(3, Number(f.livello_richiamo) || 1) : '',
             txt: [f.tipo === 'richiamo' ? 'Richiamo' : '', f.descrizione, f.testo, f.spese_sollecito ? 'spese di sollecito ' + f.spese_sollecito : '',
                   r.fields ? '' : 'NON LETTA: ' + r.error, f.scadenza ? '' : 'scadenza non trovata (+30 giorni)', 'Da mail: ' + msg.getSubject()].filter(Boolean).join(' · '),
             docs: [Object.assign(doc, { label: label })]
@@ -842,4 +843,79 @@ function movRead_(req) {
   let t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
   if (!stop) t = t.slice(0, t.lastIndexOf('\n') + 1); // ultima riga forse a metà: si rifà nel pezzo dopo
   return { text: t === 'FINE' ? '' : t, done: stop };
+}
+
+/* ---------- riepilogo per mail e copia di sicurezza ----------
+   SUM_TO = destinatari (vuoto = spento), SUM_DAY = '1' anche le novità ogni sera, BK_AT = data dell'ultima copia. */
+function autoInfo_() { return { to: P.getProperty('SUM_TO') || '', day: P.getProperty('SUM_DAY') === '1', bk: P.getProperty('BK_AT') || '' }; }
+function sumSet_(req) {
+  const to = String(req.to || '').split(/[,;\s]+/).filter(Boolean);
+  if (to.length > 4 || to.some(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) throw new Error('Indirizzi non validi');
+  ScriptApp.getProjectTriggers().filter(t => ['riepilogoSettimana', 'riepilogoGiorno'].includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
+  if (to.length) ScriptApp.newTrigger('riepilogoSettimana').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(18).create();
+  if (to.length && req.day) ScriptApp.newTrigger('riepilogoGiorno').timeBased().everyDays(1).atHour(20).create();
+  P.setProperty('SUM_TO', to.join(', ')); P.setProperty('SUM_DAY', to.length && req.day ? '1' : '');
+  return autoInfo_();
+}
+const he_ = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const itD_ = s => String(s || '').slice(0, 10).split('-').reverse().join('.');
+function day_(n) { const d = new Date(); return Utilities.formatDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+function mailBox_(t, L) { return L.length ? '<h3 style="margin:18px 0 6px;font:700 16px sans-serif">' + t + '</h3><ul style="margin:0;padding-left:20px;font:15px/1.5 sans-serif">' + L.map(x => '<li>' + x + '</li>').join('') + '</ul>' : ''; }
+function riepilogoHtml_() {
+  const B = list_().bills, t = day_(0), z = day_(7), names = { p1: 'Giuly', p2: 'Iza', liam: 'Liam', liberty: 'Liberty' };
+  B.filter(b => b.kind === 'entrata' && b.st === 'cat').forEach(b => { names[b.id] = b.cred; });
+  const nm = id => names[id] || '', chf = n => 'CHF ' + Number(n || 0).toFixed(2), js = b => { try { return JSON.parse(b.txt || '{}') || {}; } catch (e) { return {}; } };
+  const O = B.filter(b => b.st === 'open').sort((a, b) => String(a.due).localeCompare(String(b.due))), line = b => '<b>' + he_(b.cred) + '</b> ' + chf(b.amt) + ', scade ' + itD_(b.due) + (nm(b.who) ? ' (' + he_(nm(b.who)) + ')' : '');
+  const urg = O.filter(b => b.kind === 'rem' && Number(b.lvl || (b.hist || []).length) >= 2), late = O.filter(b => !urg.includes(b) && String(b.due) < t), week = O.filter(b => !urg.includes(b) && b.due >= t && b.due <= z);
+  const auto = B.filter(b => b.st === 'auto' && b.due <= z), docs = B.filter(b => b.kind === 'docu' && b.st === 'doc' && b.due && b.due <= day_(Math.max(30, Number(js(b).avviso) || 0)));
+  let ev = [];
+  try { ev = calList_({ from: day_(1), to: day_(8) }).events.map(e => itD_(e.sd).slice(0, 6) + ' ' + (e.st || '') + ' <b>' + he_(e.title) + '</b>' + (nm(e.who) ? ' (' + he_(nm(e.who)) + ')' : '')); } catch (e) {}
+  const K = k => B.filter(b => b.kind === k && b.st === 'cat');
+  const comp = K('comp').filter(b => b.due <= z).map(b => '<b>' + he_(b.cred) + '</b> ' + itD_(b.due) + (nm(b.who) ? ', ' + he_(nm(b.who)) : ''));
+  const mez = []; K('mezzo').forEach(b => (js(b).voci || []).forEach(v => { if (v.d && v.d <= day_(30)) mez.push('<b>' + he_(b.cred) + '</b>: ' + he_(v.n) + ' entro il ' + itD_(v.d)); }));
+  const menu = K('pasto').filter(b => b.due > t && b.due <= z).sort((a, b) => String(a.due + (a.id.slice(-1) === 'p' ? 0 : 1)).localeCompare(b.due + (b.id.slice(-1) === 'p' ? 0 : 1))).map(b => itD_(b.due).slice(0, 6) + (b.id.slice(-1) === 'p' ? ' pranzo: ' : ' cena: ') + he_(b.cred));
+  const body = mailBox_('🔴 Urgenti: 2° richiamo o ultimo avviso', urg.map(line)) + mailBox_('🟠 Scadute', late.map(line)) + mailBox_('Da pagare nei prossimi 7 giorni', week.map(line)) + mailBox_('Addebiti automatici', auto.map(line)) +
+    mailBox_('Impegni della settimana', ev) + mailBox_('Compiti di casa', comp) + mailBox_('Auto e casa', mez) + mailBox_('Documenti in scadenza', docs.map(b => '<b>' + he_(b.cred) + '</b> ' + itD_(b.due))) + mailBox_('Menu', menu);
+  return body || '<p style="font:15px sans-serif">Niente in programma questa settimana.</p>';
+}
+function sendSum_(to, subj, html) { GmailApp.sendEmail(to, subj, 'Apri questa mail in formato HTML.', { htmlBody: '<div style="max-width:560px;color:#10223a">' + html + '<p style="font:12px sans-serif;color:#667">Mandata da ZHome. Si spegne da Impostazioni, Riepilogo per mail.</p></div>', name: 'ZHome' }); }
+function riepilogoSettimana() { const to = P.getProperty('SUM_TO'); if (to) sendSum_(to, 'ZHome: la settimana dal ' + itD_(day_(1)), riepilogoHtml_()); }
+/* solo le cose aggiunte oggi: niente mail se non c'è nulla */
+function riepilogoGiorno() {
+  const to = P.getProperty('SUM_TO'); if (!to) return;
+  const from = Date.now() - 864e5, N = { docu: 'Documento', rem: 'Richiamo', rata: 'Rata', nota: 'Nota', comp: 'Compito', mezzo: 'Auto e casa', '': 'Fattura', mail: 'Fattura da mail', mailq: 'Fattura da controllare' };
+  const L = list_().bills.filter(b => N[b.kind || ''] && !['del', 'merged', 'dup'].includes(b.st) && new Date(b.created).getTime() >= from).map(b => N[b.kind || ''] + ': <b>' + he_(b.cred) + '</b>' + (Number(b.amt) ? ' CHF ' + Number(b.amt).toFixed(2) : ''));
+  if (L.length) sendSum_(to, 'ZHome: ' + L.length + (L.length > 1 ? ' novità' : ' novità') + ' di oggi', mailBox_('Aggiunto oggi', L.slice(0, 40)));
+}
+function sumTest_() { const to = (P.getProperty('SUM_TO') || '').split(',')[0].trim(); if (!to) throw new Error('Nessun indirizzo'); sendSum_(to, 'ZHome: prova del riepilogo', riepilogoHtml_()); return { sent: to }; }
+/* copia del foglio in "Backup", una a settimana, si tengono le ultime 8 (le altre nel cestino) */
+function backup_(req) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const at = P.getProperty('BK_AT') || '';
+    if (!req.force && at && at > day_(-7)) return { bk: at };
+    const f = folder_('Backup'), pre = 'ZHome backup ';
+    DriveApp.getFileById(P.getProperty('SHEET_ID')).makeCopy(pre + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH-mm'), f);
+    const L = [], it = f.getFiles();
+    while (it.hasNext()) { const x = it.next(); if (x.getName().indexOf(pre) === 0) L.push(x); }
+    L.sort((a, b) => b.getName().localeCompare(a.getName())).slice(8).forEach(x => x.setTrashed(true));
+    P.setProperty('BK_AT', day_(0));
+    return { bk: day_(0) };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- menu: ricetta di un piatto (req.dish) o cene per i giorni liberi (req.days) ---------- */
+function menuAi_(req) {
+  const days = (req.days || []).slice(0, 7).map(String), one = String(req.dish || '').slice(0, 120);
+  if (!one && !days.length) throw new Error('Scrivi un piatto');
+  const text = callClaude_((one ? 'Scrivi la ricetta di: ' + one + '.' : 'Proponi una cena per ognuno di questi giorni, nell\'ordine: ' + days.join(', ') + '. Piatti semplici di casa, massimo 35 minuti nei giorni feriali, vari (carne, pesce, legumi, verdure), di stagione. ') +
+    ' Per ' + (Number(req.pers) || 4) + ' persone, famiglia in Ticino con bambini, prodotti da supermercato svizzero.' +
+    (req.all ? ' ALLERGIE da evitare in modo assoluto, anche come tracce o derivati: ' + String(req.all).slice(0, 500) + '. Se il piatto chiesto le contiene, usa un sostituto e scrivilo nella ricetta.' : '') +
+    (!one && (req.old || []).length ? ' Piatti già fatti di recente, usali solo come idea dei gusti e non ripeterli: ' + req.old.slice(-40).join(', ') + '.' : '') +
+    '\nRispondi SOLO con JSON: {"piatti":[{"nome":"...","ingredienti":["400 g di spaghetti"],"ricetta":"passi brevi numerati, con tempi, massimo 100 parole"}]}. Negli ingredienti niente virgole dentro la singola voce.', one ? 1200 : 4000);
+  const m = text.match(/\{[\s\S]*\}/);
+  let j = null; try { j = JSON.parse(m[0]); } catch (e) {}
+  const P = ((j && j.piatti) || []).filter(x => x && x.nome).map(x => ({ nome: String(x.nome).slice(0, 120), ingredienti: arr_(x.ingredienti).map(i => i.replace(/,/g, ' ')), ricetta: Array.isArray(x.ricetta) ? x.ricetta.join('\n') : String(x.ricetta || '') }));
+  if (!P.length) throw new Error('risposta non leggibile, riprova');
+  return { piatti: P };
 }

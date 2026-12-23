@@ -171,6 +171,12 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 19. **Respiro.** Solo per i periodi difficili. 2° richiamo e ultimo avviso: subito. 1° richiamo: fino alla sua scadenza, poi circa 30 giorni. Fattura: circa 60 giorni dopo la scadenza. Affitto, leasing, assicurazioni, Stato e rate: mai oltre la scadenza.
 20. **Prima le urgenti.** Con un importo limitato, se un'urgente non ci sta non si propongono al suo posto fatture che possono aspettare.
 21. **File per la banca** (pain.001.001.09). Mai fatture da non pagare, automatiche, in euro o con IBAN o riferimento non validi. Creare il file non le segna pagate.
+22. **Spese vere.** I movimenti del conto senza fattura entrano nel budget per negozio e categoria. Non contati: giroconti, pagamenti di fatture già in lista, ciò che segnate "Non è una spesa".
+23. **Imposte.** L'app raccoglie, non decide cosa è deducibile. I pagamenti valgono per l'anno in cui sono stati pagati.
+24. **Compiti.** "Fatto" passa alla volta dopo e alla persona dopo nel turno.
+25. **Riepilogo.** Mail ogni domenica verso le 18, solo agli indirizzi scritti in Impostazioni. Vuoto = spento.
+26. **Backup.** Una copia del foglio a settimana, alla prima apertura dell'app; si tengono le ultime 8.
+27. **Menu.** Ricette e proposte le scrive Claude tenendo conto delle allergie segnate in Emergenze; si confermano prima di salvarle e vanno sempre controllate.
 
 ## Storico dei conti (2-3 anni)
 
@@ -179,3 +185,7 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 3. L'app mostra il periodo coperto, i mesi mancanti e le fatture aperte che risultano già pagate.
 
 Ricaricare lo stesso file non crea doppioni. Richiede `Code.gs` aggiornato + **Nuova versione** del deployment.
+
+## Ripristinare un backup
+
+Google Drive → Conti di Casa → Backup → apri la copia → copia le righe che servono nel foglio "Conti di Casa — Fatture". I documenti (foto e PDF) non sono nella copia: restano nelle loro cartelle.
