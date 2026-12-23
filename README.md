@@ -159,3 +159,19 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 7. **Parametri attivi.** Una modifica della polizza aggiorna la scheda esistente: i parametri nuovi diventano attivi dalla loro data, i vecchi restano nella storia.
 8. **Tipo già usato.** Se il tipo di un documento non è chiaro, vale quello già usato per lo stesso fornitore.
 9. **Fissi e automatici.** Modificare una scadenza ricorrente cambia solo quella scadenza.
+10. **Qualsiasi lettera, un solo pulsante.** L'app legge tutto il testo e decide: da pagare, documento, cosa da ricordare.
+11. **Date in programma.** Appuntamenti e termini trovati nel testo vengono proposti: confermati, vanno nel calendario Famiglia; senza data, nelle note.
+12. **Non pagare, perché.** Ogni fattura aperta è controllata contro: già pagate, doppioni in lista, addebiti automatici, movimenti del conto, richiami di fatture pagate, indicazioni scritte sul foglio.
+13. **Storico dei conti.** Un movimento vale per una fattura sola. Riferimento o numero uguale = già pagata; solo nome e importo uguali = da controllare.
+14. **Piani di pagamento.** Un piano già inserito non si duplica; la fattura originale va in archivio.
+15. **Coperture.** Una polizza completa sostituisce l'elenco, una modifica lo integra, un documento più vecchio non cambia nulla. Le modifiche arrivate per mail aggiornano la scheda esistente.
+16. **Domande sui documenti.** La risposta usa solo il testo dei documenti e cita la fonte; se non è scritto, lo dice.
+17. **Senza rete non si perde nulla.** Le modifiche restano sul telefono e partono da sole quando torna il collegamento.
+
+## Storico dei conti (2-3 anni)
+
+1. Dall'e-banking scarica i movimenti in CSV o XML (camt.053). I PDF funzionano, ma sono più lenti.
+2. **Budget → Importa estratti conto** → scegli di chi è il conto e i file → **Carica nello storico pagamenti**.
+3. L'app mostra il periodo coperto, i mesi mancanti e le fatture aperte che risultano già pagate.
+
+Ricaricare lo stesso file non crea doppioni. Richiede `Code.gs` aggiornato + **Nuova versione** del deployment.

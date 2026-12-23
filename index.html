@@ -105,8 +105,9 @@ body.hub{padding-bottom:0;background:#f3f5fb}
       <button class="glass" id="hsCal"><span>Oggi</span><b id="hsCalV">–</b><small id="hsCalS"></small></button>
       <button class="glass" id="hsSp"><span>Spesa</span><b id="hsSpV">–</b><small id="hsSpS"></small></button>
     </div>
-    <div class="hnew glass" id="hNew" hidden><div class="hnh"><b id="hNewT">Novità</b><button id="hNewOk">Ok, visto</button></div><div id="hNewL"></div></div>
-    <button class="hscan" id="hScan"><i>＋</i><span>Aggiungi una fattura<small>Foto o PDF: la legge Claude</small></span></button>
+    <section class="sit" id="hSit" aria-label="Da sapere" hidden></section>
+<div class="hnew glass" id="hNew" hidden><div class="hnh"><b id="hNewT">Novità</b><button id="hNewOk">Ok, visto</button></div><div id="hNewL"></div></div>
+    <button class="hscan" id="hScan"><i>＋</i><span>Aggiungi una lettera<small>Fattura, polizza, convocazione: leggo tutto e metto in ordine</small></span></button>
     <p class="hh">La tua casa</p>
     <div class="tiles">
       <button class="tile big glass" data-go="conti"><span class="ic g-blue"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span><b>Conti e fatture</b><small id="tConti">Scadenze, richiami, pagamenti</small></span></button>
@@ -273,6 +274,8 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <div class="row"><div><label for="fOrig">Richiamo di fattura n.</label><input id="fOrig" autocomplete="off"></div>
   <div id="fKindBox"><label for="fKind">Tipo letto</label><input id="fKind" readonly></div></div>
   <label for="fWho">Chi paga</label><select id="fWho"></select>
+  <div id="fPaidBox" hidden><label for="fPaid">Pagata il</label><input id="fPaid" type="date"></div>
+  <div class="todo" id="fTodo" hidden></div>
   <label for="fTxt">Testo / messaggio sul documento</label><textarea id="fTxt"></textarea>
   <button type="button" id="fToDoc" hidden>Non è da pagare: salva come documento</button>
   <div class="btns"><button type="button" id="fCancel">Annulla</button><button class="pri" id="fSave">Controlla e salva</button></div>
@@ -347,9 +350,10 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <h2>Importa estratti conto</h2>
   <p class="hint">Scarica dall'e-banking gli estratti degli ultimi mesi (meglio CSV, va bene anche PDF), fino a 12 file. Claude trova stipendio, pagamenti fissi e spesa media per categoria. I file restano su Drive in "Estratti conto".</p>
   <label for="iWho">Di chi è il conto</label><select id="iWho"></select>
-  <label for="iFiles">File</label><input id="iFiles" type="file" multiple accept=".csv,.txt,.pdf,text/csv,application/pdf">
+  <label for="iFiles">File</label><input id="iFiles" type="file" multiple accept=".csv,.txt,.xml,.pdf,text/csv,text/xml,application/xml,application/pdf">
   <p class="hint" id="iMsg" aria-live="polite"></p>
-  <div class="btns"><button type="button" id="iClose">Chiudi</button><button type="button" class="pri" id="iGo">Analizza</button></div>
+  <p class="hint"><b>Storico pagamenti</b>: carica anche 2 o 3 anni, un conto per volta. Meglio CSV o XML (camt.053) dalla banca: sono esatti. I PDF vanno bene ma sono più lenti.</p><button type="button" class="pri" id="iHist" style="width:100%;min-height:48px;margin-top:10px">Carica nello storico pagamenti</button>
+  <div class="btns"><button type="button" id="iClose">Chiudi</button><button type="button" class="pri" id="iGo">Analizza per il budget</button></div>
   <div id="iOut"></div>
 </div></div>
 
@@ -506,6 +510,9 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <div class="who cwho ctop" id="dcCatF" role="tablist" aria-label="Tipo"></div>
   <div class="dcbar"><select id="dcStF" aria-label="Scadenza"><option value="">Tutte le scadenze</option><option value="warn">Da rinnovare o scaduti</option><option value="exp">Con scadenza</option><option value="none">Senza scadenza</option><option value="arch">Archiviati</option></select>
   <select id="dcSort" aria-label="Ordina"><option value="due">Prima chi scade</option><option value="new">Più recenti</option><option value="az">Nome A–Z</option></select></div>
+  <form class="cin" id="daAsk"><input id="daQ" placeholder="Chiedi ai tuoi documenti…" autocomplete="off" aria-label="Domanda sui documenti"><button class="pri">Chiedi</button></form>
+  <div id="daA" class="ans" aria-live="polite" hidden></div>
+  <button class="add" id="dcTxt" hidden></button>
   <div id="wlBox" hidden><h3 class="wlh">💳 Portafoglio tessere</h3><div class="wlg" id="wlGrid"></div></div>
   <div id="dcList"></div>
   <button class="add" id="dcFatt" style="margin-top:14px">Documenti delle fatture (per fornitore)</button>
@@ -531,6 +538,16 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <div class="wlvb"><button id="wlvFlip" hidden>Gira: retro</button><button id="wlvRot">Ruota ⟳</button></div>
   <p id="wlvN"></p>
 </div>
+<div class="sheet" id="sPol"><div class="panel enp"><div class="bnav"><h2 id="poT"></h2><button id="poClose" aria-label="Chiudi">✕</button></div>
+  <div id="poBody"></div>
+  <form class="cin" id="poAsk"><input id="poQ" placeholder="Es. sono coperto se si rompe il parabrezza?" autocomplete="off" aria-label="Domanda su questo documento"><button class="pri">Chiedi</button></form>
+  <div id="poA" class="ans" aria-live="polite" hidden></div>
+  <div class="btns"><button type="button" id="poRe">Rileggi il documento</button><button type="button" id="poEd">Modifica</button></div>
+</div></div>
+<style>.npw{grid-column:1/-1;display:block;font-size:13.5px;line-height:1.4;border-radius:12px;padding:8px 10px;margin-top:6px;background:#fff1d6;color:#5c3700}.npw.h{background:#ffd3cc;color:#6b120c}.npw button{all:unset;cursor:pointer;display:inline-block;margin-left:8px;padding:6px 0;text-decoration:underline;font-weight:700}
+.todo{border-radius:14px;padding:10px 12px;margin:12px 0 4px;background:#dfe9ff;color:#10223a}.todo[hidden]{display:none}.todo .tr{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:8px}.panel .todo input[type=checkbox]{width:22px;height:22px;min-height:0}.todo .td{grid-column:2;display:grid;grid-template-columns:1.5fr 1fr;gap:6px}.panel .todo input{background:#fff;color:#10223a}
+.pos1 h3{font-size:16px;margin:16px 0 4px}.pos1 ul{margin:0;padding-left:20px;font-size:15px;line-height:1.45}.pos1 li{margin:4px 0}.pos1 p{margin:4px 0;font-size:15px}.pos1 a{color:inherit}.ans{border-radius:14px;padding:12px 14px;margin-top:10px;background:#fff;color:#10223a;font-size:15px;line-height:1.5;white-space:pre-wrap}.ans[hidden]{display:none}
+.cp{min-height:32px!important;font-size:12px!important;padding:0 8px!important}.sit{margin:0 0 14px;border-radius:18px;padding:12px 14px;background:rgba(255,255,255,.55);color:#10223a}.sit[hidden]{display:none}.sit button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:9px 0;font-size:15px;border-top:1px solid rgba(60,90,140,.18)}.sit b{font-weight:700}</style>
 <div class="sheet" id="sDocEd"><form class="panel" id="dcForm">
   <h2 id="dcT">Documento</h2>
   <p class="hint" id="dcMsg" aria-live="polite"></p>
@@ -545,6 +562,11 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <label for="dcDal">Parametri validi dal</label><input id="dcDal" type="date">
   <div id="dcDiff" class="ver" hidden></div>
   <label class="chk" for="dcUpd" id="dcUpdBox" hidden><input type="checkbox" id="dcUpd" checked> <span id="dcUpdT"></span></label>
+  <details class="arc" id="dcMore"><summary>Coperture, esclusioni, disdetta, contatti</summary>
+  <label for="dcCop">Cosa copre (una voce per riga)</label><textarea id="dcCop" rows="4"></textarea>
+  <label for="dcEsc">Cosa non copre (una voce per riga)</label><textarea id="dcEsc" rows="3"></textarea>
+  <label for="dcDis">Disdetta</label><input id="dcDis" autocomplete="off"><label for="dcCon">Contatti (sinistri, assistenza, consulente)</label><input id="dcCon" autocomplete="off"></details>
+  <div class="todo" id="dcTodo" hidden></div>
   <label for="dcNote">Note</label><textarea id="dcNote" rows="3" placeholder="Es. n. documento, n. assicurato, dove si rinnova"></textarea>
   <div id="dcFiles"></div>
   <p class="hint">Con una scadenza, nel calendario Famiglia arrivano due avvisi: "Da rinnovare" il giorno scelto e "Scade" il giorno della scadenza.</p>
@@ -751,6 +773,7 @@ function toast(msg,cls){const t=$('toast');t.className='toast on '+cls;t.innerHT
 
 /* ---------- collegamento a Google (Apps Script) ---------- */
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(CFG))||{}}catch(e){}
+let mov=[],movIdx=new Map(),movMap=new Map(),movUsed=new Set();
 let bills=[];try{bills=JSON.parse(localStorage.getItem(CACHE))||[]}catch(e){}
 const cache=()=>{try{localStorage.setItem(CACHE,JSON.stringify(bills))}catch(e){}};
 async function api(action,data={}){
@@ -758,19 +781,29 @@ async function api(action,data={}){
   const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action,token:cfg.token})});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Errore');return j;
 }
+/* modifiche non ancora arrivate a Google: {id:{base: com'era prima, b: come deve essere}}. Restano sul telefono finché Google non conferma */
+let outBox={};try{outBox=JSON.parse(localStorage.getItem('zhome.out'))||{}}catch(e){}
+const outSave=()=>{try{localStorage.setItem('zhome.out',JSON.stringify(outBox))}catch(e){}};
+/* rimette le modifiche in attesa sopra i dati di Google: solo i campi cambiati qui, così non si perde ciò che ha fatto l'altra persona */
+function outMerge(){const L=[];Object.entries(outBox).forEach(([id,o])=>{const i=bills.findIndex(x=>x.id===id),srv=i>=0?bills[i]:null;let m=o.b;
+    if(srv&&o.base){m={...srv};Object.keys(o.b).forEach(k=>{if(!['created','updated','eventId'].includes(k)&&JSON.stringify(o.b[k]??'')!==JSON.stringify(o.base[k]??''))m[k]=o.b[k]})}
+    o.b=m;o.base=srv;if(i>=0)bills[i]=m;else bills.push(m);L.push(m)});return L}
+window.addEventListener('online',()=>{if(Object.keys(outBox).length)load()});
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);cache();render();fixNames();processMail();processAuto();genRecurring();
+  try{const j=await api('list');bills=j.bills.map(fix);const wait=outMerge();cache();render();if(wait.length&&await saveMany(wait))toast('<b>'+(wait.length>1?wait.length+' modifiche in attesa inviate':'Modifica in attesa inviata')+' a Google.</b>','');fixNames();processMail();processMailDocs();movLoad(j.movN);processAuto();genRecurring();
     note('Sincronizzato con Google: '+bills.length+' fatture · '+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
 const fix=b=>({...b,id:String(b.id),amt:Number(b.amt)||0,docs:b.docs||[],hist:b.hist||[]});
 async function saveMany(list){
   markMine(list);
+  list.forEach(b=>{if(!outBox[b.id])outBox[b.id]={base:bills.find(x=>x.id===b.id)||null};outBox[b.id].b=b});outSave();
   list.forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i<0)bills.push(b);else bills[i]=b});cache();render();
-  try{const j=await api('save',{bills:list.map(b=>({...b,whoName:b.kind==='docu'?docWho(b.who):pName(whoOf(b))}))});j.bills.map(fix).forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i>=0)bills[i]=b});cache();render()}
-  catch(e){toast('<b>Salvataggio su Google non riuscito:</b> '+esc(e.message)+'. Riprova con "Aggiorna".','warn')}
+  try{const j=await api('save',{bills:list.map(b=>({...b,whoName:b.kind==='docu'?docWho(b.who):pName(whoOf(b))}))});list.forEach(b=>{if(outBox[b.id]&&outBox[b.id].b===b)delete outBox[b.id]});outSave();
+    j.bills.map(fix).forEach(b=>{if(outBox[b.id])return;const i=bills.findIndex(x=>x.id===b.id);if(i>=0)bills[i]=b});cache();render();return true}
+  catch(e){toast('<b>Salvato solo su questo telefono</b> ('+esc(e.message)+'). Lo mando a Google da solo appena torna il collegamento: non rifarlo.','warn');return false}
 }
 const upsert=b=>saveMany([b]);
 
@@ -783,7 +816,7 @@ let seen=idSet('zhome.seen'),mine=idSet('zhome.mine'),seenInit=(()=>{try{return 
 function markMine(list){let ch=false;list.forEach(b=>{if(!bills.some(x=>x.id===b.id)){mine.add(b.id);seen.add(b.id);ch=true}});if(ch){idSave('zhome.mine',mine);idSave('zhome.seen',seen)}}
 function news(){
   if(!seenInit){bills.forEach(b=>seen.add(b.id));idSave('zhome.seen',seen);seenInit=true} // prima volta: niente valanga di "novità"
-  return bills.filter(b=>NEWK[b.kind||'']&&!seen.has(b.id)&&!mine.has(b.id)&&b.st!=='del'&&b.st!=='dup')
+  return bills.filter(b=>NEWK[b.kind||'']&&!seen.has(b.id)&&!mine.has(b.id)&&!['del','dup','merged'].includes(b.st))
     .sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')))}
 function renderNews(){
   if(!$('hNew'))return;const N=news();
@@ -823,7 +856,7 @@ function card(b,arc){
   <div class="meta"><span>${esc(fmtD(b.due))} · ${esc(when)}</span>${b.kind==='ric'?'<span>'+esc(meseAnno(b.due))+'</span>':b.no?'<span>N. '+esc(b.no)+'</span>':''}${chips}${b.fee?'<span>spese sollecito '+esc(chf(b.fee))+'</span>':''}</div>
   ${b.txt?'<div class="meta">'+esc(b.txt)+'</div>':''}
   ${b.hist.length?'<div class="meta">Collegata a: '+b.hist.map(esc).join(', ')+'</div>':''}
-  ${docBtns(b)}
+  ${docBtns(b)}${open?warnHtml(b):''}
   ${(open||auto)&&!arc?`<div class="acts">${b.kind==='mailq'?`<button data-ok="${esc(b.id)}">Dati giusti</button>`:''}<button data-edit="${esc(b.id)}">Modifica</button>${open?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button><button data-arc="${esc(b.id)}">Archivia</button>`:''}</div>`:''}</article>`;
 }
 function renderDocs(){
@@ -837,6 +870,7 @@ function renderDocs(){
     ||'<p class="empty">'+(all.length?'Nessun risultato.':'Ancora nessun documento salvato.')+'</p>';
 }
 function render(){
+  if(mov.length)movAssign();
   if(typeof renderSpesa==='function')renderSpesa();
   if(typeof renderNotes==='function')renderNotes();
   if(typeof renderDocu==='function'&&$('sDocu')&&$('sDocu').classList.contains('on'))renderDocu();
@@ -849,7 +883,7 @@ function render(){
   $('sum').innerHTML=`<div class="hot"><b>${alarms}</b><span>allarmi</span></div><div><b><small>CHF</small>${esc(chf(tot(open)).replace('CHF ',''))}</b><span>da pagare</span></div><div><b>${open.length}</b><span>aperte</span></div>`;
   const putL=(id,a,n)=>{$(id).innerHTML=a.length?a.map(b=>card(b)).join(''):'<p class="empty">Niente qui.</p>';$(n).textContent=a.length?chf(tot(a)):''};
   putL('late',L,'nLate');putL('soon',S,'nSoon');putL('later',F,'nLater');
-  const A=bills.filter(b=>!['open','auto','cat','del'].includes(b.st)&&b.kind!=='modello'&&(view==='all'||whoOf(b)===view)).sort((a,b)=>String(b.due).localeCompare(String(a.due)));
+  const A=bills.filter(b=>!['open','auto','cat','del'].includes(b.st)&&!NOPAY.includes(b.kind)&&(view==='all'||whoOf(b)===view)).sort((a,b)=>String(b.due).localeCompare(String(a.due)));
   $('arcT').textContent='Archivio ('+A.length+')';
   $('arc').innerHTML=A.map(b=>card(b,1)).join('')||'<p class="empty">Vuoto.</p>';
   renderRec();
@@ -875,9 +909,9 @@ function searchHit(b,q){
     if(!k)return false;
     return nums.some(x=>x.includes(k))||((k.length>=4||!/^\d+$/.test(k))&&codes.some(x=>x.includes(k)))||codes.some(x=>x&&x.includes(norm(q))&&norm(q).length>=4)})}
 let srKind='all';
-const docHit=(b,q)=>{const d=dcData(b),t=plain([b.cred,d.cat,d.forn,d.pol,d.note,docWho(b.who)||'famiglia',parText(actPar(d)),b.due?fmtD(b.due):''].join(' | ')),c=norm(t);return plain(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w)||(norm(w).length>=3&&c.includes(norm(w))))};
+const docHit=(b,q)=>{const d=dcData(b),t=plain([b.cred,d.cat,d.forn,d.pol,d.note,...(d.copre||[]),d.disd,d.cont,docWho(b.who)||'famiglia',parText(actPar(d)),b.due?fmtD(b.due):''].join(' | ')),c=norm(t);return plain(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w)||(norm(w).length>=3&&c.includes(norm(w))))};
 $('srK').onclick=e=>{const k=e.target.closest('button')?.dataset.sk;if(k){srKind=k;renderSearch()}};
-$('srBox').addEventListener('click',e=>{const k=e.target.closest('[data-srd]');if(k)openDocEd(bills.find(b=>b.id===k.dataset.srd))});
+$('srBox').addEventListener('click',e=>{const k=e.target.closest('[data-srd]');if(k)openPol(bills.find(b=>b.id===k.dataset.srd))});
 function renderSearch(){
   const q=$('qs').value.trim();document.body.classList.toggle('srch',!!q);$('srBox').hidden=$('srK').hidden=!q;$('qsX').hidden=!$('qs').value;
   if(!q){$('srBox').innerHTML='';return}
@@ -893,7 +927,7 @@ function renderSearch(){
       <span class="d2">${esc([d.cat,d.forn,d.pol?'n. '+d.pol:'',docWho(b.who)||'Famiglia',b.due?'scade '+fmtD(b.due):''].filter(Boolean).join(' · '))}${b.docs[0]&&/^https:/.test(b.docs[0].url||'')?` · <a href="${esc(b.docs[0].url)}" target="_blank" rel="noopener">📎 ultimo documento</a>`:''}</span><div style="grid-column:1/-1">${parHtml(d)}</div></div>`}).join('')+'</div></div>':'';
   const tail=(srKind==='all'||srKind==='ass'?dg('🛡️ Assicurazioni',AS):'')+(srKind==='all'||srKind==='doc'?dg('🗂️ Documenti',DO):'');
   if(srKind==='ass'||srKind==='doc')G.length=0;
-  const MAX=100;
+  const MAX=40;
   $('srBox').innerHTML=G.map(([c,t,L])=>L.length?`<div class="lg ${c}"><h3>${esc(t)} (${L.length}) <small>${esc(chf(tot(L)))}</small></h3><div class="lb">`+L.slice(0,MAX).map(b=>{
     const m=b.st==='auto'?'addebito il '+esc(giorno(b.due)):b.st==='open'?quando(b):b.st==='paid'?'pagata'+(b.paidAt?' il '+esc(fmtD(b.paidAt)):'')+' · scadenza '+esc(fmtD(b.due)):(b.st==='arch'?'archiviata':'sostituita da richiamo')+' · scadenza '+esc(fmtD(b.due));
     const sx=b.st==='replaced'?last1(b):null,lv=remLvl(b);
@@ -901,11 +935,35 @@ function renderSearch(){
     const pill=b.st==='paid'?'<i class="pill p">✅ PAGATA</i>':b.st==='open'?'<i class="pill o">⏳ DA PAGARE</i>':b.st==='auto'?'<i class="pill o">AUTOMATICA</i>':sx&&sx!==b&&sx.st==='paid'?'<i class="pill p">✅ PAGATA con richiamo</i>':'<i class="pill a">'+(b.st==='arch'?'ARCHIVIATA':'SOSTITUITA')+'</i>';
     const d2=[b.no?'N. '+b.no:'',b.iban?'IBAN '+b.iban:'',b.ref?'Rif. '+b.ref:''].filter(Boolean).join(' · ');
     return `<div class="li">${b.docs.length?`<button class="lnm" data-v="${esc(b.id)}" data-i="0" aria-label="Apri il documento: ${esc(b.cred)}"><b>${esc(b.cred)}</b> <span>📎 apri</span></button>`:`<b>${esc(b.cred)}</b>`}<span class="q">${esc(chf(b.amt))}</span>
-      <span class="m">${pill}<br>${esc(pName(whoOf(b))||'Comune')} · ${m}</span>${isO(b)?`<span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:''}</span>`:b.st==='replaced'?'<span></span>':`<span class="la"><button class="re" data-reopen="${esc(b.id)}">Rimetti da pagare</button></span>`}
-      ${st1?`<span class="st1">${esc(st1)}</span>`:''}${d2?`<span class="d2">${esc(d2)}</span>`:''}</div>`}).join('')+(L.length>MAX?`<p class="empty">Altre ${L.length-MAX}: scrivi qualcosa in più per restringere.</p>`:'')+'</div></div>':'').join('')+tail
+      <span class="m">${pill}<br>${esc(pName(whoOf(b))||'Comune')} · ${m}</span>${isO(b)?`<span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:''}</span>`:b.st==='replaced'?'<span></span>':`<span class="la"><button class="ed" data-edit="${esc(b.id)}">Modifica</button><button class="re" data-reopen="${esc(b.id)}">Rimetti da pagare</button></span>`}
+      ${st1?`<span class="st1">${esc(st1)}</span>`:''}${d2?`<span class="d2">${esc(d2)}${b.iban?` <button type="button" class="cp" data-copy="${esc(b.iban)}">Copia IBAN</button>`:''}</span>`:''}${isO(b)?warnHtml(b):''}</div>`}).join('')+(L.length>MAX?`<p class="empty">Altre ${L.length-MAX}: scrivi qualcosa in più per restringere.</p>`:'')+'</div></div>':'').join('')+tail+(srKind==='all'?txtHits(q,DC):'')
     ||'<p class="empty" style="margin-top:14px">Niente trovato, né tra le fatture né tra i documenti.</p>'}
-$('qs').oninput=renderSearch;
+$('qs').oninput=()=>{renderSearch();txtFind()};
 $('qsX').onclick=()=>{$('qs').value='';renderSearch();$('qs').focus()};
+
+/* ---------- "Occhio, non pagarla": un solo controllo per tutte le fatture aperte e per quella che si sta inserendo ----------
+   hard = c'è un motivo preciso; altrimenti è un sospetto da verificare. b.npay: motivo scritto sul documento, '-' = "va pagata" confermato da voi. */
+function payWarn(b){
+  if(b.npay==='-'||b.st==='auto'||(b.id&&b.st!=='open'))return null;
+  const amt=x=>Math.abs(Number(x.amt)-Number(b.amt))<0.01,no=norm(b.no),ref=norm(b.ref);
+  const same=x=>(b.iban&&norm(x.iban)===norm(b.iban))||sameName(x.cred,b.cred);
+  const near=(x,g)=>b.due&&x.due&&Math.abs(days(x.due)-days(b.due))<=g;
+  const O=bills.filter(x=>x.id!==b.id&&!NOPAY.includes(x.kind)&&!['rata','mail'].includes(x.kind)&&same(x));
+  const twin=x=>amt(x)&&((no&&norm(x.no)===no)||(ref.length>=10&&norm(x.ref)===ref&&near(x,10)));
+  if(b.kind!=='rata'&&b.kind!=='ric'){
+    const p=O.find(x=>x.st==='paid'&&twin(x));if(p)return {hard:1,t:'già pagata'+(p.paidAt?' il '+fmtD(p.paidAt):'')+(p.no?' (n. '+p.no+')':'')};
+    const d=O.find(x=>x.st==='open'&&x.kind!=='ric'&&twin(x)&&(!b.id||String(x.created||'')+x.id<String(b.created||'')+b.id));if(d)return {hard:1,t:'è già in lista un\'altra volta: paga solo l\'altra'};
+    const r=O.find(x=>x.kind==='ric'&&amt(x)&&near(x,10)&&(x.st==='auto'||x.st==='paid'));if(r)return {hard:1,t:r.st==='auto'?'parte da sola con l\'addebito del '+fmtD(r.due):'già pagata con il pagamento fisso del '+fmtD(r.due)};
+  }
+  const mv=movFor(b);if(mv&&mv.sure)return {hard:1,paid:mv.m[0],t:'risulta già pagata: '+movTxt(mv)};
+  if(wasPaid(b))return {hard:1,t:'è il richiamo di una fattura che risulta già pagata: controlla l\'estratto conto e scrivi al fornitore'};
+  if(b.npay)return {hard:1,t:b.npay};
+  if(mv)return {paid:mv.m[0],t:'stesso importo e stesso nome: '+movTxt(mv)};
+  if(!['rem','rata','ric'].includes(b.kind)){ // stesso importo già pagato una volta sola e nessun numero che le distingue
+    const S=O.filter(x=>x.st==='paid'&&x.kind!=='ric'&&amt(x)&&near(x,300)&&!(no&&norm(x.no))&&!(ref&&norm(x.ref)));
+    if(S.length===1)return {t:'stesso importo già pagato'+(S[0].paidAt?' il '+fmtD(S[0].paidAt):'')+': controlla che non sia la stessa'}}
+  return null}
+const warnHtml=b=>{const w=payWarn(b);return w?`<span class="npw${w.hard?' h':''}"><b>${w.hard?'🚫 Non pagare':'⚠️ Controlla prima'}:</b> ${esc(w.t)}.${w.paid?`<button type="button" data-papaid="${esc(b.id)}">Sì, è pagata</button>`:''}<button type="button" data-paok="${esc(b.id)}">${w.hard?'Invece va pagata':'Va pagata'}</button></span>`:''};
 
 /* ---------- vista Tabella: lista tipo Excel delle fatture aperte, in ordine di priorità ---------- */
 let mode='tab';try{mode=localStorage.getItem('contiDiCasa.mode')||'tab'}catch(e){}
@@ -929,7 +987,7 @@ function renderTab(open){
   $('nTab').textContent='';
   if(!R.length){$('tab').innerHTML='<p class="empty">Niente da pagare. 👍</p>';return}
   const man=R.filter(b=>b.st==='open');
-  const wp=b=>wasPaid(b)?' · <em>⚠️ originale già pagata: controlla</em>':'';
+  const wp=()=>'';
   const G=[
     ['g1','Da pagare subito','Richiami e fatture scadute: prima il 2° richiamo',man.filter(b=>remLvl(b)||days(b.due)<0)],
     ['g2','Questa settimana','Scadono nei prossimi 7 giorni',man.filter(b=>!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7)],
@@ -943,7 +1001,7 @@ function renderTab(open){
     h+=`<div class="lg ${c}"><h3>${esc(t)} <small>${money(tot(L))}</small></h3><p class="d">${esc(d)}</p><div class="lb">`+
     L.map(b=>`<div class="li">${b.docs.length?`<button class="lnm" data-v="${esc(b.id)}" data-i="0" aria-label="Apri il documento: ${esc(b.cred)}"><b>${esc(b.cred)}</b> <span>📎 apri</span></button>`:`<b>${esc(b.cred)}</b>`}<span class="q">${money(b.amt)}</span>
       <span class="m">${esc(pName(whoOf(b))||'Comune')} · ${b.st==='auto'?'addebito il '+esc(giorno(b.due)):quando(b)+wp(b)}</span>
-      <span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:'<span class="au">automatico</span>'}</span></div>`).join('')+'</div></div>'});
+      <span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:'<span class="au">automatico</span>'}</span>${warnHtml(b)}</div>`).join('')+'</div></div>'});
   $('tab').innerHTML=h}
 document.querySelector('.mode').onclick=e=>{const m=e.target.closest('button')?.dataset.mode;if(!m)return;mode=m;try{localStorage.setItem('contiDiCasa.mode',m)}catch(x){}render()};
 $('bCsv').onclick=()=>{
@@ -979,13 +1037,14 @@ function renderEntro(){
   let h='';
   if(!L.length){$('eOut').innerHTML='<p class="empty" style="margin-top:14px">Niente in scadenza entro il '+esc(fmtD(lim))+'.</p>';return}
   if(!isNaN(max)&&max>=0){
-    let rest=max;const now=[],wait=[];
-    L.forEach(b=>{const a=Number(b.amt||0);if(b.st==='auto'||a<=rest){now.push(b);rest-=a}else wait.push(b)});
-    h+=`<div class="etot"><div><span>Da pagare entro il ${esc(fmtD(lim))}</span><b>${esc(chf(tot(L)))}</b></div>
+    let rest=max;const now=[],wait=[],stop=[];
+    L.forEach(b=>{const a=Number(b.amt||0),w=payWarn(b);if(w&&w.hard)stop.push(b);else if(b.st==='auto'||a<=rest){now.push(b);rest-=a}else wait.push(b)});
+    h+=`<div class="etot"><div><span>Da pagare entro il ${esc(fmtD(lim))}</span><b>${esc(chf(tot(L)-tot(stop)))}</b></div>
       <div class="pos"><span>Paga ora (${now.length})</span><b>${esc(chf(tot(now)))}</b></div>
       <div class="${rest<0?'neg':''}"><span>${rest<0?'Mancano':'Restano'}</span><b>${esc(chf(Math.abs(rest)))}</b></div></div>`;
     if(rest<0)h+='<p class="hint" style="color:var(--red)">Gli addebiti automatici da soli superano l\'importo: il conto rischia di andare scoperto.</p>';
     h+=`<h3 class="eh">Paga prima queste <small>${esc(chf(tot(now)))}</small></h3>`+(now.map((b,i)=>entroRow(b,i+1,b.st==='auto'?'au':'',b.st==='auto'?'parte da solo':'')).join('')||'<p class="empty">Con questo importo non ci sta nessuna fattura intera.</p>');
+    if(stop.length)h+=`<h3 class="eh">🚫 Non pagare <small>${esc(chf(tot(stop)))}</small></h3>`+stop.map(b=>entroRow(b,'–','wait',payWarn(b).t)).join('');
     if(wait.length)h+=`<h3 class="eh">Rimanda <small>${esc(chf(tot(wait)))}</small></h3>`+wait.map(b=>entroRow(b,'–','wait',remLvl(b)>=2?'2° richiamo: rischio esecuzione, chiedi subito una dilazione':remLvl(b)===1?'1° richiamo: il 2° arriva tra ~30 g':'nessun richiamo: il 1° arriva ~30 g dopo la scadenza')).join('');
   }else{
     const groups=who==='all'?[...people().map(p=>[p.id,p.cred]),['','Comuni']]:[[who,who===''?'Comuni':pName(who)]];
@@ -1211,7 +1270,7 @@ const CAT_NAMES=DEF_CATS.map(c=>c[0]);
 function openImport(){
   $('iWho').innerHTML=people().map(p=>`<option value="${esc(p.id)}"${p.id===(cfg.me||'p1')?' selected':''}>${esc(p.cred)}</option>`).join('');
   $('iFiles').value='';$('iOut').innerHTML='';$('iMsg').textContent='';$('iMsg').classList.remove('busy');impRes=null;
-  $('sImp').classList.add('on');
+  $('iOut').innerHTML=movSum();$('sImp').classList.add('on');
 }
 const readText=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=ko;r.readAsText(f)});
 $('iGo').onclick=async()=>{
@@ -1344,7 +1403,8 @@ $('aClose').onclick=()=>$('sAdv').classList.remove('on');
 
 /* ---------- riconoscimento doppioni / richiami ---------- */
 const NOPAY=['modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota'];
-const coreWords=s=>plain(s).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!/^(ag|sa|gmbh|sagl|srl|sarl|spa|ltd|inc)$/.test(w));
+const cwM=new Map(),coreWords=s=>{let r=cwM.get(s);if(!r){r=coreW0(s);if(cwM.size>5000)cwM.clear();cwM.set(s,r)}return r.slice()};
+const coreW0=s=>plain(s).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!/^(ag|sa|gmbh|sagl|srl|sarl|spa|ltd|inc)$/.test(w));
 /* stesso nome anche se uno è più corto: "CSS" = "CSS Assicurazione SA" */
 const sameName=(a,b)=>{let x=coreWords(a),y=coreWords(b);if(!x.length||!y.length)return false;if(x.join('')===y.join(''))return true;
   if(x.length>y.length)[x,y]=[y,x];return x.join('').length>=3&&x.every((w,i)=>w===y[i])};
@@ -1365,6 +1425,7 @@ function classify(n){
   const H=all.filter(hit).sort(byS);
   const dup=H.find(b=>eqAmt(b)&&(kw?b.kind==='rem'&&!n.noDue&&!far(b,3):sameNo(b)||(sameRef(b)&&!diffNo(b)&&!far(b,10))));
   if(dup)return {t:'dup',b:dup};
+  const rt=!kw&&all.find(b=>b.kind==='rata'&&sameCred(b)&&eqAmt(b)&&!n.noDue&&!far(b,5));if(rt)return {t:'dup',b:rt};
   if(H.length){
     if(kw)return {t:'rem',b:H[0]};
     const live=H.filter(b=>!diffNo(b)||(n.orig&&noOf(b)===norm(n.orig)));
@@ -1391,7 +1452,8 @@ const billName=b=>[b.cred,b.no?'n. '+b.no:'',chf(b.amt)].filter(Boolean).join(',
 function renderVerdict(){
   const v=$('fVer');if(editId){v.hidden=true;return}
   const n=readForm();if(!(n.amt>0)||(!n.cred&&!n.iban)){v.hidden=true;$('fSave').textContent='Controlla e salva';return}
-  if(pending.rate&&pending.rate.length>1){v.hidden=true;$('fSave').textContent='Salva il piano';return}
+  if(pending.rate&&pending.rate.length>1){const O=planOld({...n,rate:pending.rate}),T=pending.rate.length,pd=O.filter(b=>b.st==='paid').length,nx=O.filter(b=>b.st==='open').sort((a,b)=>String(a.due).localeCompare(String(b.due)))[0],all=O.length===T;
+    v.className='ver '+(all?'open':'');v.innerHTML='<b>'+(all?'✅ Piano già inserito':O.length?'🔁 Piano già in parte inserito':'🆕 Piano nuovo, '+T+' rate')+'</b>'+(O.length?pd+' rate pagate su '+T+(nx?', prossima '+esc(chf(nx.amt))+' il '+esc(fmtD(nx.due)):'')+'.':'')+storia(n);v.hidden=false;$('fSave').textContent=all?'Chiudi, c\'è già':'Salva il piano';return}
   const c=classify(n);let cls='',t='',d='',btn='';
   if(c.t==='dup'){const b=last1(c.b),paid=b.st==='paid';cls=paid?'paid':'open';
     t=paid?'✅ Già pagata':b.st==='arch'?'Già presente, archiviata':b.st==='auto'?'Già presente: parte da sola':'⏳ Già in lista, da pagare';
@@ -1399,11 +1461,16 @@ function renderVerdict(){
   else if(c.t==='rem'){const b=last1(c.b),l=(b.hist||[]).length+1;cls='rem';
     t=b.st==='paid'?'⚠️ Richiamo di una fattura già pagata':b.st==='open'?'🔁 '+l+'° richiamo: fattura non ancora pagata':b.st==='auto'?'🔁 '+l+'° richiamo: fattura in addebito automatico':'🔁 '+l+'° richiamo di una fattura archiviata';
     d=billName(b)+': '+stWord(b)+'.'+(b.st==='paid'?' Controlla l\'estratto conto prima di pagare di nuovo.':n.amt>b.amt?' Spese aggiunte: '+chf(n.amt-b.amt)+'.':'');btn='Salva come richiamo'}
+  else if(c.t==='ask'&&payWarn({...n,st:'open'})?.hard){cls='rem';t='🚫 Non pagare';d=esc0(payWarn({...n,st:'open'}).t);btn='Avanti'}
   else if(c.t==='ask'){t='❓ Somiglia a una fattura che hai già';d=c.list.slice(0,3).map(b=>billName(b)+': '+stWord(b)).join(' · ')+'. Te lo chiedo quando salvi.';btn='Avanti'}
-  else{t='🆕 Fattura nuova';d='Non risulta né da pagare né pagata.';btn='Salva fattura'}
-  v.className='ver '+cls;v.innerHTML='<b>'+esc(t)+'</b>'+esc(d);v.hidden=false;$('fSave').textContent=btn}
+  else if(payWarn({...n,st:'open'})){const w=payWarn({...n,st:'open'});cls=w.hard?'rem':'open';t=w.hard?'🚫 Non pagare':'⚠️ Controlla prima di pagare';d=w.t.charAt(0).toUpperCase()+w.t.slice(1)+'.';btn=w.hard&&w.paid?'Archivia come pagata':'Salva lo stesso'}
+  else{t='🆕 Fattura nuova';d='Non risulta né da pagare né pagata'+(mov.length?', nemmeno sui conti':'')+'.';btn='Salva fattura'}
+  v.className='ver '+cls;v.innerHTML='<b>'+esc(t)+'</b>'+esc(d)+storia(n);v.hidden=false;$('fSave').textContent=btn}
+const esc0=t=>t.charAt(0).toUpperCase()+t.slice(1)+'.';
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function addNew(n){n.id=newId();n.st='open';n.hist=[];upsert(n);
+function addNew(n){const w=payWarn({...n,st:'open'});n.id=newId();n.st='open';n.hist=[];
+  if(w&&w.hard&&w.paid){n.st='paid';n.paidAt=w.paid;upsert(n);toast(`<b>Archiviata come già pagata.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}: ${esc(w.t)}.`,'dup');return}
+  upsert(n);
   toast(`<b>Nuova fattura salvata.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}, scadenza ${esc(fmtD(n.due))}. Allarme messo nel calendario.`,'')}
 /* foto non usate: via da Drive (nel cestino, recuperabili 30 giorni). Lo script accetta solo file ancora nella cartella "_In arrivo" */
 function discard(docs){(docs||[]).filter(d=>d&&d.id&&!d.filed).forEach(d=>api('discard',{id:d.id}).catch(()=>{}))}
@@ -1425,10 +1492,14 @@ function applyRem(n,old){
   toast(`<b>Richiamo riconosciuto.</b> ${esc(old.cred)}: messa in pagamento la versione nuova (${esc(chf(n.amt))}, scadenza ${esc(fmtD(n.due))}) con allarme. L'originale è in archivio, i documenti restano collegati.${n.fee?' Spese di sollecito: '+esc(chf(n.fee))+'.':''}`,'rem');
 }
 function addPlan(n){
-  const list=n.rate.map((r,i)=>({...n,id:newId()+i,st:'open',hist:[],kind:'rata',amt:r.amt,due:r.due,no:(n.no||'Piano')+' rata '+(i+1)+'/'+n.rate.length,docs:i===0?n.docs:n.docs.map(d=>({...d,filed:true}))}));
+  const O=planOld(n);if(O.length===n.rate.length){discard(n.docs);toast('<b>Non aggiunto: questo piano c\'è già.</b> '+O.filter(b=>b.st==='paid').length+' rate pagate su '+O.length+'.','dup');return}
+  const miss=n.rate.map((r,i)=>[r,i]).filter(([r])=>!planOld({...n,rate:[r]}).length),keys=[n.orig,n.no].map(norm).filter(k=>k.length>=4);
+  const src=bills.filter(b=>b.st==='open'&&b.kind!=='rata'&&!NOPAY.includes(b.kind)&&sameName(b.cred,n.cred)&&keys.includes(norm(b.no)));
+  if(src.length)saveMany(src.map(b=>({...b,st:'arch',txt:[b.txt,'sostituita dal piano di pagamento'].filter(Boolean).join(' · ')})));
+  const list=miss.map(([r,i])=>({...n,id:newId()+i,st:'open',hist:[],kind:'rata',amt:r.amt,due:r.due,no:(n.no||'Piano')+' rata '+(i+1)+'/'+n.rate.length,docs:i===0?n.docs:n.docs.map(d=>({...d,filed:true}))}));
   list.forEach(x=>delete x.rate);
   saveMany(list);
-  toast(`<b>Piano di pagamento salvato:</b> ${list.length} rate di ${esc(n.cred)}, ultima il ${esc(fmtD(list[list.length-1].due))}. Ogni rata ha il suo allarme.`,'');
+  toast(`<b>Piano di pagamento salvato:</b> ${list.length} rate di ${esc(n.cred)}, ultima il ${esc(fmtD(list[list.length-1].due))}. Ogni rata ha il suo allarme.${src.length?' La fattura originale è in archivio, così non la paghi due volte.':''}`,'');
 }
 function process(n){
   if(n.kind==='piano_pagamento'&&n.rate&&n.rate.length>1) return addPlan(n);
@@ -1449,18 +1520,18 @@ function process(n){
 const F=['Cred','Iban','Amt','Due','Ref','No','Orig','Kind','Txt'];
 let pending={docs:[],rate:[]};
 let editId=null; // id della fattura in modifica, null = inserimento nuovo
-function formMode(id){editId=id||null;$('fTitle').textContent=id?'Modifica fattura':'Nuovo documento';$('fSave').textContent=id?'Salva modifiche':'Controlla e salva';$('fKindBox').hidden=!!id}
+function formMode(id){editId=id||null;$('fTitle').textContent=id?'Modifica fattura':'Nuovo documento';$('fSave').textContent=id?'Salva modifiche':'Controlla e salva';$('fKindBox').hidden=!!id;$('fPaidBox').hidden=true}
 function openEdit(b){if(!b)return;pending={docs:[],rate:[]};openForm({...b,amt:Number(b.amt||0).toFixed(2),who:whoOf(b)},b.id);
-  info(b.st==='auto'?'Addebito automatico: la modifica vale solo per questa scadenza.':b.kind==='ric'?'Pagamento ricorrente: la modifica vale solo per questa scadenza.':'Correggi i dati e salva. Si aggiorna anche l\'allarme nel calendario.')}
-function saveEdit(n){const b=bills.find(x=>x.id===editId);formMode(null);$('sForm').classList.remove('on');
-  if(!b||!['open','auto'].includes(b.st)){toast('<b>Non modificata:</b> questa fattura non è più da pagare.','warn');return}
+  $('fPaidBox').hidden=b.st!=='paid';$('fPaid').value=b.st==='paid'?String(b.paidAt||'').slice(0,10):'';info(b.st==='auto'?'Addebito automatico: la modifica vale solo per questa scadenza.':b.kind==='ric'?'Pagamento ricorrente: la modifica vale solo per questa scadenza.':'Correggi i dati e salva. Si aggiorna anche l\'allarme nel calendario.')}
+function saveEdit(n){let b=bills.find(x=>x.id===editId);b=b&&{...b};formMode(null);$('sForm').classList.remove('on');
+  if(!b)return;if(b.st==='paid'&&$('fPaid').value)b.paidAt=$('fPaid').value;
   const u={...b,cred:n.cred,iban:n.iban,amt:n.amt,due:n.due,ref:n.ref,no:n.no,orig:n.orig,txt:n.txt};
   if(n.who!==whoOf(b))u.who=n.who||'-';
   if(b.kind==='mailq')u.kind=''; // dati da mail: salvandoli li hai controllati
   toast(`<b>Fattura modificata.</b> ${esc(u.cred)}, ${esc(chf(u.amt))}, scadenza ${esc(fmtD(u.due))}.`,'');upsert(u)}
-function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fToDoc').hidden=true;$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));$('sForm').classList.add('on');renderVerdict()}
+function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fToDoc').hidden=true;todoShow('fTodo');$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));$('sForm').classList.add('on');renderVerdict()}
 const readForm=()=>{const n={};F.forEach(k=>n[k.toLowerCase()]=$('f'+k).value.trim());n.amt=parseFloat(cleanAmt(n.amt))||0;n.iban=n.iban.replace(/\s/g,'');
-  if(pending.noDue&&n.due===pending.noDue)n.noDue=true;return n};
+  if(pending.noDue&&n.due===pending.noDue)n.noDue=true;if(pending.npay)n.npay=pending.npay;return n};
 $('form').addEventListener('input',e=>{e.target.classList.remove('chk1');renderVerdict()});
 const info=(t,busy)=>{const h=$('qrInfo');h.textContent=t;h.classList.toggle('busy',!!busy)};
 $('bMan').onclick=()=>{scanRun++;scanBusy=false;pending={docs:[],rate:[]};info("Inserisci i dati. L'app decide da sola se è nuova, doppione o richiamo.");openForm()};
@@ -1469,7 +1540,7 @@ $('form').onsubmit=e=>{e.preventDefault();
   if(scanBusy){info('Aspetta un attimo: sto ancora leggendo il documento…',true);return}
   const n=readForm();if(!(n.amt>0)){$('fAmt').focus();return}
   n.who=$('fWho').value||'';if(editId)return saveEdit(n);
-  n.docs=pending.docs;n.rate=pending.rate;pending={docs:[],rate:[]};
+  n.docs=pending.docs;n.rate=pending.rate;todoSave('fTodo',n.who,n.cred,n.docs);docText(n.docs);pending={docs:[],rate:[]};
   $('sForm').classList.remove('on');process(n)};
 
 /* ---------- foto / PDF: Drive + Claude ---------- */
@@ -1538,7 +1609,7 @@ $('file').onchange=async()=>{
     no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo||'',
     txt:[j.descrizione,j.testo,Number(cleanAmt(j.spese_sollecito))?('spese di sollecito '+j.spese_sollecito):''].filter(Boolean).join(' · ')}:{};
   scanLast={j,doc:res.doc,d};
-  if(j&&!qr&&(j.tipo==='documento'||(j.tipo==='altro'&&!(Number(d.amt)>0)))){scanToDoc();return}
+  if(j&&!qr&&(j.tipo==='documento'||j.tipo==='promemoria'||(j.tipo==='altro'&&!(Number(d.amt)>0)))){scanToDoc();return}
   const chk=[];
   if(Q.length>1&&d.amt)qr=Q.find(q=>Number(q.amt)===Number(d.amt))||qr; // più polizze (es. rate): quella con l'importo letto
   if(qr){if(qr.amt&&d.amt&&Number(qr.amt)!==Number(d.amt))chk.push(['Amt','importo (sul testo '+d.amt+')']);
@@ -1548,9 +1619,10 @@ $('file').onchange=async()=>{
   const lab=d.kind==='richiamo'?'Richiamo':d.kind==='piano_pagamento'?'Piano pagamento':'Fattura';
   pending={docs:[{...res.doc,label:lab}],rate:[]};
   if(j&&Array.isArray(j.rate))pending.rate=j.rate.map(r=>({due:validD(r.scadenza),amt:parseFloat(cleanAmt(r.importo))})).filter(r=>r.due&&r.amt>0);
-  scanLast.d=d;openForm({...d,who:$('fWho').value});$('fMore').hidden=!scanPg.length;$('fToDoc').hidden=false;
+  if(j&&String(j.non_pagare||'').trim())pending.npay=String(j.non_pagare).trim().slice(0,200);
+  scanLast.d=d;openForm({...d,who:$('fWho').value});todoShow('fTodo',j&&j.azioni);$('fMore').hidden=!scanPg.length;$('fToDoc').hidden=false;
   chk.forEach(([k])=>$('f'+k).classList.add('chk1'));
-  info((j?(qr?'Dati letti e confermati dal QR.':'Dati letti con Claude, senza QR.'+(scanPg.length?' Se il QR è su un\'altra pagina, aggiungila qui sotto.':'')):qr?'Letto solo il QR ('+(res.error||'errore')+').':'Non sono riuscito a leggere i dati ('+(res.error||'errore')+'). Annulla e rifai la foto più vicina e dritta, oppure scrivi i dati: se annulli non resta salvato nulla.')+
+  info((j?(qr?'Dati letti e confermati dal QR.':'Dati letti, senza QR.'+(scanPg.length?' Se il QR è su un\'altra pagina, aggiungila qui sotto.':'')):qr?'Letto solo il QR ('+(res.error||'errore')+').':'Non sono riuscito a leggere i dati ('+(res.error||'errore')+'). Annulla e rifai la foto più vicina e dritta, oppure scrivi i dati: se annulli non resta salvato nulla.')+
     (scanPg.length>1?' Pagine: '+scanPg.length+'.':'')+(pending.rate.length>1?' Piano con '+pending.rate.length+' rate: verranno create tutte.':'')+(chk.length&&(j||qr)?' Da controllare: '+chk.map(x=>x[1]).join(', ')+'.':''));
 };
 
@@ -1573,6 +1645,9 @@ document.body.addEventListener('click',e=>{
   if(p){upsert({...bills.find(b=>b.id===p),st:'paid',paidAt:iso(new Date())});toast('Segnata come pagata. Allarme tolto dal calendario.','')}
   if(a){upsert({...bills.find(b=>b.id===a),st:'arch'})}
   if(v)openView(v,Number(t.dataset.i));
+  if(t.dataset.paok){upsert({...bills.find(b=>b.id===t.dataset.paok),npay:'-'});toast('Avviso tolto: resta tra le fatture da pagare.','')}
+  if(t.dataset.papaid){const b=bills.find(x=>x.id===t.dataset.papaid),w=payWarn(b);if(w&&w.paid){upsert({...b,st:'paid',paidAt:w.paid});toast('Segnata come pagata il '+esc(fmtD(w.paid))+'.','')}}
+  if(t.dataset.copy){navigator.clipboard?.writeText(t.dataset.copy).then(()=>toast('IBAN copiato.',''),()=>toast('Non riesco a copiare: tieni premuto sul numero.','warn'))}
   if(t.dataset.reopen){const b=bills.find(x=>x.id===t.dataset.reopen);upsert({...b,st:'open',paidAt:''});toast('<b>'+esc(b.cred)+'</b> è di nuovo da pagare.','')}
   if(t.dataset.edit)openEdit(bills.find(b=>b.id===t.dataset.edit));
   if(t.dataset.who!==undefined&&t.classList.contains('wh')){const b=bills.find(x=>x.id===t.dataset.who);const ids=[...people().map(p=>p.id),''];
@@ -1756,7 +1831,7 @@ function renderHub(){
   $('tConti').textContent=open.length?open.length+' da pagare'+(late.length?' · '+late.length+' scadut'+(late.length>1?'e':'a'):''):'Nessuna fattura aperta';
   $('tSpesa').textContent=sp.length?sp.length+' in lista':'Lista condivisa';
   const HD=bills.filter(b=>b.kind==='docu'&&b.st==='doc'),hdw=HD.filter(b=>['warn','exp'].includes(docState(b))).length;$('tDocs').textContent=HD.length?HD.length+(HD.length>1?' documenti':' documento')+(hdw?' · '+hdw+' da rinnovare':''):'Ricette, abbonamenti, passaporti';
-  renderNews();
+  renderNews();if(typeof renderSit==='function')renderSit();
   hubLoadToday();
 }
 const GO={
@@ -1892,7 +1967,7 @@ GO.note=()=>openNotes();
 /* ---------- Documenti di casa: scansione -> PDF -> Claude propone nome, tipo, persona, scadenza ---------- */
 const DCATS=['Identità','Salute','Abbonamenti','Auto','Casa','Assicurazioni','Previdenza','Scuola e figli','Garanzie','Lavoro','Altro'];
 const DCIC={'Identità':'🛂','Salute':'💊','Abbonamenti':'🎫','Auto':'🚗','Casa':'🏠','Assicurazioni':'🛡️','Scuola e figli':'🎒','Garanzie':'🧾','Lavoro':'💼','Altro':'📁'};
-let dcWho='all',dcCat='all',dcCur=null,scImgs=[],dcNewDocs=null,dcNewCards=null;
+let dcReadImgs=null,dcWho='all',dcCat='all',dcCur=null,scImgs=[],dcNewDocs=null,dcNewCards=null;
 /* immagini delle tessere salvate sul telefono (IndexedDB): si aprono anche senza internet */
 const idb=(()=>{let P;const db=()=>P||(P=new Promise((ok,ko)=>{const r=indexedDB.open('zhome',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
   const tx=(m,f)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('img',m),q=f(t.objectStore('img'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ko(t.error)}));
@@ -1981,7 +2056,7 @@ $('sDocu').addEventListener('click',e=>{
   const c=e.target.closest('[data-dct]');if(c){dcCat=c.dataset.dct;renderDocu();return}
   if(e.target.closest('a,details'))return;
   const wl=e.target.closest('[data-wl]');if(wl){openWallet(bills.find(x=>x.id===wl.dataset.wl));return}
-  const k=e.target.closest('[data-dced],[data-dcid]');if(k)openDocEd(bills.find(x=>x.id===(k.dataset.dced||k.dataset.dcid)));
+  const k=e.target.closest('[data-dced],[data-dcid]');if(k)(k.dataset.dced?openDocEd:openPol)(bills.find(x=>x.id===(k.dataset.dced||k.dataset.dcid)));
 });
 /* scansione: foto -> canvas (raddrizzata, ridotta, "effetto scanner") -> JPEG -> PDF fatto qui sul telefono */
 $('dcScan').onclick=()=>{scImgs=[];$('dcCam').click()};
@@ -1990,7 +2065,7 @@ $('dcFile').onclick=()=>$('dcPick').click();
 $('dcCam').onchange=async e=>{const F=[...e.target.files];e.target.value='';if(!F.length)return;await scAdd(F);openScan()};
 $('dcPick').onchange=async e=>{const F=[...e.target.files];e.target.value='';if(!F.length)return;
   const pdf=F.find(f=>f.type==='application/pdf');
-  if(pdf){dcUpload(await b64(pdf),'application/pdf');return}
+  if(pdf){if(pdf.size>9e6){toast('<b>PDF troppo grande</b> (max 9 MB).','warn');return}dcUpload(await b64(pdf),'application/pdf');return}
   scImgs=[];await scAdd(F);openScan()};
 /* ---- scanner: trova i bordi del documento, raddrizza (prospettiva), pulisce ombre e sfondo ---- */
 async function scAdd(F){for(const f of F){try{
@@ -2104,17 +2179,19 @@ function makePdf(pages){ // PDF minimo con una immagine JPEG per pagina, larghez
   return new Blob(parts,{type:'application/pdf'})}
 $('scGo').onclick=async()=>{if(!scImgs.length)return;$('scGo').disabled=true;$('scMsg').textContent='Creo la scansione…';
   await new Promise(r=>setTimeout(r,30));
-  try{const type=$('scType').value,bw=$('scBw').checked,P=scImgs.map(pg=>scPage(pg,type,bw)),pdf=makePdf(P);scImgs=[];$('sScan').classList.remove('on');
+  try{const type=$('scType').value,bw=$('scBw').checked,P=scImgs.map(pg=>scPage(pg,type,bw)),pdf=makePdf(P);dcReadImgs=scImgs.slice(0,8).map(pg=>scPage(pg,type,false,2300).url.split(',')[1]);scImgs=[];$('sScan').classList.remove('on');
     dcNewCards=type==='card'?P.slice(0,2).map(x=>x.url):null;dcUpload(await b64(pdf),'application/pdf')}
   catch(x){$('scMsg').textContent='Non riesco a creare il PDF: '+x.message;$('scGo').disabled=false}};
 async function dcUpload(data,mime){
   openDocEd(null);$('dcMsg').textContent='Salvo il PDF su Drive e lo faccio leggere a Claude…';$('dcSave').disabled=true;
-  const cards=dcNewCards;dcNewCards=null;$('dcWal').checked=!!cards;
-  try{const [r,...F]=await Promise.all([api('docRead',{data,mime,known:knownPar()}),...(cards||[]).map(u=>api('docRead',{data:u.split(',')[1],mime:'image/jpeg',noRead:true}))]);
+  const cards=dcNewCards;dcNewCards=null;const dcImgs=dcReadImgs;dcReadImgs=null;$('dcWal').checked=!!cards;
+  try{const [r,...F]=await Promise.all([api('docRead',{data,mime,known:knownPar(),...(dcImgs?{imgs:dcImgs}:{})}),...(cards||[]).map(u=>api('docRead',{data:u.split(',')[1],mime:'image/jpeg',noRead:true}))]);
     dcNewDocs=[{...r.doc,label:'Documento'},...F.map((x,i)=>{idb.put(x.doc.id,cards[i]);wlUrl[x.doc.id]=cards[i];return {...x.doc,label:i?'Retro':'Fronte'}})];
     fillDoc(r.fields||{});
     $('dcFiles').innerHTML=`<a href="${esc(r.doc.url)}" target="_blank" rel="noopener">Vedi il PDF</a>`;
-    $('dcMsg').textContent=r.fields?'Claude ha compilato i campi: controlla e salva.':'PDF salvato. Compila tu i campi ('+(r.error||'lettura non riuscita')+').'}
+    const bl=r.fields&&['fattura','richiamo','piano_pagamento'].includes(r.fields.tipo);
+    if(r.fields){const j=r.fields;scanLast={j,doc:r.doc,d:{cred:j.fornitore||'',iban:String(j.iban||'').replace(/\s/g,''),amt:cleanAmt(j.importo),due:validD(j.scadenza),ref:String(j.riferimento||'').replace(/\s/g,''),no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo,txt:[j.descrizione,j.testo].filter(Boolean).join(' · ')}};$('dcToBill').hidden=!bl}
+    $('dcMsg').textContent=bl?'Sembra una fattura da pagare: tocca "È una fattura da pagare" in fondo. Altrimenti salva qui come documento.':r.fields?'Ho letto il documento: controlla e salva.':'PDF salvato. Compila tu i campi ('+(r.error||'lettura non riuscita')+').'}
   catch(x){$('dcMsg').textContent=/Azione sconosciuta/.test(x.message)?'Il codice in Google va aggiornato (Code.gs) per salvare i documenti.':'Non riesco a salvare su Google: '+x.message;dcNewDocs=null}
   $('dcSave').disabled=false}
 function fillDoc(f){
@@ -2124,13 +2201,16 @@ function fillDoc(f){
   const prev=f.fornitore&&bills.filter(b=>b.kind==='docu'&&b.st==='doc'&&sameName(dcData(b).forn||'',f.fornitore)).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')))[0];
   const cat=DCATS.includes(f.categoria)&&f.categoria!=='Altro'?f.categoria:prev?dcData(prev).cat:f.categoria;if(DCATS.includes(cat))$('dcCat').value=cat;
   const pw=calPeople().find(p=>f.persona&&norm(f.persona).includes(norm(p.cred)));if(pw)$('dcWho').value=pw.id;
-  if(validD(f.scadenza)){$('dcDue').value=f.scadenza;const n=Number(f.avviso_giorni)||30,o=[...$('dcRem').options].map(x=>+x.value).filter(Boolean);$('dcRem').value=String(o.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a))}
-  if(f.note&&!$('dcNote').value)$('dcNote').value=f.note;
+  if(validD(f.scadenza)){$('dcDue').value=f.scadenza;const n={'Identità':180,'Abbonamenti':14,'Auto':90}[cat]||30,o=[...$('dcRem').options].map(x=>+x.value).filter(Boolean);$('dcRem').value=String(o.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a))}
+  if((f.note||f.descrizione)&&!$('dcNote').value)$('dcNote').value=f.note||f.descrizione;
+  const ls=v=>(Array.isArray(v)?v:v?[v]:[]).map(x=>String(x).replace(/\n/g,' ').trim()).filter(Boolean).join('\n');
+  $('dcCop').value=ls(f.copre);$('dcEsc').value=ls(f.non_copre);$('dcDis').value=ls(f.disdetta).replace(/\n/g,' · ');$('dcCon').value=ls(f.contatti).replace(/\n/g,' · ');
+  dcFull=/^s/i.test(f.polizza_completa||'');$('dcMore').open=!!(f.copre&&f.copre.length||f.non_copre&&f.non_copre.length);todoShow('dcTodo',f.azioni);
   const P=Array.isArray(f.parametri)?f.parametri.filter(x=>x&&x.nome&&x.valore):[];
   $('dcPar').value=P.map(x=>String(x.nome).replace(/[:\n]/g,' ')+': '+String(x.valore).replace(/\n/g,' ')).join('\n');
   $('dcDal').value=validD(f.valido_dal)||validD(f.data_documento)||(P.length?iso(today()):'');docDiff()}
 /* mostra prima di salvare quale scheda viene aggiornata e cosa cambia */
-let dcMt=null;
+let dcMt=null,dcFull=false;
 function docDiff(){dcMt=null;const box=$('dcDiff');box.hidden=true;$('dcUpdBox').hidden=true;if(dcCur)return;
   const P=parRead($('dcPar').value);if(!Object.keys(P).length)return;
   const m=docMatch({forn:$('dcForn').value.trim(),pol:$('dcPol').value.trim(),cat:$('dcCat').value,who:$('dcWho').value});if(!m)return;dcMt=m;
@@ -2144,12 +2224,14 @@ function docDiff(){dcMt=null;const box=$('dcDiff');box.hidden=true;$('dcUpdBox')
 let scanLast=null;
 function scanToDoc(){const L=scanLast;if(!L)return;pending={docs:[],rate:[]};formMode(null);$('sForm').classList.remove('on');
   openDocEd(null);dcNewDocs=[{...L.doc,label:'Documento'}];const j=L.j||{};
-  fillDoc({...j,titolo:j.titolo||[j.descrizione,j.fornitore].filter(Boolean).join(' – '),scadenza:j.tipo==='documento'?j.scadenza:'',note:j.note||j.descrizione||''});
+  fillDoc({...j,titolo:j.titolo||[j.descrizione,j.fornitore].filter(Boolean).join(' – '),scadenza:['documento','promemoria'].includes(j.tipo)?j.scadenza:'',note:j.note||j.descrizione||''});
   $('dcToBill').hidden=false;$('dcFiles').innerHTML=`<a href="${esc(L.doc.url)}" target="_blank" rel="noopener">Vedi il documento</a>`;
-  $('dcMsg').textContent='Non è una fattura: lo salvo tra i documenti. Controlla e salva.'}
+  $('dcMsg').textContent=j.tipo==='promemoria'?'È una cosa da ricordare: controlla le date qui sotto e salva. La lettera resta tra i documenti.':'Non è una fattura: lo salvo tra i documenti. Controlla e salva.'}
 $('fToDoc').onclick=scanToDoc;
 $('dcToBill').onclick=()=>{const L=scanLast;if(!L)return;dcNewDocs=null;$('sDocEd').classList.remove('on');pending={docs:[{...L.doc,label:'Fattura'}],rate:[]};
-  openForm({...L.d,kind:'fattura',due:L.d.due||'',who:cfg.me||''});$('fToDoc').hidden=false;info('Segnata come fattura da pagare: controlla importo e scadenza.')};
+  if(L.j&&String(L.j.non_pagare||'').trim())pending.npay=String(L.j.non_pagare).trim().slice(0,200);
+  openForm({...L.d,kind:['richiamo','piano_pagamento'].includes(L.d.kind)?L.d.kind:'fattura',due:L.d.due||'',who:cfg.me||''});todoShow('fTodo',L.j&&L.j.azioni);if(L.j&&Array.isArray(L.j.rate))pending.rate=L.j.rate.map(r=>({due:validD(r.scadenza),amt:parseFloat(cleanAmt(r.importo))})).filter(r=>r.due&&r.amt>0);
+  $('fToDoc').hidden=false;info('Segnata come fattura da pagare: controlla importo e scadenza.')};
 function openDocEd(b){
   dcCur=b||null;dcNewDocs=null;const d=b?dcData(b):{};
   $('dcT').textContent=b?'Modifica documento':'Nuovo documento';$('dcMsg').textContent='';
@@ -2158,7 +2240,7 @@ function openDocEd(b){
   $('dcWho').innerHTML='<option value="">Famiglia</option>'+calPeople().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('');$('dcWho').value=b?(b.who||''):(dcWho!=='all'?dcWho:'');
   $('dcFiles').innerHTML=b?b.docs.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">Vedi ${/^image\//.test(f.mime||'')?esc((f.label||'immagine').toLowerCase()):'il PDF'}</a>`).join(''):'';
   $('dcDel').hidden=!b;$('dcDel').textContent=b&&b.st==='del'?'Ripristina':'Archivia';
-  $('dcForn').value=d.forn||'';$('dcPol').value=d.pol||'';$('dcPar').value=parText(actPar(d));$('dcDal').value='';$('dcToBill').hidden=true;$('dcUpd').checked=true;docDiff();
+  $('dcForn').value=d.forn||'';$('dcPol').value=d.pol||'';$('dcPar').value=parText(actPar(d));$('dcDal').value='';$('dcToBill').hidden=true;$('dcUpd').checked=true;$('dcCop').value=(d.copre||[]).join('\n');$('dcEsc').value=(d.escl||[]).join('\n');$('dcDis').value=d.disd||'';$('dcCon').value=d.cont||'';dcFull=false;$('dcMore').open=!!(b&&(d.copre||[]).length);todoShow('dcTodo');docDiff();
   $('sDocEd').classList.add('on')}
 $('dcCancel').onclick=()=>{discard(dcNewDocs);dcNewDocs=null;$('sDocEd').classList.remove('on')};
 $('dcDue').oninput=()=>{if($('dcDue').value&&$('dcRem').value==='0')$('dcRem').value=$('dcCat').value==='Identità'?'180':'30'};
@@ -2173,12 +2255,206 @@ $('dcForm').onsubmit=e=>{e.preventDefault();
   const nd=$('dcDue').value,due=upd&&(!nd||(upd.due&&upd.due>nd))?upd.due:nd;
   const b={...(base||{id:'dc'+Date.now().toString(36),kind:'docu',st:'doc',amt:0,hist:[],docs:dcNewDocs}),...(docs?{docs}:{}),cred:upd?upd.cred:$('dcTitle').value.trim(),due,who:$('dcWho').value,
     txt:JSON.stringify({...old,cat:$('dcCat').value,note:upd?(old.note||$('dcNote').value.trim()):$('dcNote').value.trim(),avviso:upd&&!nd?old.avviso||0:Number($('dcRem').value)||0,wallet:upd?!!old.wallet||$('dcWal').checked:$('dcWal').checked,
-      forn:$('dcForn').value.trim()||old.forn||'',pol:$('dcPol').value.trim()||old.pol||'',ver:vSort(V).slice(-40)})};
-  dcNewDocs=null;
-  saveMany([b]);$('sDocEd').classList.remove('on');renderDocu();
+      ...covOf(upd?old:null,{copre:lines('dcCop'),escl:lines('dcEsc'),disd:$('dcDis').value.trim(),cont:$('dcCon').value.trim()},dcFull,upd&&verOf(old).some(v=>v.doc&&v.dal&&$('dcDal').value&&v.dal>$('dcDal').value)),mail:undefined,az:undefined,forn:$('dcForn').value.trim()||old.forn||'',pol:$('dcPol').value.trim()||old.pol||'',ver:vSort(V).slice(-40)})};
+  todoSave('dcTodo',b.who,b.cred,dcNewDocs||[]);const nd1=dcNewDocs;dcNewDocs=null;
+  saveMany([b]).then(ok=>ok&&nd1&&docText(nd1,true));$('sDocEd').classList.remove('on');renderDocu();
   toast('<b>'+(upd?'Scheda aggiornata: '+esc(b.cred)+'.':'Documento salvato.')+'</b>'+(b.due?' Avvisi nel calendario Famiglia.':''),'ok')};
 $('dcDel').onclick=()=>{if(!dcCur)return;saveMany([{...dcCur,st:dcCur.st==='del'?'doc':'del'}]);$('sDocEd').classList.remove('on');renderDocu()};
 GO.docu=GO.docs=()=>openDocu();
+
+/* ---------- storico dei conti: tutti i movimenti degli estratti conto (anche 2-3 anni) ----------
+   Foglio Google "Movimenti", copia sul telefono. Riga: [data, importo (uscita < 0), nome, testo con riferimenti, persona].
+   CSV e camt.053 (XML) si leggono sul telefono, esatti; i PDF li legge Claude e si controlla che i saldi tornino. */
+const cents=v=>Math.round(Math.abs(Number(v))*100);
+function movSet(L){mov=L||[];movIdx=new Map();mov.forEach(m=>{m.k=norm(m[2]+' '+m[3]);m.w=' '+plain(m[2]+' '+m[3]).replace(/[^a-z0-9]+/g,' ')+' ';if(m[1]<0){const c=cents(m[1]);movIdx.has(c)?movIdx.get(c).push(m):movIdx.set(c,[m])}});movAssign()}
+const movSure=(m,b)=>{const r=norm(b.ref),n=norm(b.no);return (r.length>=10&&m.k.includes(r))||(b.kind!=='ric'&&n.length>=5&&/\d{4}/.test(n)&&m.k.includes(n)&&movName(m,b))};
+const movName=(m,b)=>{const c=coreWords(b.cred);if(!c.length)return false;const i=c.findIndex(w=>w.length>=3);return i>=0&&c.slice(0,i+(c[i].length<5&&c[i+1]?2:1)).every(w=>m.w.includes(' '+w+' '))||(b.iban&&m.k.includes(norm(b.iban)))||sameName(m[2],b.cred)};
+/* abbonamenti: importo uguale ogni mese, quindi vale solo un pagamento vicino alla scadenza */
+const early=b=>(movIdx.get(cents(b.amt))||[]).filter(m=>movName(m,b)).length>2?-20:-45;
+const gap=(a,z)=>Math.round((parseD(a)-parseD(z))/864e5);
+/* ogni movimento vale per una fattura sola: prima i riferimenti esatti, poi le pagate, poi quelle aperte */
+function movAssign(){movMap=new Map();movUsed=new Set();if(!mov.length)return;
+  const B=bills.filter(b=>!NOPAY.includes(b.kind)&&Number(b.amt)>0),take=(b,m,sure)=>{movMap.set(b.id,{m,sure});movUsed.add(m)},free=b=>(movIdx.get(cents(b.amt))||[]).filter(m=>!movUsed.has(m));
+  B.forEach(b=>{const m=free(b).find(m=>movSure(m,b));if(m&&!(b.st==='replaced'||b.st==='arch'))take(b,m,true)});
+  const near=(b,ref,a,z)=>free(b).filter(m=>movName(m,b)&&gap(m[0],ref)>=a&&gap(m[0],ref)<=z).sort((x,y)=>Math.abs(gap(x[0],ref))-Math.abs(gap(y[0],ref)))[0];
+  B.filter(b=>b.st==='paid'&&!movMap.has(b.id)).forEach(b=>{const m=near(b,String(b.paidAt||b.due).slice(0,10),-25,25);if(m)take(b,m,false)});
+  B.filter(b=>b.st==='open'&&!movMap.has(b.id)).sort((x,y)=>String(x.due).localeCompare(String(y.due))).forEach(b=>{const m=near(b,b.due,early(b),early(b)<-20?150:60);if(m)take(b,m,false)})}
+function movFor(b){if(b.id&&movMap.has(b.id))return movMap.get(b.id);if(b.id||!mov.length)return null;
+  const L=(movIdx.get(cents(b.amt))||[]),s=L.find(m=>movSure(m,b));if(s)return {m:s,sure:true};
+  const F=L.filter(m=>!movUsed.has(m)&&movName(m,b)&&(b.noDue?gap(m[0],iso(today()))>=-150:b.due&&gap(m[0],b.due)>=early(b)&&gap(m[0],b.due)<=(early(b)<-20?150:60))).sort((x,y)=>String(y[0]).localeCompare(String(x[0])));
+  return F.length?{m:F[0],sure:false}:null}
+const movTxt=x=>chf(Math.abs(x.m[1]))+(pName(x.m[4])?' usciti dal conto di '+pName(x.m[4]):' usciti dal conto')+' il '+fmtD(x.m[0]);
+function movCover(who){const D=mov.filter(m=>who===undefined||m[4]===who).map(m=>m[0]).sort();if(!D.length)return null;
+  const H=new Set(D.map(d=>d.slice(0,7))),miss=[];for(let d=D[0].slice(0,7)+'-01';d.slice(0,7)<=D[D.length-1].slice(0,7);d=addMonths(d,1,1))if(!H.has(d.slice(0,7)))miss.push(meseAnno(d));
+  return {a:D[0],z:D[D.length-1],n:D.length,miss}}
+async function movLoad(n){if(!n)return;const c=await idb.get('mov');if(c&&c.n===n&&c.L){if(mov.length!==n){movSet(c.L);render()}return}
+  try{const L=(await api('movList')).rows;await idb.put('mov',{n:L.length,L});movSet(L);render()}catch(e){if(c&&c.L){movSet(c.L);render()}}}
+/* tutto quello che si sa del fornitore, mostrato sotto il verdetto dopo la foto */
+function storia(n){const S=bills.filter(b=>!NOPAY.includes(b.kind)&&((n.iban&&norm(b.iban)===norm(n.iban))||sameName(b.cred,n.cred))),out=[];
+  const P=S.filter(b=>b.st==='paid').sort((a,b)=>String(b.paidAt||b.due).localeCompare(String(a.paidAt||a.due))),O=S.filter(b=>b.st==='open'&&b.kind!=='rata'),T=S.filter(b=>b.kind==='rata');
+  if(P.length)out.push('Pagate: '+P.length+', ultima '+chf(P[0].amt)+' il '+fmtD(String(P[0].paidAt||P[0].due).slice(0,10)));
+  if(O.length)out.push('Ancora da pagare: '+O.length+', '+chf(O.reduce((s,b)=>s+Number(b.amt),0)));
+  if(T.length)out.push('Piano di pagamento: '+T.filter(b=>b.st==='paid').length+' rate pagate su '+T.length);
+  if(mov.length){const M=mov.filter(m=>m[1]<0&&movName(m,n)).sort((a,b)=>b[0].localeCompare(a[0])),c=movCover();
+    out.push(M.length?'Dai conti: '+(M.length>1?M.length+' pagamenti, ultimi ':'1 pagamento: ')+M.slice(0,3).map(m=>chf(-m[1])+' il '+fmtD(m[0])).join(', '):'Dai conti ('+fmtD(c.a)+' – '+fmtD(c.z)+'): nessun pagamento a questo nome')}
+  else out.push('Estratti conto non caricati: ho controllato solo le fatture nell\'app');
+  return '<br><small>'+out.map(esc).join('<br>')+'</small>'}
+/* piano di pagamento già inserito? */
+const planOld=n=>{const R=bills.filter(b=>b.kind==='rata'&&b.st!=='arch'&&sameName(b.cred,n.cred));return (n.rate||[]).map(r=>R.find(b=>Math.abs(Number(b.amt)-r.amt)<0.01&&Math.abs(days(b.due)-days(r.due))<=5)).filter(Boolean)};
+
+/* ---- lettura dei file ---- */
+const movNum=v=>{const t=String(v??'').trim();if(!/\d/.test(t))return NaN;return (/^[-–−(]|[-–−]$/.test(t.replace(/^(CHF|EUR)\s*/i,''))?-1:1)*Number(cleanAmt(t))};
+const movDate=v=>{const t=String(v||'').trim();let m=/^(\d{4})-(\d\d)-(\d\d)/.exec(t);if(m)return m[0];m=/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})/.exec(t);return m?(m[3].length===2?'20'+m[3]:m[3])+'-'+pad(+m[2])+'-'+pad(+m[1]):''};
+function csvRows(t,sep){const R=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===sep){r.push(c);c=''}else if(x==='\n'){r.push(c);R.push(r);r=[];c=''}else if(x!=='\r')c+=x}if(c||r.length){r.push(c);R.push(r)}return R}
+function movCsv(t){const H={d:/^(dat[aeu]m?\b|buchungsdatum|data (di )?(registrazione|contab)|date\b|booking)/,c:/gutschrift|accredit|cr[eé]dit|entrat/,x:/lastschrift|belastung|addebit|d[eé]bit|uscit/,a:/^(importo|betrag|montant|amount)/};
+  for(const sep of [';','\t',',']){const R=csvRows(t.replace(/^\ufeff/,''),sep);
+    const h=R.findIndex(r=>{const p=r.map(c=>plain(c).trim());return p.some(c=>H.d.test(c))&&(p.some(c=>H.a.test(c))||(p.some(c=>H.c.test(c))&&p.some(c=>H.x.test(c))))});if(h<0)continue;
+    const p=R[h].map(c=>plain(c).trim()),f=k=>p.findIndex(c=>H[k].test(c)),iD=f('d'),iC=f('c'),iX=f('x'),iA=f('a'),skip=new Set([iD,iC,iX,iA]);
+    p.forEach((c,i)=>{if(/saldo|solde|balance|valut|wert|label|categor|kategor|divis|w[aä]hrung|monnaie/.test(c))skip.add(i)});
+    const out=[];R.slice(h+1).forEach(r=>{const d=movDate(r[iD]);if(!d)return;let a=NaN;if(iX>=0&&movNum(r[iX]))a=-Math.abs(movNum(r[iX]));else if(iC>=0&&movNum(r[iC]))a=Math.abs(movNum(r[iC]));else if(iA>=0)a=movNum(r[iA]);
+      if(!a)return;const tx=r.filter((c,i)=>!skip.has(i)&&c.trim()).join(' ').replace(/\s+/g,' ').trim();out.push([d,a,'',tx.slice(0,400)])});
+    if(out.length)return out}
+  return null}
+function movXml(t){const X=new DOMParser().parseFromString(t,'text/xml'),g=(e,n)=>e?[...e.getElementsByTagNameNS('*',n)]:[],tx=(e,...P)=>{let c=e;for(const n of P){c=g(c,n)[0];if(!c)return ''}return c.textContent.trim()};const out=[];
+  g(X,'Ntry').forEach(N=>{const d=(tx(N,'BookgDt')||tx(N,'ValDt')).slice(0,10),sg=e=>tx(e,'CdtDbtInd')==='DBIT'?-1:1,T=g(N,'TxDtls'),all=T.length>1&&T.every(x=>Number(tx(x,'Amt')))?T:[N];
+    all.forEach(e=>{const a=Number(tx(e,'Amt')),s=tx(e,'CdtDbtInd')?sg(e):sg(N);if(!d||!a)return;const nm=s<0?tx(e,'Cdtr','Nm'):tx(e,'Dbtr','Nm');
+      out.push([d,s*a,nm,[tx(e,'CdtrRefInf','Ref'),g(e,'Ustrd').map(x=>x.textContent).join(' '),tx(e,s<0?'CdtrAcct':'DbtrAcct','IBAN'),tx(N,'AddtlNtryInf')].filter(Boolean).join(' ').slice(0,400)])})});
+  return out.length?out:null}
+async function movAi(o,say){let raw='';for(let i=0;i<25;i++){say(i);const r=await api('movRead',{...o,tail:raw.slice(-700)});raw+=(raw&&!raw.endsWith('\n')?'\n':'')+r.text;if(r.done)break;if(i===24)throw new Error('estratto troppo lungo: dividilo per mesi')}
+  const S=[],out=[];raw.split('\n').forEach(l=>{const c=l.split('|').map(x=>x.trim());if(c[0]==='S'){S.push([Number(c[1]),Number(c[2])]);return}const d=movDate(c[0]),a=Number(c[1]);if(d&&a)out.push([d,a,c[2]||'',(c[3]||'').slice(0,400)])});
+  const s=S.find(x=>x.every(v=>!isNaN(v))),sum=out.reduce((t,r)=>t+r[1],0);return {L:out,ok:s?Math.abs(s[0]+sum-s[1])<0.02:null}}
+async function movFile(f,say){
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>9e6)throw new Error('PDF oltre 9 MB');return movAi({data:await b64(f)},say)}
+  const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(buf);
+  const L=/^\s*(\ufeff)?</.test(t)?movXml(t):movCsv(t);return L?{L,ok:null}:movAi({text:t.slice(0,150000)},say)}
+$('iHist').onclick=async()=>{const fs=[...$('iFiles').files],m=$('iMsg');if(!fs.length){m.textContent='Scegli prima i file.';return}
+  const who=$('iWho').value,out=[];m.classList.add('busy');$('iHist').disabled=$('iGo').disabled=true;let n=0;
+  for(const [i,f] of fs.entries()){const say=k=>m.textContent=`File ${i+1} di ${fs.length}: ${f.name}`+(k?', pezzo '+(k+1):'')+'… tieni aperta l\'app.';say(0);
+    try{const r=await movFile(f,say);if(!r.L.length)throw new Error('nessun movimento trovato');const j=await api('movAdd',{rows:r.L,who});n=j.n;const D=r.L.map(x=>x[0]).sort();
+      out.push((r.ok===false?'⚠️ ':'✅ ')+f.name+': '+j.added+' nuovi, '+(r.L.length-j.added)+' già presenti, dal '+fmtD(D[0])+' al '+fmtD(D[D.length-1])+(r.ok===false?'. I saldi non tornano: qualche movimento può mancare, meglio il CSV':''))}
+    catch(e){out.push('❌ '+f.name+': '+(/sconosciuta/.test(e.message)?'prima va aggiornato il codice in Google (Code.gs)':e.message))}}
+  if(n)await movLoad(n);m.classList.remove('busy');m.textContent='';$('iHist').disabled=$('iGo').disabled=false;
+  $('iOut').innerHTML='<h3 class="bh">Storico caricato</h3>'+out.map(x=>`<p class="hint">${esc(x)}</p>`).join('')+movSum()};
+function movSum(){const h=people().map(p=>{const c=movCover(p.id);return c?`<p class="hint"><b>${esc(p.cred)}</b>: ${c.n} movimenti dal ${esc(fmtD(c.a))} al ${esc(fmtD(c.z))}.${c.miss.length?' Mancano: '+esc(c.miss.slice(0,12).join(', '))+'.':''}</p>`:''}).join('');
+  const W=bills.filter(b=>b.st==='open'&&movMap.has(b.id)&&movMap.get(b.id).sure);
+  return (h?'<h3 class="bh">Cosa so dei conti</h3>'+h:'')+(W.length?`<p class="hint"><b>${W.length>1?W.length+' fatture aperte risultano già pagate':'1 fattura aperta risulta già pagata'}:</b> ${esc(W.slice(0,5).map(b=>b.cred+' '+chf(b.amt)).join(', '))}</p><div class="btns"><button type="button" class="pri" id="iPaid">${W.length>1?'Segnale tutte come pagate':'Segnala come pagata'}</button></div>`:'')}
+$('iOut').addEventListener('click',e=>{if(e.target.id!=='iPaid')return;const W=bills.filter(b=>b.st==='open'&&movMap.has(b.id)&&movMap.get(b.id).sure);
+  saveMany(W.map(b=>({...b,st:'paid',paidAt:movMap.get(b.id).m[0]})));$('sImp').classList.remove('on');toast('<b>'+W.length+(W.length>1?' fatture segnate come pagate':' fattura segnata come pagata')+'</b>, con la data del conto.','')});
+
+/* ---------- coperture: una modifica aggiunge, una polizza completa sostituisce, un documento più vecchio non tocca nulla ---------- */
+const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,40);
+function covOf(old,n,full,older){if(!old)return n;const has=(old.copre||[]).length||(old.escl||[]).length;
+  if(older&&has)return {copre:old.copre||[],escl:old.escl||[],disd:old.disd||n.disd,cont:old.cont||n.cont};
+  const uni=(a,b)=>full&&b.length?b:[...(a||[]),...b.filter(x=>!(a||[]).some(y=>norm(y)===norm(x)))].slice(0,40);
+  return {copre:uni(old.copre,n.copre),escl:uni(old.escl,n.escl),disd:n.disd||old.disd||'',cont:n.cont||old.cont||''}}
+
+/* documenti arrivati per mail: se riguardano una scheda esistente la aggiornano, invece di crearne una seconda */
+function processMailDocs(){
+  const out=[],msg=[];let todo=0;
+  bills.filter(b=>b.kind==='docu'&&b.st==='doc'&&dcData(b).mail).forEach(m=>{const d=dcData(m);todo+=(d.az||[]).length;
+    const keep=bills;bills=bills.filter(x=>x.id!==m.id&&!dcData(x).mail);const t0=docMatch({forn:d.forn,pol:d.pol,cat:d.cat,who:m.who||''});bills=keep;
+    const t=t0&&(out.find(x=>x.id===t0.id)||t0);
+    if(!t){const {mail,piena,...c}=d;out.push({...m,txt:JSON.stringify({...c,az:c.az&&c.az.length?c.az:undefined})});return}
+    const o=dcData(t),dal=((d.ver||[])[0]||{}).dal||'',older=verOf(o).some(v=>v.doc&&v.dal&&dal&&v.dal>dal),i=out.findIndex(x=>x.id===t.id);
+    const n={...t,docs:[...m.docs,...t.docs],due:m.due&&(!t.due||m.due>t.due)?m.due:t.due,txt:JSON.stringify({...o,...covOf(o,{copre:d.copre||[],escl:d.escl||[],disd:d.disd||'',cont:d.cont||''},d.piena,older),pol:o.pol||d.pol||'',ver:vSort([...(o.ver||[]),...(d.ver||[])]).slice(-40),az:[...(o.az||[]),...(d.az||[])].slice(0,12)})};
+    i<0?out.push(n):out[i]=n;out.push({...m,st:'merged',docs:[],due:'',txt:'{}'});msg.push(esc(t.cred)+' aggiornata')});
+  if(!out.length)return;saveMany(out);
+  toast('<b>Documenti da Gmail sistemati.</b> '+(msg.join(' · ')||out.length+' nuovi')+(todo?'. Ci sono date da confermare: vedi la pagina principale.':'.'),'')}
+
+/* ---------- cose da ricordare trovate nel testo: si confermano, poi vanno nel calendario Famiglia (senza data: nelle note) ---------- */
+const todoOk=A=>(Array.isArray(A)?A:[]).filter(a=>a&&String(a.titolo||'').trim()).slice(0,6);
+function todoShow(id,A){const L=todoOk(A),h=$(id);h.hidden=!L.length;
+  h.innerHTML=L.length?'<b>📅 Da mettere in programma</b>'+L.map(a=>`<div class="tr" data-l="${esc(a.luogo||'')}" data-n="${esc(a.nota||'')}"><input type="checkbox" aria-label="Metti in programma"${validD(a.data)&&days(a.data)<0?'':' checked'}><input class="tt" value="${esc(a.titolo)}" aria-label="Cosa"><div class="td"><input type="date" value="${esc(validD(a.data))}" aria-label="Data"><input type="time" value="${/^\d\d:\d\d$/.test(a.ora||'')?a.ora:''}" aria-label="Ora"></div></div>`).join('')+'<p style="margin:8px 0 0;font-size:13px">Con la data va nel calendario Famiglia, senza data nelle note.</p>':''}
+async function todoSave(id,who,from,docs){
+  const L=[...$(id).querySelectorAll('.tr')].filter(r=>r.querySelector('[type=checkbox]').checked).map(r=>({t:r.querySelector('.tt').value.trim(),d:r.querySelector('[type=date]').value,h:r.querySelector('[type=time]').value,l:r.dataset.l,n:r.dataset.n})).filter(a=>a.t);
+  $(id).hidden=true;$(id).innerHTML='';if(!L.length)return;
+  const url=((docs||[])[0]||{}).url||'',note=a=>[a.n,'Da: '+from,url].filter(Boolean).join('\n');let ok=0;const ko=[];
+  for(const a of L){if(a.d)try{
+      const nx=parseD(a.d);nx.setDate(nx.getDate()+1);const E=(await api('calList',{from:a.d,to:iso(nx)})).events||[];
+      if(!E.some(e=>norm(e.title)===norm(a.t)))await api('calSave',{ev:{id:'',rec:false,title:a.t,who:who||'',cat:'',color:pCol(who||'')[0],sd:a.d,ed:a.d,st:a.h||'',et:'',rep:'',until:'',rem:days(a.d)>1?1440:60,loc:a.l||'',notes:note(a)}});
+      ok++;continue}catch(e){}
+    ko.push(a)}
+  // senza data, o calendario non raggiungibile: nota fissata in alto, così non va persa
+  if(ko.length)saveMany(ko.map((a,i)=>({id:'nt'+Date.now().toString(36)+i,kind:'nota',st:'cat',amt:0,due:'',docs:[],hist:[],who:who||'',cred:a.t,txt:JSON.stringify({body:note(a),items:[],cat:'Casa',pin:true,date:a.d,ev:''})})));
+  hubTodayAt=0;toast('<b>In programma:</b> '+[ok?ok+(ok>1?' date':' data')+' nel calendario Famiglia':'',ko.length?ko.length+' nelle note'+(ko.some(a=>a.d)?' (calendario non raggiungibile)':''):''].filter(Boolean).join(', ')+'.','')}
+
+/* ---------- testo completo: letto in sottofondo dopo il salvataggio, un pezzo alla volta ---------- */
+let txBusy=false;const txQ=[];
+async function docText(docs,saved){
+  (docs||[]).filter(d=>d&&d.id&&!['Fronte','Retro'].includes(d.label)).forEach(d=>txQ.push(d.id));if(txBusy||!cfg.url)return;txBusy=true;
+  if(!saved)await new Promise(r=>setTimeout(r,8000)); // la riga deve prima arrivare su Google
+  let bad=0;
+  while(txQ.length){const id=txQ.shift();try{for(let i=0;i<17;i++){const r=await api('fullText',{id});if(r.done)break}}catch(e){bad++;if(/sconosciuta/.test(e.message)){txQ.length=0}}
+    if($('dcTxt')&&!$('dcTxt').hidden)$('dcTxt').textContent=txQ.length?'Leggo i testi… ne mancano '+txQ.length:'Testi letti'+(bad?', '+bad+' non riusciti':'')}
+  txBusy=false;txCheck()}
+/* documenti salvati prima di questa funzione: si leggono con un tocco */
+let txMiss=[];
+async function txCheck(){if(!cfg.url||txBusy)return;try{const H=new Set((await api('textIds')).ids);
+  txMiss=bills.filter(b=>b.kind==='docu'&&b.st==='doc').flatMap(b=>b.docs.filter(d=>!['Fronte','Retro'].includes(d.label)&&!H.has(d.id)));
+  $('dcTxt').hidden=!txMiss.length;$('dcTxt').textContent='Leggi il testo completo di '+txMiss.length+(txMiss.length>1?' documenti':' documento')}catch(e){}}
+$('dcTxt').onclick=()=>{if(txBusy)return;$('dcTxt').textContent='Leggo i testi… ne mancano '+txMiss.length;docText(txMiss,true)};
+{const o=openDocu;openDocu=()=>{o();txCheck()}}
+
+/* ricerca nel testo completo (sul foglio Google), mezzo secondo dopo l'ultima lettera */
+let txT=0,txRes={q:'',L:[]};
+function txtFind(){clearTimeout(txT);const q=$('qs').value.trim();if(q.length<4||!cfg.url)return;
+  txT=setTimeout(async()=>{try{const L=(await api('find',{q})).hits;if($('qs').value.trim()!==q)return;txRes={q,L};renderSearch()}catch(e){}},500)}
+function txtHits(q,shown){if(txRes.q!==q)return '';const S=new Set(shown.map(b=>b.id)),R=[];
+  txRes.L.forEach(h=>{const b=bills.find(x=>x.st!=='del'&&x.docs.some(d=>d.id===h.id));if(b&&!S.has(b.id)){S.add(b.id);R.push([b,h])}});
+  return R.length?`<div class="lg"><h3>🔎 Trovato nel testo (${R.length})</h3><div class="lb">`+R.map(([b,h])=>`<div class="li"><b>${esc(b.cred)}</b><span class="la">${b.kind==='docu'?`<button class="ed" data-srd="${esc(b.id)}">Apri scheda</button>`:`<button class="ed" data-v="${esc(b.id)}" data-i="${b.docs.findIndex(d=>d.id===h.id)}">Apri</button>`}</span><span class="d2">…${esc(h.s)}…</span></div>`).join('')+'</div></div>':''}
+
+/* domande: risposta solo da ciò che è scritto nei documenti */
+async function askDocs(q,ids,box){q=q.trim();if(!q)return;box.hidden=false;box.textContent='Cerco nei documenti…';
+  try{const r=await api('ask',{question:q,ids});box.innerHTML=esc(r.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'<br><small>Per un sinistro fa sempre fede la polizza: chiedi conferma all\'assicurazione.</small>'}
+  catch(e){box.textContent=/sconosciuta/.test(e.message)?'Prima va aggiornato il codice in Google (Code.gs).':'Non riesco a rispondere: '+e.message}}
+$('daAsk').onsubmit=e=>{e.preventDefault();askDocs($('daQ').value,[],$('daA'))};
+$('poAsk').onsubmit=e=>{e.preventDefault();askDocs($('poQ').value,poCur.docs.map(d=>d.id),$('poA'))};
+
+/* ---------- scheda da leggere: cosa copre, cosa no, parametri, disdetta, contatti, fatture e documenti collegati ---------- */
+let poCur=null;
+function openPol(b){if(!b)return;poCur=b;const d=dcData(b),ass=['Assicurazioni','Previdenza','Garanzie'].includes(d.cat);
+  const ul=(t,L,no)=>L&&L.length?`<h3>${t}</h3><ul>`+L.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':no?`<h3>${t}</h3><p>${no}</p>`:'';
+  const p=(t,x)=>x?`<h3>${t}</h3><p>${esc(x)}</p>`:'';
+  const tel=t=>esc(t).replace(/(\+?\d[\d ]{8,}\d)/g,m=>`<a href="tel:${m.replace(/ /g,'')}">${m}</a>`);
+  const F=d.forn?bills.filter(x=>!NOPAY.includes(x.kind)&&['open','auto','paid'].includes(x.st)&&sameName(x.cred,d.forn)).sort((x,y)=>String(y.due).localeCompare(String(x.due))):[];
+  $('poT').textContent=b.cred;$('poQ').value='';$('poA').hidden=true;
+  $('poBody').innerHTML=`<div class="dcc pos1"><div class="meta"><span>${esc(d.cat||'Altro')}</span><span>${esc(docWho(b.who)||'Famiglia')}</span>${dcBadge(b)}</div>
+    ${d.forn||d.pol?`<p>${esc([d.forn,d.pol?'n. '+d.pol:''].filter(Boolean).join(' · '))}</p>`:''}
+    ${ul('✅ Cosa copre',d.copre,ass?'Non ancora letto. Tocca "Rileggi il documento".':'')}${ul('🚫 Cosa non copre',d.escl)}
+    ${verOf(d).length?'<h3>Dati attivi</h3>'+parHtml(d):''}${p('Disdetta',d.disd)}${d.cont?`<h3>Contatti</h3><p>${tel(d.cont)}</p>`:''}${p('Note',d.note)}
+    ${F.length?'<h3>Fatture dello stesso fornitore</h3><ul>'+F.slice(0,6).map(x=>`<li>${esc(chf(x.amt))}: ${esc(stWord(x))}</li>`).join('')+(F.length>6?`<li>e altre ${F.length-6}</li>`:'')+'</ul>':''}
+    <h3>Documenti</h3><ul>${b.docs.map(f=>`<li>${/^https:/.test(f.url||'')?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label||'Documento')} del ${esc(fmtD(f.at))}</a>`:esc(f.label||'Documento')}</li>`).join('')||'<li>Nessuno</li>'}</ul></div>`;
+  $('poRe').hidden=!b.docs.length;$('sPol').classList.add('on')}
+$('poClose').onclick=()=>$('sPol').classList.remove('on');
+$('poEd').onclick=()=>{$('sPol').classList.remove('on');openDocEd(bills.find(x=>x.id===poCur.id))};
+/* rilettura: riempie il modulo, si salva solo dopo il controllo */
+$('poRe').onclick=async()=>{const b=bills.find(x=>x.id===poCur.id),bt=$('poRe'),D=b.docs.filter(d=>!['Fronte','Retro'].includes(d.label))[0]||b.docs[0];
+  bt.disabled=true;bt.textContent='Leggo…';
+  try{const r=await api('reread',{id:D.id,known:knownPar()});if(!r.fields)throw new Error(r.error||'lettura non riuscita');const f=r.fields,d=dcData(b);
+    $('sPol').classList.remove('on');openDocEd(b);const uni=(o,n)=>[...new Set([...(o||[]),...(Array.isArray(n)?n:[]).map(String)])].join('\n'),full=/^s/i.test(f.polizza_completa||'');
+    $('dcCop').value=uni(full?[]:d.copre,f.copre);$('dcEsc').value=uni(full?[]:d.escl,f.non_copre);
+    if(!$('dcDis').value)$('dcDis').value=String(f.disdetta||'');if(!$('dcCon').value)$('dcCon').value=String(f.contatti||'');if(!$('dcForn').value)$('dcForn').value=f.fornitore||'';if(!$('dcPol').value)$('dcPol').value=f.numero_polizza||'';
+    const P=parRead($('dcPar').value);(Array.isArray(f.parametri)?f.parametri:[]).forEach(x=>{if(x&&x.nome&&x.valore&&!Object.keys(P).some(k=>pKey(k)===pKey(x.nome)))P[String(x.nome).replace(/[:\n]/g,' ')]=String(x.valore).replace(/\n/g,' ')});
+    $('dcPar').value=Object.entries(P).map(([k,v])=>k+': '+v).join('\n');$('dcMore').open=true;todoShow('dcTodo',f.azioni);
+    $('dcMsg').textContent='Riletto: ho aggiunto quello che mancava, i dati che c\'erano restano. Controlla e salva.'}
+  catch(e){toast('<b>Non riletto:</b> '+esc(e.message),'warn');$('sPol').classList.remove('on')}
+  bt.disabled=false;bt.textContent='Rileggi il documento'};
+
+/* ---------- "Da sapere": il punto della situazione nella pagina principale ---------- */
+function renderSit(){const O=bills.filter(b=>b.st==='open'&&!NOPAY.includes(b.kind)),L=[],pl=(n,a,b)=>n+' '+(n===1?a:b),sum=A=>chf(A.reduce((s,b)=>s+Number(b.amt||0),0));
+  const W=O.filter(b=>(payWarn(b)||{}).hard),ok=O.filter(b=>!W.includes(b)),R=ok.filter(b=>remLvl(b)),S=ok.filter(b=>!remLvl(b)&&days(b.due)<0),N=ok.filter(b=>!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7);
+  if(W.length)L.push(['conti','🚫 <b>Non pagare</b> '+esc(W.slice(0,2).map(b=>b.cred).join(', '))+(W.length>2?' e altre '+(W.length-2):'')]);
+  if(R.length)L.push(['conti','🔴 <b>'+pl(R.length,'richiamo','richiami')+'</b> da pagare subito, '+esc(sum(R))]);
+  if(S.length)L.push(['conti','🟠 <b>'+pl(S.length,'fattura scaduta','fatture scadute')+'</b>, '+esc(sum(S))]);
+  if(N.length)L.push(['conti','🟡 <b>'+pl(N.length,'fattura','fatture')+'</b> entro 7 giorni, '+esc(sum(N))]);
+  bills.filter(b=>b.kind==='docu'&&b.st==='doc').forEach(b=>{const s=docState(b);if(s==='exp'||s==='warn')L.push(['docu','🗂️ <b>'+esc(b.cred)+'</b> '+(s==='exp'?'scaduto il ':'scade il ')+esc(fmtD(b.due))]);
+    if((dcData(b).az||[]).length&&!dcData(b).mail)L.push(['az:'+b.id,'📅 <b>'+esc(b.cred)+'</b>: date da confermare'])});
+  if(Object.keys(outBox).length)L.push(['sync','📶 '+pl(Object.keys(outBox).length,'modifica','modifiche')+' in attesa della rete']);
+  $('hSit').hidden=!L.length;$('hSit').innerHTML=L.length?'<b>Da sapere</b>'+L.slice(0,8).map(([g,t])=>`<button type="button" data-sit="${esc(g)}">${t}</button>`).join(''):''}
+$('hSit').addEventListener('click',e=>{const g=e.target.closest('[data-sit]')?.dataset.sit;if(!g)return;if(g==='sync')return load();if(g==='docu')return openDocu();
+  if(g.startsWith('az:')){const b=bills.find(x=>x.id===g.slice(3));openDocEd(b);todoShow('dcTodo',dcData(b).az);$('dcMsg').textContent='Controlla le date trovate nel documento e salva.';return}
+  goSection(GO.conti)});
+
 
 /* ---------- importazione una tantum da link (#importa=<base64 JSON>): i dati stanno solo nel link, mai nel codice ---------- */
 function importFromLink(){
