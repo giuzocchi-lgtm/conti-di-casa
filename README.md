@@ -145,3 +145,17 @@ Alla prima apertura dell'app le fatture arrivate per mail passano dal controllo 
 | Claude ha risposto 401 | Chiave API errata |
 | Claude ha risposto 400 / credito | Credito finito sulla Console |
 | Modifiche allo script non attive | Nuovo deployment → Nuova versione |
+
+## Regole dell'app
+
+Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si aggiunge qui.
+
+1. **Prima il confronto, poi il salvataggio.** Ogni foto viene confrontata con tutte le fatture (da pagare, pagate, archiviate) e il modulo dice subito: nuova, già pagata, già in lista, richiamo.
+2. **Richiami.** Si collegano per riferimento QR, numero della fattura vecchia o fornitore. Se la prima era già pagata, l'app avvisa. Priorità: 2° richiamo, 1° richiamo, scadute, poi per data.
+3. **"Spese di sollecito" citate in una fattura normale** non la trasformano in un richiamo.
+4. **Più pagine, un documento.** Il QR si cerca in tutte le pagine, anche se è da solo sull'ultima. IBAN, importo e riferimento del QR valgono più del testo.
+5. **Niente doppioni su Drive.** Foto annullate, rifatte o di fatture già presenti vanno nel cestino.
+6. **Non tutto è una fattura.** Polizze, ricapitolazioni, terzo pilastro e comunicazioni vanno tra i documenti, per tipo e fornitore.
+7. **Parametri attivi.** Una modifica della polizza aggiorna la scheda esistente: i parametri nuovi diventano attivi dalla loro data, i vecchi restano nella storia.
+8. **Tipo già usato.** Se il tipo di un documento non è chiaro, vale quello già usato per lo stesso fornitore.
+9. **Fissi e automatici.** Modificare una scadenza ricorrente cambia solo quella scadenza.

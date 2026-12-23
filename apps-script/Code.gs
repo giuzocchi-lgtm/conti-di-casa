@@ -59,7 +59,7 @@ function doPost(e) {
     // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
     if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { docRead: docRead_, list: list_, save: save_, read: read_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
+    const fn = { docRead: docRead_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -167,8 +167,23 @@ function read_(req) {
   const mime = req.mime === 'application/pdf' ? 'application/pdf' : 'image/jpeg';
   const bytes = Utilities.base64Decode(req.data);
   const doc = storeDoc_(bytes, mime, '');
-  const r = askClaude_(req.data, mime);
+  // foto: legge le immagini singole ad alta risoluzione, non il PDF salvato
+  const r = askClaude_(req.data, mime, (req.imgs || []).slice(0, 8), req.known);
   return { doc: doc, fields: r.fields, error: r.error };
+}
+
+/* foto annullata o doppia: nel cestino, ma solo se è ancora in "_In arrivo" e nessuna fattura la usa */
+function discard_(req) {
+  const id = String(req.id || '');
+  if (!id) return { done: false };
+  const inbox = inbox_(DriveApp.getFolderById(P.getProperty('ROOT_ID'))).getId();
+  const nuovi = homeDocFolder_('_Nuovi').getId();
+  const f = DriveApp.getFileById(id), ps = f.getParents();
+  let ok = false;
+  while (ps.hasNext()) { const p = ps.next().getId(); if (p === inbox || p === nuovi) ok = true; }
+  if (!ok || list_().bills.some(b => (b.docs || []).some(d => d.id === id))) return { done: false };
+  f.setTrashed(true);
+  return { done: true };
 }
 
 function storeDoc_(bytes, mime, hint) {
@@ -179,28 +194,58 @@ function storeDoc_(bytes, mime, hint) {
   return { id: file.getId(), url: file.getUrl(), at: stamp.slice(0, 10), mime: mime };
 }
 
-function askClaude_(b64, mime) {
+/* se Claude è occupato (429/5xx) riprova due volte invece di lasciare la fattura non letta */
+function claudeFetch_(opt) {
+  let res;
+  for (let i = 0; i < 3; i++) {
+    res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', opt);
+    const c = res.getResponseCode();
+    if (c !== 429 && c < 500) break;
+    if (i < 2) Utilities.sleep(2000 * (i + 1));
+  }
+  return res;
+}
+
+/* campi per i documenti che non sono fatture (assicurazioni, terzo pilastro…) e regola sui parametri */
+function docKeys_(known) {
+  return { keys: '"titolo":"nome breve e chiaro del contratto o documento, es. \'Assicurazione auto AXA\', \'Terzo pilastro Swiss Life\'","categoria":"una di: ' + DOC_CATS.join(', ') + '",' +
+    '"persona":"nome della persona a cui si riferisce, se scritto","numero_polizza":"numero di polizza, contratto o conto previdenza","valido_dal":"AAAA-MM-GG da quando valgono i parametri scritti",' +
+    '"parametri":"elenco [{\\"nome\\":\\"...\\",\\"valore\\":\\"...\\"}] dei dati che definiscono il contratto, massimo 15: premio, franchigia, coperture, somme assicurate, saldo, versamento annuo, beneficiari. Mai dati di pagamento. [] se non ce ne sono"',
+    known: Array.isArray(known) && known.length ? 'Schede già esistenti (f fornitore, p polizza, n nomi dei parametri): ' + JSON.stringify(known).slice(0, 6000) + '. Se il documento riguarda una di queste, usa esattamente gli stessi nomi dei parametri.\n' : '' };
+}
+
+function askClaude_(b64, mime, imgs, known) {
+  const dk = docKeys_(known);
   const key = P.getProperty('ANTHROPIC_API_KEY');
   if (!key) return { fields: null, error: 'Chiave Claude mancante' };
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const prompt = 'Oggi è ' + today + '. Sei un lettore di fatture svizzere. Il documento allegato è da pagare (fattura, richiamo/sollecito/Mahnung/rappel, piano di pagamento o altro), in italiano, tedesco o francese.\n' +
-    'Leggi tutto il testo e rispondi SOLO con un oggetto JSON, senza altro testo, con queste chiavi (stringa vuota se manca):\n' +
+  const prompt = 'Oggi è ' + today + '. Sei un lettore di fatture svizzere. Il documento allegato può essere da pagare (fattura, richiamo/sollecito/Mahnung/rappel, piano di pagamento) oppure solo informativo (polizza, modifica di assicurazione, ricapitolazione del terzo pilastro, estratto, attestato, comunicazione), in italiano, tedesco o francese.\n' +
+    'La foto può essere storta, ruotata, in ombra o su più pagine: guarda tutto, anche la polizza QR in fondo. ' +
+    '"fornitore" è chi riceve i soldi, mai il cliente a cui è indirizzata. "tipo" è richiamo solo se il documento stesso è un richiamo: una fattura normale che cita eventuali spese di sollecito resta fattura. ' +
+    '"tipo" è documento se il foglio non chiede un pagamento, anche se contiene importi, premi o saldi. ' +
+    'Se un dato non si legge bene lascia vuoto, non indovinare.\n' +
+    (imgs && imgs.length ? 'Le immagini sono lo stesso documento: pagine in ordine, oppure la pagina intera seguita dagli ingrandimenti della metà alta e della metà bassa.\n' : '') +
+    'Procedi in due passi. PASSO 1: trascrivi in breve, esattamente come scritti, intestazione di chi emette, titolo del documento, date, numeri (fattura, cliente, fattura precedente), righe dei totali e delle spese, termine di pagamento, dati della polizza QR. ' +
+    'Se il documento chiede di pagare una fattura precedente, cerca il numero e la data di quella. Ricontrolla che importo, IBAN e scadenza coincidano nelle varie parti del foglio.\n' +
+    dk.known + 'PASSO 2: chiudi con un oggetto JSON con queste chiavi (stringa vuota se manca), e niente dopo:\n' +
     '{"fornitore":"nome di chi emette","iban":"IBAN o QR-IBAN senza spazi","importo":"totale da pagare, numero con punto decimale","valuta":"CHF/EUR",' +
-    '"scadenza":"AAAA-MM-GG; se c\'è solo \'pagabile entro N giorni\' calcolala dalla data documento","data_documento":"AAAA-MM-GG",' +
-    '"numero_fattura":"numero di questo documento","riferimento":"numero di riferimento QR/RF/ESR senza spazi","tipo":"fattura | richiamo | piano_pagamento | altro",' +
+    '"scadenza":"AAAA-MM-GG; se c\'è solo \'pagabile entro N giorni\' calcolala dalla data documento; per un documento non da pagare: fine validità o vuoto","data_documento":"AAAA-MM-GG",' +
+    '"numero_fattura":"numero di questo documento","riferimento":"numero di riferimento QR/RF/ESR senza spazi","tipo":"fattura | richiamo | piano_pagamento | documento | altro",' +
     '"fattura_originale":"se è un richiamo: numero della fattura originale","spese_sollecito":"numero o vuoto","descrizione":"per cosa è, massimo 8 parole","testo":"frasi chiave, massimo 30 parole",' +
-    '"rate":"se piano di pagamento: elenco [{\\"scadenza\\":\\"AAAA-MM-GG\\",\\"importo\\":\\"...\\"}], altrimenti []"}';
-  const part = mime === 'application/pdf'
-    ? { type: 'document', source: { type: 'base64', media_type: mime, data: b64 } }
-    : { type: 'image', source: { type: 'base64', media_type: mime, data: b64 } };
-  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    '"rate":"se piano di pagamento: elenco [{\\"scadenza\\":\\"AAAA-MM-GG\\",\\"importo\\":\\"...\\"}], altrimenti []",' + dk.keys + '}';
+  const parts = imgs && imgs.length
+    ? imgs.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }))
+    : [mime === 'application/pdf'
+      ? { type: 'document', source: { type: 'base64', media_type: mime, data: b64 } }
+      : { type: 'image', source: { type: 'base64', media_type: mime, data: b64 } }];
+  const res = claudeFetch_({
     method: 'post', muteHttpExceptions: true, contentType: 'application/json',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify({ model: P.getProperty('MODEL') || DEFAULT_MODEL, max_tokens: 1500, messages: [{ role: 'user', content: [part, { type: 'text', text: prompt }] }] })
+    payload: JSON.stringify({ model: P.getProperty('MODEL') || DEFAULT_MODEL, max_tokens: 4000, messages: [{ role: 'user', content: parts.concat([{ type: 'text', text: prompt }]) }] })
   });
   if (res.getResponseCode() !== 200) return { fields: null, error: 'Claude ha risposto ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200) };
   const text = (JSON.parse(res.getContentText()).content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-  const m = text.match(/\{[\s\S]*\}/);
+  const m = text.match(/\{\s*"fornitore"[\s\S]*\}/) || text.match(/\{[\s\S]*\}/);
   let fields = null;
   try { fields = m ? JSON.parse(m[0]) : null; } catch (e) { fields = null; }
   return { fields: fields, error: fields ? '' : 'Risposta non leggibile' };
@@ -246,6 +291,18 @@ function importMail() {
           const doc = storeDoc_(bytes, mime, 'mail');
           const r = askClaude_(Utilities.base64Encode(bytes), mime);
           const f = r.fields || {};
+          if (r.fields && f.tipo === 'documento') { // non è da pagare: va tra i documenti di casa
+            const pp = {};
+            (Array.isArray(f.parametri) ? f.parametri : []).forEach(x => { if (x && x.nome && x.valore) pp[String(x.nome)] = String(x.valore); });
+            const oggi = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+            const okd = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
+            saveOne_({ id: 'm' + msg.getId() + '-' + i, kind: 'docu', st: 'doc', cred: f.titolo || msg.getSubject(), amt: 0, due: okd(f.scadenza), who: '', hist: [],
+              txt: JSON.stringify({ cat: DOC_CATS.includes(f.categoria) ? f.categoria : 'Altro', note: f.descrizione || '', avviso: 30, wallet: false, forn: f.fornitore || '', pol: f.numero_polizza || '',
+                ver: Object.keys(pp).length ? [{ dal: okd(f.valido_dal) || okd(f.data_documento) || oggi, at: oggi, doc: doc.id, p: pp }] : [] }),
+              docs: [Object.assign(doc, { label: 'Documento' })] });
+            n++;
+            return;
+          }
           if (r.fields && f.tipo === 'altro' && !Number(String(f.importo || '').replace(/[^0-9.]/g, ''))) return; // allegato che non è da pagare
           const sender = msg.getFrom().replace(/<.*>/, '').replace(/"/g, '').trim();
           const amt = Number(String(f.importo || '').replace(/[^0-9.,]/g, '').replace(/,(\d{2})$/, '.$1').replace(/,/g, '')) || 0;
@@ -554,13 +611,17 @@ function fsPull() {
    PDF su Drive in "Documenti di casa/<categoria>". Con una scadenza: nel calendario Famiglia
    un evento il giorno della scadenza e uno "Da rinnovare" N giorni prima. */
 const HOME_DOCS = 'Documenti di casa';
-const DOC_CATS = ['Identità','Salute','Abbonamenti','Auto','Casa','Assicurazioni','Scuola e figli','Garanzie','Lavoro','Altro'];
+const DOC_CATS = ['Identità','Salute','Abbonamenti','Auto','Casa','Assicurazioni','Previdenza','Scuola e figli','Garanzie','Lavoro','Altro'];
 
-function homeDocFolder_(cat) {
+function homeDocFolder_(cat, forn) {
   const base = folder_(HOME_DOCS);
   const name = String(cat || 'Altro').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Altro';
   const it = base.getFoldersByName(name);
-  return it.hasNext() ? it.next() : base.createFolder(name);
+  const cf = it.hasNext() ? it.next() : base.createFolder(name);
+  const fn = String(forn || '').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 80);
+  if (!fn) return cf;
+  const fi = cf.getFoldersByName(fn);
+  return fi.hasNext() ? fi.next() : cf.createFolder(fn); // tipo / fornitore
 }
 function docMeta_(b) { try { return JSON.parse(b.txt || '{}') || {}; } catch (e) { return {}; } }
 
@@ -571,18 +632,20 @@ function docRead_(req) {
   const doc = { id: file.getId(), url: file.getUrl(), at: stamp.slice(0, 10), mime: mime };
   if (req.noRead) return { doc: doc, fields: null };
   const today = stamp.slice(0, 10);
-  const prompt = 'Oggi è ' + today + '. Il documento allegato è un documento di una famiglia svizzera (ricetta medica, abbonamento, passaporto o carta d\'identità, patente, polizza, garanzia, certificato, contratto, pagella…), in italiano, tedesco, francese o inglese.\n' +
+  const dk = docKeys_(req.known);
+  const prompt = 'Oggi è ' + today + '. ' + dk.known + 'Il documento allegato è un documento di una famiglia svizzera (ricetta medica, abbonamento, passaporto o carta d\'identità, patente, polizza, garanzia, certificato, contratto, pagella…), in italiano, tedesco, francese o inglese.\n' +
     'Rispondi SOLO con un oggetto JSON, senza altro testo (stringa vuota se manca):\n' +
     '{"titolo":"nome breve e chiaro, es. \'Passaporto Giuly\', \'Abbonamento Arcobaleno\', \'Ricetta Dr. Rossi\'",' +
     '"categoria":"una di: ' + DOC_CATS.join(', ') + '","persona":"nome della persona a cui si riferisce, se scritto",' +
     '"scadenza":"AAAA-MM-GG: data di scadenza o di fine validità; per una ricetta senza scadenza scritta lascia vuoto",' +
     '"avviso_giorni":"quanti giorni prima conviene essere avvisati: passaporto/identità 180, patente 90, abbonamento 14, ricetta 7, garanzia 30, altro 30",' +
-    '"note":"cosa contiene, massimo 25 parole (numeri utili come n. documento o n. abbonamento)"}';
+    '"note":"cosa contiene, massimo 25 parole (numeri utili come n. documento o n. abbonamento)",' +
+    '"fornitore":"chi emette il documento","data_documento":"AAAA-MM-GG",' + dk.keys.slice(dk.keys.indexOf('"numero_polizza"')) + '}';
   const part = mime === 'application/pdf'
     ? { type: 'document', source: { type: 'base64', media_type: mime, data: req.data } }
     : { type: 'image', source: { type: 'base64', media_type: mime, data: req.data } };
   try {
-    const text = callClaude_([part, { type: 'text', text: prompt }], 800);
+    const text = callClaude_([part, { type: 'text', text: prompt }], 2500);
     const m = text.match(/\{[\s\S]*\}/);
     return { doc: doc, fields: m ? JSON.parse(m[0]) : null, error: m ? '' : 'Risposta non leggibile' };
   } catch (e) { return { doc: doc, fields: null, error: String(e.message || e) }; }
@@ -593,11 +656,11 @@ function fileHomeDocs_(b) {
   (b.docs || []).forEach((d, i) => {
     try {
       const f = DriveApp.getFileById(d.id);
-      const folder = homeDocFolder_(meta.cat);
+      const folder = homeDocFolder_(meta.cat, meta.forn);
       const parents = f.getParents();
       if (!parents.hasNext() || parents.next().getId() !== folder.getId()) f.moveTo(folder);
       const ext = (f.getName().match(/\.\w+$/) || ['.pdf'])[0];
-      f.setName([b.cred, b.due ? 'scad. ' + b.due : '', (b.docs.length > 1 ? String(i + 1) : '')].filter(Boolean).join(' - ') + ext);
+      f.setName([b.cred, (meta.ver || []).length && d.at ? 'del ' + d.at : (b.due ? 'scad. ' + b.due : ''), (b.docs.length > 1 && !(meta.ver || []).length ? String(i + 1) : '')].filter(Boolean).join(' - ') + ext);
       d.filed = true;
     } catch (e) { /* file non trovato: resta il riferimento */ }
   });
