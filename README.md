@@ -177,6 +177,8 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 25. **Riepilogo.** Mail ogni domenica verso le 18, solo agli indirizzi scritti in Impostazioni. Vuoto = spento.
 26. **Backup.** Una copia del foglio a settimana, alla prima apertura dell'app; si tengono le ultime 8.
 27. **Menu.** Ricette e proposte le scrive Claude tenendo conto delle allergie segnate in Emergenze; si confermano prima di salvarle e vanno sempre controllate.
+28. **Ricettario.** Una base mediterranea per 4 persone più i vostri piatti salvati. La settimana proposta alterna legumi, pesce, pasta, carne bianca e uova; salta i piatti usati da poco e quelli che toccano un'allergia segnata.
+29. **Crea la mia settimana.** Riempie colazioni, pranzi e cene liberi, non sovrascrive quelli già scelti, somma gli ingredienti in una lista sola e toglie ciò che è già in casa. Si salva solo dopo la conferma.
 
 ## Storico dei conti (2-3 anni)
 

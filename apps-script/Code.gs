@@ -873,7 +873,7 @@ function riepilogoHtml_() {
   const K = k => B.filter(b => b.kind === k && b.st === 'cat');
   const comp = K('comp').filter(b => b.due <= z).map(b => '<b>' + he_(b.cred) + '</b> ' + itD_(b.due) + (nm(b.who) ? ', ' + he_(nm(b.who)) : ''));
   const mez = []; K('mezzo').forEach(b => (js(b).voci || []).forEach(v => { if (v.d && v.d <= day_(30)) mez.push('<b>' + he_(b.cred) + '</b>: ' + he_(v.n) + ' entro il ' + itD_(v.d)); }));
-  const menu = K('pasto').filter(b => b.due > t && b.due <= z).sort((a, b) => String(a.due + (a.id.slice(-1) === 'p' ? 0 : 1)).localeCompare(b.due + (b.id.slice(-1) === 'p' ? 0 : 1))).map(b => itD_(b.due).slice(0, 6) + (b.id.slice(-1) === 'p' ? ' pranzo: ' : ' cena: ') + he_(b.cred));
+  const menu = K('pasto').filter(b => b.due > t && b.due <= z).sort((a, b) => String(a.due + 'bpc'.indexOf(a.id.slice(-1))).localeCompare(b.due + 'bpc'.indexOf(b.id.slice(-1)))).map(b => itD_(b.due).slice(0, 6) + ({ b: ' colazione: ', p: ' pranzo: ' }[b.id.slice(-1)] || ' cena: ') + he_(b.cred));
   const body = mailBox_('🔴 Urgenti: 2° richiamo o ultimo avviso', urg.map(line)) + mailBox_('🟠 Scadute', late.map(line)) + mailBox_('Da pagare nei prossimi 7 giorni', week.map(line)) + mailBox_('Addebiti automatici', auto.map(line)) +
     mailBox_('Impegni della settimana', ev) + mailBox_('Compiti di casa', comp) + mailBox_('Auto e casa', mez) + mailBox_('Documenti in scadenza', docs.map(b => '<b>' + he_(b.cred) + '</b> ' + itD_(b.due))) + mailBox_('Menu', menu);
   return body || '<p style="font:15px sans-serif">Niente in programma questa settimana.</p>';
