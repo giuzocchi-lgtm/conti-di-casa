@@ -16,7 +16,7 @@ const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const ROOT_NAME = 'Conti di Casa';
 const SHEET_NAME = 'Fatture';
 const CAL_NAME = 'Conti di Casa';
-const COLS = ['id','cred','iban','amt','due','ref','no','orig','kind','txt','st','fee','hist','docs','eventId','created','updated','paidAt','who','npay'];
+const COLS = ['id','cred','iban','amt','due','ref','no','orig','kind','txt','st','fee','hist','docs','eventId','created','updated','paidAt','who','npay','lvl','pf'];
 const JSON_COLS = ['hist','docs'];
 const P = PropertiesService.getScriptProperties();
 
@@ -239,6 +239,7 @@ function askClaude_(b64, mime, imgs, known) {
     '{"fornitore":"nome di chi emette","iban":"IBAN o QR-IBAN senza spazi","importo":"totale da pagare, numero con punto decimale","valuta":"CHF/EUR",' +
     '"scadenza":"AAAA-MM-GG; se c\'è solo \'pagabile entro N giorni\' calcolala dalla data documento; per un documento non da pagare: fine validità o vuoto","data_documento":"AAAA-MM-GG",' +
     '"numero_fattura":"numero di questo documento","riferimento":"numero di riferimento QR/RF/ESR senza spazi","tipo":"fattura | richiamo | piano_pagamento | documento | promemoria | altro",' +
+    '"livello_richiamo":"0 se è una fattura normale; 1 = primo richiamo o promemoria di pagamento; 2 = secondo richiamo; 3 = ultimo richiamo, diffida, minaccia di esecuzione o precetto. Conta quello che è scritto nel titolo e nel testo (es. 2. Mahnung = 2, letzte Mahnung = 3)",' +
     '"fattura_originale":"se è un richiamo: numero della fattura originale","spese_sollecito":"numero o vuoto","descrizione":"per cosa è, massimo 8 parole","testo":"frasi chiave, massimo 30 parole",' +
     '"rate":"se piano di pagamento: elenco [{\\"scadenza\\":\\"AAAA-MM-GG\\",\\"importo\\":\\"...\\"}], altrimenti []",' + dk.keys + '}';
   const parts = imgs && imgs.length
@@ -322,7 +323,7 @@ function importMail() {
           saveOne_({
             id: 'm' + msg.getId() + '-' + i, cred: f.fornitore || sender, iban: String(f.iban || '').replace(/\s/g, ''),
             amt: amt, due: due, ref: String(f.riferimento || '').replace(/\s/g, ''), no: f.numero_fattura || '', orig: f.fattura_originale || '',
-            kind: 'mail', st: 'open', fee: '', hist: [], npay: str_(f.non_pagare),
+            kind: 'mail', st: 'open', fee: '', hist: [], npay: str_(f.non_pagare), lvl: f.tipo === 'richiamo' ? Math.min(3, Number(f.livello_richiamo) || 1) : '',
             txt: [f.tipo === 'richiamo' ? 'Richiamo' : '', f.descrizione, f.testo, f.spese_sollecito ? 'spese di sollecito ' + f.spese_sollecito : '',
                   r.fields ? '' : 'NON LETTA: ' + r.error, f.scadenza ? '' : 'scadenza non trovata (+30 giorni)', 'Da mail: ' + msg.getSubject()].filter(Boolean).join(' · '),
             docs: [Object.assign(doc, { label: label })]

@@ -273,6 +273,7 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <div><label for="fNo">N. fattura</label><input id="fNo" autocomplete="off"></div></div>
   <div class="row"><div><label for="fOrig">Richiamo di fattura n.</label><input id="fOrig" autocomplete="off"></div>
   <div id="fKindBox"><label for="fKind">Tipo letto</label><input id="fKind" readonly></div></div>
+  <label for="fLvl">Che cos'è</label><select id="fLvl"><option value="0">Fattura, nessun richiamo</option><option value="1">1° richiamo</option><option value="2">2° richiamo</option><option value="3">Ultimo avviso o minaccia di esecuzione</option></select>
   <label for="fWho">Chi paga</label><select id="fWho"></select>
   <div id="fPaidBox" hidden><label for="fPaid">Pagata il</label><input id="fPaid" type="date"></div>
   <div class="todo" id="fTodo" hidden></div>
@@ -538,13 +539,20 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <div class="wlvb"><button id="wlvFlip" hidden>Gira: retro</button><button id="wlvRot">Ruota ⟳</button></div>
   <p id="wlvN"></p>
 </div>
+<div class="sheet" id="sPf"><div class="panel"><div class="bnav"><h2>File per la banca</h2><button id="pfClose" aria-label="Chiudi">✕</button></div>
+  <p class="hint">Un solo file con tutti i pagamenti. Lo carichi in e-finance dal browser, controlli e confermi tu: l'app non può muovere soldi.</p>
+  <div class="row"><div><label for="pfWho">Conto di</label><select id="pfWho"></select></div><div><label for="pfWhen">Quando pagare</label><select id="pfWhen"><option value="due">Alla scadenza (2° richiami subito)</option><option value="now">Prima possibile</option></select></div></div>
+  <label for="pfIban">IBAN del conto da cui paghi (resta solo su questo telefono)</label><input id="pfIban" autocomplete="off" placeholder="CH…">
+  <div id="pfList"></div><p class="hint" id="pfMsg" aria-live="polite"></p>
+  <div class="btns"><button type="button" class="pri" id="pfGo">Crea il file</button></div><div id="pfOld"></div>
+</div></div>
 <div class="sheet" id="sPol"><div class="panel enp"><div class="bnav"><h2 id="poT"></h2><button id="poClose" aria-label="Chiudi">✕</button></div>
   <div id="poBody"></div>
   <form class="cin" id="poAsk"><input id="poQ" placeholder="Es. sono coperto se si rompe il parabrezza?" autocomplete="off" aria-label="Domanda su questo documento"><button class="pri">Chiedi</button></form>
   <div id="poA" class="ans" aria-live="polite" hidden></div>
   <div class="btns"><button type="button" id="poRe">Rileggi il documento</button><button type="button" id="poEd">Modifica</button></div>
 </div></div>
-<style>.npw{grid-column:1/-1;display:block;font-size:13.5px;line-height:1.4;border-radius:12px;padding:8px 10px;margin-top:6px;background:#fff1d6;color:#5c3700}.npw.h{background:#ffd3cc;color:#6b120c}.npw button{all:unset;cursor:pointer;display:inline-block;margin-left:8px;padding:6px 0;text-decoration:underline;font-weight:700}
+<style>.rsp{grid-column:1/-1;font-size:13px;line-height:1.35;color:var(--mut)}.rsp.k0{color:var(--red);font-weight:700}.panel .pfr{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--ln);align-items:center;margin:0!important;font-weight:400!important;font-size:15px!important}.pfr small{grid-column:2/-1;color:var(--mut)}.panel .pfr input{width:22px;height:22px;min-height:0}.npw{grid-column:1/-1;display:block;font-size:13.5px;line-height:1.4;border-radius:12px;padding:8px 10px;margin-top:6px;background:#fff1d6;color:#5c3700}.npw.h{background:#ffd3cc;color:#6b120c}.npw button{all:unset;cursor:pointer;display:inline-block;margin-left:8px;padding:6px 0;text-decoration:underline;font-weight:700}
 .todo{border-radius:14px;padding:10px 12px;margin:12px 0 4px;background:#dfe9ff;color:#10223a}.todo[hidden]{display:none}.todo .tr{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:8px}.panel .todo input[type=checkbox]{width:22px;height:22px;min-height:0}.todo .td{grid-column:2;display:grid;grid-template-columns:1.5fr 1fr;gap:6px}.panel .todo input{background:#fff;color:#10223a}
 .pos1 h3{font-size:16px;margin:16px 0 4px}.pos1 ul{margin:0;padding-left:20px;font-size:15px;line-height:1.45}.pos1 li{margin:4px 0}.pos1 p{margin:4px 0;font-size:15px}.pos1 a{color:inherit}.ans{border-radius:14px;padding:12px 14px;margin-top:10px;background:#fff;color:#10223a;font-size:15px;line-height:1.5;white-space:pre-wrap}.ans[hidden]{display:none}
 .cp{min-height:32px!important;font-size:12px!important;padding:0 8px!important}.sit{margin:0 0 14px;border-radius:18px;padding:12px 14px;background:rgba(255,255,255,.55);color:#10223a}.sit[hidden]{display:none}.sit button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:9px 0;font-size:15px;border-top:1px solid rgba(60,90,140,.18)}.sit b{font-weight:700}</style>
@@ -931,7 +939,7 @@ function renderSearch(){
   $('srBox').innerHTML=G.map(([c,t,L])=>L.length?`<div class="lg ${c}"><h3>${esc(t)} (${L.length}) <small>${esc(chf(tot(L)))}</small></h3><div class="lb">`+L.slice(0,MAX).map(b=>{
     const m=b.st==='auto'?'addebito il '+esc(giorno(b.due)):b.st==='open'?quando(b):b.st==='paid'?'pagata'+(b.paidAt?' il '+esc(fmtD(b.paidAt)):'')+' · scadenza '+esc(fmtD(b.due)):(b.st==='arch'?'archiviata':'sostituita da richiamo')+' · scadenza '+esc(fmtD(b.due));
     const sx=b.st==='replaced'?last1(b):null,lv=remLvl(b);
-    const st1=sx&&sx!==b?'→ sostituita da un richiamo di '+chf(sx.amt)+', '+stWord(sx):lv?lv+'° richiamo di: '+b.hist.join(' → '):'';
+    const st1=sx&&sx!==b?'→ sostituita da un richiamo di '+chf(sx.amt)+', '+stWord(sx):lv?lvTxt(lv)+(b.hist.length?' di: '+b.hist.join(' → '):''):'';
     const pill=b.st==='paid'?'<i class="pill p">✅ PAGATA</i>':b.st==='open'?'<i class="pill o">⏳ DA PAGARE</i>':b.st==='auto'?'<i class="pill o">AUTOMATICA</i>':sx&&sx!==b&&sx.st==='paid'?'<i class="pill p">✅ PAGATA con richiamo</i>':'<i class="pill a">'+(b.st==='arch'?'ARCHIVIATA':'SOSTITUITA')+'</i>';
     const d2=[b.no?'N. '+b.no:'',b.iban?'IBAN '+b.iban:'',b.ref?'Rif. '+b.ref:''].filter(Boolean).join(' · ');
     return `<div class="li">${b.docs.length?`<button class="lnm" data-v="${esc(b.id)}" data-i="0" aria-label="Apri il documento: ${esc(b.cred)}"><b>${esc(b.cred)}</b> <span>📎 apri</span></button>`:`<b>${esc(b.cred)}</b>`}<span class="q">${esc(chf(b.amt))}</span>
@@ -969,12 +977,12 @@ const warnHtml=b=>{const w=payWarn(b);return w?`<span class="npw${w.hard?' h':''
 let mode='tab';try{mode=localStorage.getItem('contiDiCasa.mode')||'tab'}catch(e){}
 function stato(b){const d=days(b.due),l=remLvl(b);
   if(b.st==='auto')return ['','automatico'];
-  if(l>=2)return ['r2',l+'° richiamo'];if(l===1)return ['lt','1° richiamo'];
+  if(l>=2)return ['r2',lvTxt(l)];if(l===1)return ['lt','1° richiamo'];
   if(d<0)return ['lt','scaduta '+(-d)+' g'];return ['',d===0?'oggi':'tra '+d+' g']}
 function tabRows(open){return open.slice().sort(byPrio)}
 const giorno=s=>{const d=parseD(s);return d.toLocaleDateString('it-CH',{weekday:'short'})+' '+fmtD(s).slice(0,5)};
 function quando(b){const d=days(b.due),l=remLvl(b);
-  if(l>=2)return '<em>'+l+'° richiamo</em> · scade '+esc(giorno(b.due));
+  if(l>=2)return '<em>'+lvTxt(l)+'</em> · scade '+esc(giorno(b.due));
   if(l===1)return '<em>1° richiamo</em> · scade '+esc(giorno(b.due));
   if(d<0)return '<em>scaduta da '+(-d)+' giorni</em>';
   if(d===0)return '<em>scade oggi</em>';if(d===1)return 'scade domani';
@@ -989,19 +997,21 @@ function renderTab(open){
   const man=R.filter(b=>b.st==='open');
   const wp=()=>'';
   const G=[
-    ['g1','Da pagare subito','Richiami e fatture scadute: prima il 2° richiamo',man.filter(b=>remLvl(b)||days(b.due)<0)],
-    ['g2','Questa settimana','Scadono nei prossimi 7 giorni',man.filter(b=>!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7)],
-    ['','Più avanti','Si possono pagare con calma',man.filter(b=>!remLvl(b)&&days(b.due)>7)],
+    ['g1','Assolutamente da pagare','2° richiami, ultimi avvisi, affitto, assicurazioni e rate',man.filter(b=>respiro(b).k===0)],
+    ['g2','Scadute o al 1° richiamo','Meglio pagarle: se non riesci, qui vedi quanto respiro hai',man.filter(b=>respiro(b).k&&(remLvl(b)||days(b.due)<0))],
+    ['','Questa settimana','Scadono nei prossimi 7 giorni',man.filter(b=>respiro(b).k&&!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7)],
+    ['','Più avanti','Si possono pagare con calma',man.filter(b=>respiro(b).k&&!remLvl(b)&&days(b.due)>7)],
     ['','Partono da sole','Addebiti automatici: basta che sul conto ci siano i soldi',R.filter(b=>b.st==='auto')]];
   const per=view==='all'?[...people().map(p=>[p.id,p.cred]),['','Comuni']].map(([id,n])=>[n,tot(man.filter(b=>whoOf(b)===id))]).filter(x=>x[1]):[];
   const n0=v=>esc(Math.round(v).toLocaleString('de-CH'));
-  let h=`<div class="lt3"><div class="${G[0][3].length?'hot':''}"><span>Subito, CHF</span><b>${n0(tot(G[0][3]))}</b></div><div><span>Settimana, CHF</span><b>${n0(tot(G[1][3]))}</b></div><div><span>Da pagare a mano</span><b>${n0(tot(man))}</b></div></div>`;
+  let h=`<div class="lt3"><div class="${G[0][3].length?'hot':''}"><span>Urgenti, CHF</span><b>${n0(tot(G[0][3]))}</b></div><div><span>Con respiro, CHF</span><b>${n0(tot(man.filter(b=>respiro(b).k)))}</b></div><div><span>Da pagare a mano</span><b>${n0(tot(man))}</b></div></div>`;
+  h+='<div class="btns" style="margin:10px 0"><button type="button" data-op="entro">Non posso pagare tutto</button><button type="button" class="pri" data-op="pf">File per la banca</button></div>';
   if(per.length)h+='<div class="lper">'+per.map(([n,v])=>`<span>${esc(n)}: <b>${money(v)}</b></span>`).join('')+'</div>';
   G.forEach(([c,t,d,L])=>{if(!L.length)return;
     h+=`<div class="lg ${c}"><h3>${esc(t)} <small>${money(tot(L))}</small></h3><p class="d">${esc(d)}</p><div class="lb">`+
     L.map(b=>`<div class="li">${b.docs.length?`<button class="lnm" data-v="${esc(b.id)}" data-i="0" aria-label="Apri il documento: ${esc(b.cred)}"><b>${esc(b.cred)}</b> <span>📎 apri</span></button>`:`<b>${esc(b.cred)}</b>`}<span class="q">${money(b.amt)}</span>
       <span class="m">${esc(pName(whoOf(b))||'Comune')} · ${b.st==='auto'?'addebito il '+esc(giorno(b.due)):quando(b)+wp(b)}</span>
-      <span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:'<span class="au">automatico</span>'}</span>${warnHtml(b)}</div>`).join('')+'</div></div>'});
+      <span class="la"><button class="ed" data-edit="${esc(b.id)}" aria-label="Modifica ${esc(b.cred)}">Modifica</button>${b.st==='open'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:'<span class="au">automatico</span>'}</span>${warnHtml(b)||respHtml(b)}</div>`).join('')+'</div></div>'});
   $('tab').innerHTML=h}
 document.querySelector('.mode').onclick=e=>{const m=e.target.closest('button')?.dataset.mode;if(!m)return;mode=m;try{localStorage.setItem('contiDiCasa.mode',m)}catch(x){}render()};
 $('bCsv').onclick=()=>{
@@ -1018,34 +1028,52 @@ $('bCsv').onclick=()=>{
 const endOfMonth=()=>{const d=today();return iso(new Date(d.getFullYear(),d.getMonth()+1,0))};
 const dayOfMonth=n=>{const d=today();let t=new Date(d.getFullYear(),d.getMonth(),n);if(t<d)t=new Date(d.getFullYear(),d.getMonth()+1,n);return iso(t)};
 /* livello richiamo: ogni richiamo riconosciuto aggiunge una riga a hist (1° richiamo ~30 g dopo la scadenza, 2° altri ~30 g) */
-const remLvl=b=>b.kind==='rem'?Math.max(1,(b.hist||[]).length):0;
-const remTxt=b=>{const l=remLvl(b);return l?l+'° richiamo':''};
+const remLvl=b=>b.kind==='rem'?Math.min(3,Number(b.lvl)||Math.max(1,(b.hist||[]).length)):0;
+/* ---------- respiro: quanto si può rimandare, solo per i periodi in cui non si riesce a pagare tutto ----------
+   k 0 = da pagare assolutamente · 1 = al limite · 2 = si può aspettare fino a until.
+   Fattura: 1° richiamo ~30 g dopo la scadenza, 2° altri ~30. 1° richiamo: fino alla sua scadenza, poi ~30 g al 2°. 2° o ultimo avviso: subito.
+   Affitto, leasing, assicurazioni, Stato e rate non hanno respiro oltre la scadenza: le conseguenze arrivano prima. */
+const SENS=[[/affitt|pigion|\bmiete\b|loyer/,'affitto: rischi la disdetta'],[/leasing/,'leasing: rischi la disdetta del contratto'],
+  [/assicura|versicherung|assurance|cassa malati|krankenkasse|\b(axa|allianz|zurich|mobiliar|mobiliare|helvetia|generali|baloise|basilese|vaudoise|css|helsana|swica|sanitas|concordia|assura|visana|kpt|atupri|sympany|groupe mutuel)\b/,'assicurazione: rischi la sospensione della copertura'],
+  [/\bimpost[ae]\b|\bsteuer|ufficio esazione|\bmult[ae]\b|polizia|tribunale|ufficio (di )?esecuzion/,'Stato: poca tolleranza']];
+function sensOf(b){if(b.kind==='rata')return 'rata: se la salti il piano può decadere';const c=catOf(b),t=plain([b.cred,c&&['Cassa malati','Assicurazioni','Tasse','Casa / affitto'].includes(c.cred)?({'Cassa malati':'cassa malati','Assicurazioni':'assicurazione','Tasse':'imposte','Casa / affitto':b.kind==='ric'?'affitto':''})[c.cred]:'',b.kind==='ric'?b.txt:''].join(' '));const h=SENS.find(([r])=>r.test(t));return h?h[1]:''}
+function respiro(b){const l=remLvl(b),d=days(b.due),se=sensOf(b),ad=n=>{const x=parseD(b.due);x.setDate(x.getDate()+n);return iso(x)};
+  if(l>=3)return {k:0,until:b.due,t:'ultimo avviso: rischio esecuzione, chiama subito il creditore se non puoi pagare'};
+  if(l===2)return {k:0,until:b.due,t:'2° richiamo: paga subito, il passo dopo è l\'esecuzione'};
+  if(se&&(l||d<=7))return {k:0,until:b.due,t:se};
+  if(se)return {k:2,until:b.due,t:'aspetta al massimo la scadenza, '+se};
+  const u=ad(l?30:60),r=l?'poi arriva il 2° richiamo':'poi arriva il 2° richiamo (1° verso il '+fmtD(ad(30))+')';
+  if(iso(today())<=u)return {k:2,until:u,t:'respiro fino a circa il '+fmtD(u)+', '+r};
+  return {k:1,until:u,t:l?'il 2° richiamo può arrivare da un giorno all\'altro':'scaduta da molto senza richiami: controlla la posta, può essercene uno non inserito'}}
+const RK=['🔴','🟠','🟢'],respHtml=b=>{if(b.st!=='open')return '';const r=respiro(b);return `<span class="rsp k${r.k}">${RK[r.k]} ${esc(r.t.charAt(0).toUpperCase()+r.t.slice(1))}${b.pf?' · 📤 nel file per la banca del '+esc(fmtD(b.pf)):''}</span>`};
+const lvTxt=l=>l>=3?'Ultimo avviso':l?l+'° richiamo':'',remTxt=b=>lvTxt(remLvl(b));
 /* ordine: automatici, 2°+ richiamo, 1° richiamo, scadute senza richiamo, poi per data */
-function prioKey(b){const l=remLvl(b);return [b.st==='auto'?0:l>=2?1:l===1?2:days(b.due)<0?3:4,String(b.due)]}
+function prioKey(b){if(b.st!=='open')return [0,String(b.due)];const r=respiro(b);return [1+r.k,r.k?r.until:(9-remLvl(b))+b.due]}
 function byPrio(a,b){const x=prioKey(a),y=prioKey(b);return x[0]-y[0]||x[1].localeCompare(y[1])}
 function entroRow(b,i,cls,why){
   const d=days(b.due),wn=pName(whoOf(b))||'Comune';
   const when=d<0?'scaduta da '+(-d)+' g':d===0?'oggi':'entro '+fmtD(b.due);
   return `<div class="erw ${cls}"><span class="n">${i}</span><b>${esc(b.cred)}</b><span class="a">${esc(chf(b.amt))}</span>
-    <span class="m${remLvl(b)>=2||(d<0&&b.kind==='rem')?' r':''}">${esc(when)} · ${esc(wn)}${b.kind==='rem'?' · '+esc(remTxt(b)):''}${b.st==='auto'?' · addebito automatico':''}${why?' · '+esc(why):''}</span>
+    <span class="m${remLvl(b)>=2||(d<0&&b.kind==='rem')?' r':''}">${esc(when)} · ${esc(wn)}${b.kind==='rem'?' · '+esc(remTxt(b)):''}${b.st==='auto'?' · addebito automatico':''}${why?' · '+esc(why):b.st==='open'?' · '+RK[respiro(b).k]+' '+esc(respiro(b).t):''}</span>
     ${b.st==='open'&&cls!=='wait'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:''}</div>`}
 function renderEntro(){
   const lim=$('eDate').value;if(!lim){$('eOut').innerHTML='';return}
   const who=$('eWho').value,max=parseFloat($('eMax').value);
   const tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0);
-  const L=bills.filter(b=>(b.st==='open'||b.st==='auto')&&String(b.due)<=lim&&(who==='all'||whoOf(b)===who)).sort(byPrio);
+  const L=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(String(b.due)<=lim||(b.st==='open'&&remLvl(b)>=2))&&(who==='all'||whoOf(b)===who)).sort(byPrio);
   let h='';
   if(!L.length){$('eOut').innerHTML='<p class="empty" style="margin-top:14px">Niente in scadenza entro il '+esc(fmtD(lim))+'.</p>';return}
   if(!isNaN(max)&&max>=0){
-    let rest=max;const now=[],wait=[],stop=[];
-    L.forEach(b=>{const a=Number(b.amt||0),w=payWarn(b);if(w&&w.hard)stop.push(b);else if(b.st==='auto'||a<=rest){now.push(b);rest-=a}else wait.push(b)});
+    let rest=max;const now=[],wait=[],stop=[],crit=[];
+    L.forEach(b=>{const a=Number(b.amt||0),w=payWarn(b);if(w&&w.hard)stop.push(b);else if(b.st==='auto'||(a<=rest&&!(crit.length&&respiro(b).k))){now.push(b);rest-=a}else (respiro(b).k?wait:crit).push(b)});eNow=now.filter(b=>b.st==='open').map(b=>b.id);
     h+=`<div class="etot"><div><span>Da pagare entro il ${esc(fmtD(lim))}</span><b>${esc(chf(tot(L)-tot(stop)))}</b></div>
       <div class="pos"><span>Paga ora (${now.length})</span><b>${esc(chf(tot(now)))}</b></div>
       <div class="${rest<0?'neg':''}"><span>${rest<0?'Mancano':'Restano'}</span><b>${esc(chf(Math.abs(rest)))}</b></div></div>`;
     if(rest<0)h+='<p class="hint" style="color:var(--red)">Gli addebiti automatici da soli superano l\'importo: il conto rischia di andare scoperto.</p>';
+    if(crit.length)h+=`<h3 class="eh" style="color:var(--red)">🔴 Urgenti ma non ci stanno <small>${esc(chf(tot(crit)))}</small></h3><p class="hint">Mancano ${esc(chf(Math.max(0,tot(crit)-Math.max(0,rest))))}. Chiama oggi e chiedi una dilazione o un pagamento a rate, prima della scadenza.</p>`+crit.map(b=>entroRow(b,'!','wait',respiro(b).t)).join('');
     h+=`<h3 class="eh">Paga prima queste <small>${esc(chf(tot(now)))}</small></h3>`+(now.map((b,i)=>entroRow(b,i+1,b.st==='auto'?'au':'',b.st==='auto'?'parte da solo':'')).join('')||'<p class="empty">Con questo importo non ci sta nessuna fattura intera.</p>');
     if(stop.length)h+=`<h3 class="eh">🚫 Non pagare <small>${esc(chf(tot(stop)))}</small></h3>`+stop.map(b=>entroRow(b,'–','wait',payWarn(b).t)).join('');
-    if(wait.length)h+=`<h3 class="eh">Rimanda <small>${esc(chf(tot(wait)))}</small></h3>`+wait.map(b=>entroRow(b,'–','wait',remLvl(b)>=2?'2° richiamo: rischio esecuzione, chiedi subito una dilazione':remLvl(b)===1?'1° richiamo: il 2° arriva tra ~30 g':'nessun richiamo: il 1° arriva ~30 g dopo la scadenza')).join('');
+    if(wait.length)h+=`<h3 class="eh">Queste ti danno respiro <small>${esc(chf(tot(wait)))}</small></h3>`+wait.map(b=>entroRow(b,RK[respiro(b).k],'wait',respiro(b).t)).join('');
   }else{
     const groups=who==='all'?[...people().map(p=>[p.id,p.cred]),['','Comuni']]:[[who,who===''?'Comuni':pName(who)]];
     h+=`<div class="etot"><div><span>Totale entro il ${esc(fmtD(lim))}</span><b>${esc(chf(tot(L)))}</b></div>`+
@@ -1053,8 +1081,14 @@ function renderEntro(){
     groups.forEach(([id,n])=>{const G=L.filter(b=>whoOf(b)===id);if(!G.length)return;
       h+=`<h3 class="eh">${esc(n)} <small>${esc(chf(tot(G)))}</small></h3>`+G.map((b,i)=>entroRow(b,i+1,b.st==='auto'?'au':'')).join('')});
   }
+  const O=L.filter(b=>b.st==='open'&&!(payWarn(b)||{}).hard),M=O.filter(b=>!respiro(b).k);
+  if(isNaN(max)&&O.length)h=`<p class="hint" style="font-size:15px">🔴 Assolutamente da pagare: <b>${esc(chf(tot(M)))}</b> (${M.length}) · 🟢 Con respiro: <b>${esc(chf(tot(O)-tot(M)))}</b> (${O.length-M.length}). Scrivi sopra quanto puoi pagare e ti dico quali.</p>`+h;
+  if(!isNaN(max)&&eNow.length)h+='<div class="btns"><button type="button" class="pri" data-pfnow="1">Prepara il file per la banca con queste</button></div>';
+  h+='<p class="hint">Le date del respiro sono una stima: circa 30 giorni tra un richiamo e l\'altro. Per legge il creditore non è obbligato a mandare richiami prima dell\'esecuzione, e possono aggiungersi spese e interessi.</p>';
   $('eOut').innerHTML=h;
 }
+let eNow=[];
+$('eOut').addEventListener('click',e=>{if(e.target.closest('[data-pfnow]')){$('sEntro').classList.remove('on');openPf(eNow)}});
 function openEntro(){
   const sel=$('eWho').value||(view==='all'?'all':view);
   $('eWho').innerHTML='<option value="all">Tutti</option>'+people().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('')+'<option value="">Comuni</option>';
@@ -1064,6 +1098,7 @@ function openEntro(){
     .map(([t,d])=>`<button type="button" data-ed="${d}">${t}</button>`).join('');
   renderEntro();$('sEntro').classList.add('on')}
 $('bEntro').onclick=openEntro;
+$('tab').addEventListener('click',e=>{const o=e.target.closest('[data-op]')?.dataset.op;if(o==='entro'){openEntro();$('eDate').value=endOfMonth();renderEntro();$('eMax').focus()}if(o==='pf')openPf()});
 $('eClose').onclick=()=>$('sEntro').classList.remove('on');
 $('eQuick').onclick=e=>{const d=e.target.closest('button')?.dataset.ed;if(d){$('eDate').value=d;renderEntro()}};
 ['eDate','eWho','eMax'].forEach(id=>$(id).addEventListener('input',renderEntro));
@@ -1083,13 +1118,13 @@ function processMail(){
       msg.push(esc(m.cred)+': doppione, archiviato');
     }else if(r.t==='rem'){
       const old=r.b,fee=Math.round((m.amt-old.amt)*100)/100;
-      const n={...m,who:m.who||old.who||'',kind:'rem',hist:[...(old.hist||[]),remKey(old)+(old.st==='paid'?' (già pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')],docs:[...(old.docs||[]),...m.docs]};
+      const n={...m,who:m.who||old.who||'',kind:'rem',lvl:Math.min(3,Math.max(Number(m.lvl)||0,remLvl(old)+1)),hist:[...(old.hist||[]),remKey(old)+(old.st==='paid'?' (già pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')],docs:[...(old.docs||[]),...m.docs]};
       if(fee>0)n.fee=fee;
       if(old.st!=='paid')out.push({...old,st:'replaced'});
       out.push(n);
       msg.push(esc(m.cred)+(old.st==='paid'?': <b>richiamo di una fattura già pagata</b>, controlla':': richiamo, sostituisce '+esc(old.no||'la fattura precedente')));
     }else if(r.t==='new'){
-      out.push({...m,kind:''});msg.push(esc(m.cred)+' '+esc(chf(m.amt)));
+      out.push({...m,kind:m.kind==='richiamo'?'rem':''});msg.push(esc(m.cred)+' '+esc(chf(m.amt)));
     }else{
       out.push({...m,kind:'mailq'});msg.push(esc(m.cred)+': da controllare');
     }
@@ -1458,17 +1493,18 @@ function renderVerdict(){
   if(c.t==='dup'){const b=last1(c.b),paid=b.st==='paid';cls=paid?'paid':'open';
     t=paid?'✅ Già pagata':b.st==='arch'?'Già presente, archiviata':b.st==='auto'?'Già presente: parte da sola':'⏳ Già in lista, da pagare';
     d=billName(b)+': '+stWord(b)+'.';btn=pending.docs.length&&!c.b.docs.length?'Collega la foto':'Chiudi, c\'è già'}
-  else if(c.t==='rem'){const b=last1(c.b),l=(b.hist||[]).length+1;cls='rem';
-    t=b.st==='paid'?'⚠️ Richiamo di una fattura già pagata':b.st==='open'?'🔁 '+l+'° richiamo: fattura non ancora pagata':b.st==='auto'?'🔁 '+l+'° richiamo: fattura in addebito automatico':'🔁 '+l+'° richiamo di una fattura archiviata';
+  else if(c.t==='rem'){const b=last1(c.b),l=Math.min(3,Math.max(remLvl(b)+1,n.lvl||0));cls='rem';
+    t=b.st==='paid'?'⚠️ Richiamo di una fattura già pagata':b.st==='open'?'🔁 '+lvTxt(l)+': fattura non ancora pagata':b.st==='auto'?'🔁 '+lvTxt(l)+': fattura in addebito automatico':'🔁 '+lvTxt(l)+' di una fattura archiviata';
     d=billName(b)+': '+stWord(b)+'.'+(b.st==='paid'?' Controlla l\'estratto conto prima di pagare di nuovo.':n.amt>b.amt?' Spese aggiunte: '+chf(n.amt-b.amt)+'.':'');btn='Salva come richiamo'}
   else if(c.t==='ask'&&payWarn({...n,st:'open'})?.hard){cls='rem';t='🚫 Non pagare';d=esc0(payWarn({...n,st:'open'}).t);btn='Avanti'}
   else if(c.t==='ask'){t='❓ Somiglia a una fattura che hai già';d=c.list.slice(0,3).map(b=>billName(b)+': '+stWord(b)).join(' · ')+'. Te lo chiedo quando salvi.';btn='Avanti'}
   else if(payWarn({...n,st:'open'})){const w=payWarn({...n,st:'open'});cls=w.hard?'rem':'open';t=w.hard?'🚫 Non pagare':'⚠️ Controlla prima di pagare';d=w.t.charAt(0).toUpperCase()+w.t.slice(1)+'.';btn=w.hard&&w.paid?'Archivia come pagata':'Salva lo stesso'}
+  else if(n.lvl){cls='rem';t='🔁 '+lvTxt(n.lvl)+' di una fattura che non hai nell\'app';d='Non risulta pagata'+(mov.length?', nemmeno sui conti':'')+'. '+esc0(respiro({...n,kind:'rem',st:'open',hist:[]}).t);btn='Salva come richiamo'}
   else{t='🆕 Fattura nuova';d='Non risulta né da pagare né pagata'+(mov.length?', nemmeno sui conti':'')+'.';btn='Salva fattura'}
   v.className='ver '+cls;v.innerHTML='<b>'+esc(t)+'</b>'+esc(d)+storia(n);v.hidden=false;$('fSave').textContent=btn}
 const esc0=t=>t.charAt(0).toUpperCase()+t.slice(1)+'.';
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function addNew(n){const w=payWarn({...n,st:'open'});n.id=newId();n.st='open';n.hist=[];
+function addNew(n){const w=payWarn({...n,st:'open'});n.id=newId();n.st='open';n.hist=[];if(n.kind==='richiamo')n.kind='rem';
   if(w&&w.hard&&w.paid){n.st='paid';n.paidAt=w.paid;upsert(n);toast(`<b>Archiviata come già pagata.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}: ${esc(w.t)}.`,'dup');return}
   upsert(n);
   toast(`<b>Nuova fattura salvata.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}, scadenza ${esc(fmtD(n.due))}. Allarme messo nel calendario.`,'')}
@@ -1483,6 +1519,7 @@ function applyRem(n,old){
   old=last1(old);
   n.id=newId();n.st='open';n.kind='rem';
   n.hist=[...(old.hist||[]),remKey(old)+(old.st==='paid'?' (già pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')];
+  n.lvl=Math.min(3,Math.max(Number(n.lvl)||0,Math.min(3,remLvl(old)+1)));
   if(!n.who&&old.who)n.who=old.who;
   n.docs=[...(old.docs||[]),...(n.docs||[])];
   const fee=Math.round((n.amt-old.amt)*100)/100;if(fee>0)n.fee=fee;
@@ -1525,13 +1562,13 @@ function openEdit(b){if(!b)return;pending={docs:[],rate:[]};openForm({...b,amt:N
   $('fPaidBox').hidden=b.st!=='paid';$('fPaid').value=b.st==='paid'?String(b.paidAt||'').slice(0,10):'';info(b.st==='auto'?'Addebito automatico: la modifica vale solo per questa scadenza.':b.kind==='ric'?'Pagamento ricorrente: la modifica vale solo per questa scadenza.':'Correggi i dati e salva. Si aggiorna anche l\'allarme nel calendario.')}
 function saveEdit(n){let b=bills.find(x=>x.id===editId);b=b&&{...b};formMode(null);$('sForm').classList.remove('on');
   if(!b)return;if(b.st==='paid'&&$('fPaid').value)b.paidAt=$('fPaid').value;
-  const u={...b,cred:n.cred,iban:n.iban,amt:n.amt,due:n.due,ref:n.ref,no:n.no,orig:n.orig,txt:n.txt};
+  const u={...b,cred:n.cred,iban:n.iban,amt:n.amt,due:n.due,ref:n.ref,no:n.no,orig:n.orig,txt:n.txt};if(!['rata','ric'].includes(b.kind)&&n.lvl!==remLvl(b)){u.lvl=n.lvl||'';u.kind=n.lvl?'rem':''}
   if(n.who!==whoOf(b))u.who=n.who||'-';
   if(b.kind==='mailq')u.kind=''; // dati da mail: salvandoli li hai controllati
   toast(`<b>Fattura modificata.</b> ${esc(u.cred)}, ${esc(chf(u.amt))}, scadenza ${esc(fmtD(u.due))}.`,'');upsert(u)}
-function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fToDoc').hidden=true;todoShow('fTodo');$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));$('sForm').classList.add('on');renderVerdict()}
+function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fToDoc').hidden=true;todoShow('fTodo');$('fLvl').value=String(id?remLvl(d):d.kind==='richiamo'?Math.min(3,Math.max(1,Number(d.lvl)||0)):0);$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));$('sForm').classList.add('on');renderVerdict()}
 const readForm=()=>{const n={};F.forEach(k=>n[k.toLowerCase()]=$('f'+k).value.trim());n.amt=parseFloat(cleanAmt(n.amt))||0;n.iban=n.iban.replace(/\s/g,'');
-  if(pending.noDue&&n.due===pending.noDue)n.noDue=true;if(pending.npay)n.npay=pending.npay;return n};
+  if(pending.noDue&&n.due===pending.noDue)n.noDue=true;if(pending.npay)n.npay=pending.npay;n.lvl=Number($('fLvl').value)||0;if(n.kind!=='piano_pagamento'){if(n.lvl)n.kind='richiamo';else if(n.kind==='richiamo')n.kind='fattura'}return n};
 $('form').addEventListener('input',e=>{e.target.classList.remove('chk1');renderVerdict()});
 const info=(t,busy)=>{const h=$('qrInfo');h.textContent=t;h.classList.toggle('busy',!!busy)};
 $('bMan').onclick=()=>{scanRun++;scanBusy=false;pending={docs:[],rate:[]};info("Inserisci i dati. L'app decide da sola se è nuova, doppione o richiamo.");openForm()};
@@ -1606,11 +1643,11 @@ $('file').onchange=async()=>{
   if(!mine1()){discard([res.doc]);return}scanBusy=false;
   const j=res.fields;
   const d=j?{cred:j.fornitore||'',iban:String(j.iban||'').replace(/\s/g,''),amt:cleanAmt(j.importo),due:validD(j.scadenza),ref:String(j.riferimento||'').replace(/\s/g,''),
-    no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo||'',
+    no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo||'',lvl:Number(j.livello_richiamo)||0,
     txt:[j.descrizione,j.testo,Number(cleanAmt(j.spese_sollecito))?('spese di sollecito '+j.spese_sollecito):''].filter(Boolean).join(' · ')}:{};
   scanLast={j,doc:res.doc,d};
   if(j&&!qr&&(j.tipo==='documento'||j.tipo==='promemoria'||(j.tipo==='altro'&&!(Number(d.amt)>0)))){scanToDoc();return}
-  const chk=[];
+  const chk=[];if(j&&/eur/i.test(j.valuta||'')){d.txt='importo in EUR · '+d.txt;chk.push(['Amt','importo in EURO, non in franchi'])}
   if(Q.length>1&&d.amt)qr=Q.find(q=>Number(q.amt)===Number(d.amt))||qr; // più polizze (es. rate): quella con l'importo letto
   if(qr){if(qr.amt&&d.amt&&Number(qr.amt)!==Number(d.amt))chk.push(['Amt','importo (sul testo '+d.amt+')']);
     for(const k of ['iban','amt','ref'])if(qr[k])d[k]=qr[k];for(const k of ['cred','txt','no','due'])if(!d[k])d[k]=qr[k]}
@@ -2190,7 +2227,7 @@ async function dcUpload(data,mime){
     fillDoc(r.fields||{});
     $('dcFiles').innerHTML=`<a href="${esc(r.doc.url)}" target="_blank" rel="noopener">Vedi il PDF</a>`;
     const bl=r.fields&&['fattura','richiamo','piano_pagamento'].includes(r.fields.tipo);
-    if(r.fields){const j=r.fields;scanLast={j,doc:r.doc,d:{cred:j.fornitore||'',iban:String(j.iban||'').replace(/\s/g,''),amt:cleanAmt(j.importo),due:validD(j.scadenza),ref:String(j.riferimento||'').replace(/\s/g,''),no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo,txt:[j.descrizione,j.testo].filter(Boolean).join(' · ')}};$('dcToBill').hidden=!bl}
+    if(r.fields){const j=r.fields;scanLast={j,doc:r.doc,d:{cred:j.fornitore||'',iban:String(j.iban||'').replace(/\s/g,''),amt:cleanAmt(j.importo),due:validD(j.scadenza),ref:String(j.riferimento||'').replace(/\s/g,''),no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo,lvl:Number(j.livello_richiamo)||0,txt:[j.descrizione,j.testo].filter(Boolean).join(' · ')}};$('dcToBill').hidden=!bl}
     $('dcMsg').textContent=bl?'Sembra una fattura da pagare: tocca "È una fattura da pagare" in fondo. Altrimenti salva qui come documento.':r.fields?'Ho letto il documento: controlla e salva.':'PDF salvato. Compila tu i campi ('+(r.error||'lettura non riuscita')+').'}
   catch(x){$('dcMsg').textContent=/Azione sconosciuta/.test(x.message)?'Il codice in Google va aggiornato (Code.gs) per salvare i documenti.':'Non riesco a salvare su Google: '+x.message;dcNewDocs=null}
   $('dcSave').disabled=false}
@@ -2261,6 +2298,46 @@ $('dcForm').onsubmit=e=>{e.preventDefault();
   toast('<b>'+(upd?'Scheda aggiornata: '+esc(b.cred)+'.':'Documento salvato.')+'</b>'+(b.due?' Avvisi nel calendario Famiglia.':''),'ok')};
 $('dcDel').onclick=()=>{if(!dcCur)return;saveMany([{...dcCur,st:dcCur.st==='del'?'doc':'del'}]);$('sDocEd').classList.remove('on');renderDocu()};
 GO.docu=GO.docs=()=>openDocu();
+
+/* ---------- file per la banca: pain.001.001.09 (Swiss Payment Standards), pagamenti nazionali in CHF ----------
+   L'app prepara soltanto: il file si carica in e-finance e lì si controlla e si autorizza. */
+let pfSel=null;
+const pfIb=()=>{try{return JSON.parse(localStorage.getItem('zhome.iban'))||{}}catch(e){return {}}};
+const isQrIban=i=>/^(CH|LI)/.test(i)&&+i.slice(4,9)>=30000&&+i.slice(4,9)<=31999;
+const qrrOk=r=>{if(!/^\d{27}$/.test(r))return false;const T=[0,9,4,6,8,2,7,1,3,5];let c=0;for(const x of r.slice(0,26))c=T[(c+ +x)%10];return (10-c)%10===+r[26]};
+const rfOk=r=>{if(!/^RF\d\d[A-Z0-9]{1,21}$/.test(r))return false;let m=0;for(const ch of (r.slice(4)+r.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55))m=(m*10+ +ch)%97;return m===1};
+/* motivo per cui una fattura non può entrare nel file, '' se va bene */
+function pfBad(b){const i=norm(b.iban).toUpperCase(),r=norm(b.ref).toUpperCase(),w=payWarn(b);
+  if(w&&w.hard)return 'non pagare: '+w.t;if(/importo in EUR/.test(b.txt||''))return 'è in euro: pagala a mano';if(!i)return 'manca l\'IBAN: tocca Modifica nella lista';if(!ibanOk(i))return 'IBAN sbagliato';if(!/^(CH|LI)/.test(i))return 'IBAN estero: pagala a mano';
+  if(!(Number(b.amt)>0))return 'manca l\'importo';if(isQrIban(i))return qrrOk(r)?'':'riferimento QR mancante o sbagliato';if(r&&!rfOk(r))return /^\d{20,}$/.test(r)?'riferimento e IBAN non vanno insieme: rileggi il QR':'riferimento non valido: controlla';return ''}
+function openPf(ids){pfSel=Array.isArray(ids)?new Set(ids):null;
+  $('pfWho').innerHTML=people().map(p=>`<option value="${esc(p.id)}">${esc(p.cred)}</option>`).join('');$('pfWho').value=(view!=='all'&&view)||cfg.me||people()[0].id;if(!$('pfWho').value)$('pfWho').selectedIndex=0;
+  $('pfWhen').value='due';$('pfMsg').textContent='';renderPf();$('sPf').classList.add('on')}
+function renderPf(){const who=$('pfWho').value;$('pfIban').value=pfIb()[who]||'';
+  const L=bills.filter(b=>b.st==='open'&&!NOPAY.includes(b.kind)&&[who,''].includes(whoOf(b))).sort(byPrio);
+  $('pfList').innerHTML=L.map(b=>{const bad=pfBad(b),r=respiro(b),on=!bad&&!b.pf&&(pfSel?pfSel.has(b.id):r.k===0||days(b.due)<=7);
+    return `<label class="pfr"><input type="checkbox" data-pf="${esc(b.id)}"${bad?' disabled':on?' checked':''}><b>${esc(b.cred)}</b><b>${esc(chf(b.amt))}</b><small>${esc((whoOf(b)?'':'Comune · ')+'scade '+fmtD(b.due)+(remLvl(b)?' · '+remTxt(b):''))}${b.pf?' · 📤 già nel file del '+esc(fmtD(b.pf)):''}${bad?' · ⛔ '+esc(bad):''}</small></label>`}).join('')||'<p class="empty">Niente da pagare su questo conto.</p>';
+  const F=L.filter(b=>b.pf);$('pfOld').innerHTML=F.length?`<h3 class="bh">Già mandate alla banca (${F.length})</h3><p class="hint">Se le hai confermate in e-finance, segnale pagate.</p><div class="btns"><button type="button" id="pfPaid">Confermate: segna pagate</button></div>`:'';pfTot()}
+const pfPick=()=>[...$('pfList').querySelectorAll('[data-pf]:checked')].map(x=>bills.find(b=>b.id===x.dataset.pf)).filter(Boolean);
+function pfTot(){const L=pfPick();$('pfGo').disabled=!L.length;$('pfGo').textContent=L.length?`Crea il file: ${L.length} per ${chf(L.reduce((s,b)=>s+Number(b.amt),0))}`:'Scegli almeno una fattura'}
+$('pfList').addEventListener('change',pfTot);$('pfWho').onchange=()=>{pfSel=null;renderPf()};$('pfClose').onclick=()=>$('sPf').classList.remove('on');
+const xt=(s,n)=>String(s||'').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/[^\u0020-\u007e\u00a0-\u017f€]/g,' ').replace(/\s+/g,' ').trim().slice(0,n).trim().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function painXml(L,name,ib,when){const now=new Date(),id='ZH'+now.toISOString().replace(/\D/g,'').slice(0,17),t1=plus(1),G={};
+  L.forEach(b=>{const d=when==='now'||b.due<t1||remLvl(b)>=2?t1:b.due;(G[d]=G[d]||[]).push(b)});
+  const sum=A=>(A.reduce((s,b)=>s+Math.round(Number(b.amt)*100),0)/100).toFixed(2),iid=String(+ib.slice(4,9));let n=0;
+  const tx=b=>{n++;const i=norm(b.iban).toUpperCase(),r=norm(b.ref).toUpperCase(),q=isQrIban(i),u=xt([b.no?'Fattura '+b.no:'',b.kind==='rata'||b.kind==='ric'?b.txt:''].filter(Boolean).join(' '),140);
+    return `<CdtTrfTxInf><PmtId><InstrId>${id}-${n}</InstrId><EndToEndId>${id}-${n}</EndToEndId></PmtId><Amt><InstdAmt Ccy="CHF">${Number(b.amt).toFixed(2)}</InstdAmt></Amt><Cdtr><Nm>${xt(b.cred,70)}</Nm></Cdtr><CdtrAcct><Id><IBAN>${i}</IBAN></Id></CdtrAcct>`+
+      (r?`<RmtInf><Strd><CdtrRefInf><Tp><CdOrPrtry>${q?'<Prtry>QRR</Prtry>':'<Cd>SCOR</Cd>'}</CdOrPrtry></Tp><Ref>${r}</Ref></CdtrRefInf></Strd></RmtInf>`:u?`<RmtInf><Ustrd>${u}</Ustrd></RmtInf>`:'')+'</CdtTrfTxInf>'};
+  const P=Object.keys(G).sort().map((d,k)=>`<PmtInf><PmtInfId>${id}-P${k+1}</PmtInfId><PmtMtd>TRF</PmtMtd><BtchBookg>false</BtchBookg><NbOfTxs>${G[d].length}</NbOfTxs><CtrlSum>${sum(G[d])}</CtrlSum><ReqdExctnDt><Dt>${d}</Dt></ReqdExctnDt><Dbtr><Nm>${xt(name,70)}</Nm></Dbtr><DbtrAcct><Id><IBAN>${ib}</IBAN></Id></DbtrAcct><DbtrAgt><FinInstnId><ClrSysMmbId><ClrSysId><Cd>CHBCC</Cd></ClrSysId><MmbId>${iid}</MmbId></ClrSysMmbId></FinInstnId></DbtrAgt>${G[d].map(tx).join('')}</PmtInf>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09"><CstmrCdtTrfInitn><GrpHdr><MsgId>${id}</MsgId><CreDtTm>${iso(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}</CreDtTm><NbOfTxs>${L.length}</NbOfTxs><CtrlSum>${sum(L)}</CtrlSum><InitgPty><Nm>${xt(name,70)}</Nm></InitgPty></GrpHdr>\n${P}\n</CstmrCdtTrfInitn></Document>\n`}
+$('pfGo').onclick=()=>{const who=$('pfWho').value,ib=$('pfIban').value.replace(/\s/g,'').toUpperCase(),L=pfPick().filter(b=>!pfBad(b));if(!L.length)return;
+  if(!ibanOk(ib)||!/^(CH|LI)/.test(ib)||isQrIban(ib)){$('pfMsg').textContent='Controlla l\'IBAN del tuo conto: serve quello normale, svizzero.';$('pfIban').focus();return}
+  try{localStorage.setItem('zhome.iban',JSON.stringify({...pfIb(),[who]:ib}))}catch(e){}
+  const x=painXml(L,pName(who),ib,$('pfWhen').value),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/xml'}));a.download='ZHome pagamenti '+pName(who)+' '+iso(new Date())+'.xml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  saveMany(L.map(b=>({...b,pf:iso(new Date())})));$('sPf').classList.remove('on');
+  toast(`<b>File creato: ${L.length} pagament${L.length>1?'i':'o'}, ${esc(chf(L.reduce((s,b)=>s+Number(b.amt),0)))}.</b> Caricalo in e-finance, controlla e conferma. Restano "da pagare" finché non le segni pagate o non carichi l'estratto conto.`,'')};
+$('pfOld').addEventListener('click',e=>{if(e.target.id!=='pfPaid')return;const w=$('pfWho').value,F=bills.filter(b=>b.st==='open'&&b.pf&&[w,''].includes(whoOf(b)));
+  saveMany(F.map(b=>({...b,st:'paid',paidAt:iso(new Date())})));$('sPf').classList.remove('on');toast('<b>'+F.length+(F.length>1?' fatture segnate pagate.':' fattura segnata pagata.')+'</b>','')});
 
 /* ---------- storico dei conti: tutti i movimenti degli estratti conto (anche 2-3 anni) ----------
    Foglio Google "Movimenti", copia sul telefono. Riga: [data, importo (uscita < 0), nome, testo con riferimenti, persona].
@@ -2442,10 +2519,10 @@ $('poRe').onclick=async()=>{const b=bills.find(x=>x.id===poCur.id),bt=$('poRe'),
 
 /* ---------- "Da sapere": il punto della situazione nella pagina principale ---------- */
 function renderSit(){const O=bills.filter(b=>b.st==='open'&&!NOPAY.includes(b.kind)),L=[],pl=(n,a,b)=>n+' '+(n===1?a:b),sum=A=>chf(A.reduce((s,b)=>s+Number(b.amt||0),0));
-  const W=O.filter(b=>(payWarn(b)||{}).hard),ok=O.filter(b=>!W.includes(b)),R=ok.filter(b=>remLvl(b)),S=ok.filter(b=>!remLvl(b)&&days(b.due)<0),N=ok.filter(b=>!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7);
+  const W=O.filter(b=>(payWarn(b)||{}).hard),ok=O.filter(b=>!W.includes(b)),R=ok.filter(b=>respiro(b).k===0),S=ok.filter(b=>respiro(b).k&&(remLvl(b)||days(b.due)<0)),N=ok.filter(b=>respiro(b).k&&!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7);
   if(W.length)L.push(['conti','🚫 <b>Non pagare</b> '+esc(W.slice(0,2).map(b=>b.cred).join(', '))+(W.length>2?' e altre '+(W.length-2):'')]);
-  if(R.length)L.push(['conti','🔴 <b>'+pl(R.length,'richiamo','richiami')+'</b> da pagare subito, '+esc(sum(R))]);
-  if(S.length)L.push(['conti','🟠 <b>'+pl(S.length,'fattura scaduta','fatture scadute')+'</b>, '+esc(sum(S))]);
+  if(R.length)L.push(['conti','🔴 <b>'+pl(R.length,'fattura','fatture')+'</b> assolutamente da pagare, '+esc(sum(R))]);
+  if(S.length)L.push(['conti','🟠 <b>'+pl(S.length,'scaduta o al 1° richiamo','scadute o al 1° richiamo')+'</b>, '+esc(sum(S))]);
   if(N.length)L.push(['conti','🟡 <b>'+pl(N.length,'fattura','fatture')+'</b> entro 7 giorni, '+esc(sum(N))]);
   bills.filter(b=>b.kind==='docu'&&b.st==='doc').forEach(b=>{const s=docState(b);if(s==='exp'||s==='warn')L.push(['docu','🗂️ <b>'+esc(b.cred)+'</b> '+(s==='exp'?'scaduto il ':'scade il ')+esc(fmtD(b.due))]);
     if((dcData(b).az||[]).length&&!dcData(b).mail)L.push(['az:'+b.id,'📅 <b>'+esc(b.cred)+'</b>: date da confermare'])});

@@ -167,6 +167,10 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 15. **Coperture.** Una polizza completa sostituisce l'elenco, una modifica lo integra, un documento più vecchio non cambia nulla. Le modifiche arrivate per mail aggiornano la scheda esistente.
 16. **Domande sui documenti.** La risposta usa solo il testo dei documenti e cita la fonte; se non è scritto, lo dice.
 17. **Senza rete non si perde nulla.** Le modifiche restano sul telefono e partono da sole quando torna il collegamento.
+18. **Livello del richiamo.** Letto dal foglio (1°, 2°, ultimo avviso) e corretto a mano in "Che cos'è". Vale il più alto tra foglio e storia.
+19. **Respiro.** Solo per i periodi difficili. 2° richiamo e ultimo avviso: subito. 1° richiamo: fino alla sua scadenza, poi circa 30 giorni. Fattura: circa 60 giorni dopo la scadenza. Affitto, leasing, assicurazioni, Stato e rate: mai oltre la scadenza.
+20. **Prima le urgenti.** Con un importo limitato, se un'urgente non ci sta non si propongono al suo posto fatture che possono aspettare.
+21. **File per la banca** (pain.001.001.09). Mai fatture da non pagare, automatiche, in euro o con IBAN o riferimento non validi. Creare il file non le segna pagate.
 
 ## Storico dei conti (2-3 anni)
 
