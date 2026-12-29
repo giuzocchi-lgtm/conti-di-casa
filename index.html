@@ -1709,7 +1709,7 @@ async function scanRead(data,isPdf,who0,Q,qr,run){
   const bad=chk.filter(([k])=>k!=='Due');
   if(sure&&!bad.length&&['fattura','richiamo','piano_pagamento'].includes(j.tipo)){if(!d.due)$('fTxt').value=[$('fTxt').value,'scadenza non scritta (+30 giorni)'].filter(Boolean).join(' · ');auto(()=>$('form').requestSubmit());if(!$('sForm').classList.contains('on'))return}
   chk.forEach(([k])=>$('f'+k).classList.add('chk1'));
-  info((j?(qr?'Dati letti e confermati dal QR.':'Dati letti, senza QR.'+(scanPg.length?' Se il QR è su un\'altra pagina, aggiungila qui sotto.':'')):qr?'Letto solo il QR ('+(res.error||'errore')+').':'Non sono riuscito a leggere i dati ('+(res.error||'errore')+'). Annulla e rifai la foto più vicina e dritta, oppure scrivi i dati: se annulli non resta salvato nulla.')+
+  info((j?(qr?'Dati letti e confermati dal QR.':'Dati letti, senza QR.'+(scanPg.length?' Se il QR è su un\'altra pagina, aggiungila qui sotto.':'')):qr?'Letto solo il QR ('+(res.error||'errore')+').':'Non sono riuscito a leggere i dati ('+(res.error||'errore')+'). '+(/chiave|credito|modello|occupato/i.test(res.error||'')?'La foto va bene: il problema è il collegamento con Claude. Sistemalo e tocca Riprova.':'Tocca Riprova, oppure annulla e rifai la foto più vicina e dritta.')+' Se annulli non resta salvato nulla.')+
     (j&&/^s/i.test(j.pagine_mancanti||'')?' Sembra che manchi una pagina: aggiungila qui sotto.':'')+(j&&j.dubbio&&!sure?' Dubbio: '+j.dubbio+'.':'')+(scanPg.length>1?' Pagine: '+scanPg.length+'.':'')+(pending.rate.length>1?' Piano con '+pending.rate.length+' rate: verranno create tutte.':'')+(chk.length&&(j||qr)?' Da controllare: '+chk.map(x=>x[1]).join(', ')+'.':''));
 };
 
