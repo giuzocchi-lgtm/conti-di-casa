@@ -195,7 +195,7 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .li .pay{min-height:36px;font-size:14px;padding:0 12px;background:var(--ok);color:#fff;border-color:transparent;justify-self:end}
 .li .au{font-size:12px;color:var(--mut);justify-self:end}
 .li .la{display:flex;gap:6px;align-items:center;justify-self:end}.li .la .ed{min-height:36px;font-size:14px;padding:0 10px}
-#sForm{z-index:7}#sEs{z-index:8}#sAsk{z-index:9}#fMore:not([hidden]),#fRetry:not([hidden]){width:100%;min-height:44px;margin-top:8px}
+#sForm{z-index:7}#sPg,#sBt{z-index:8}#pgUna{width:100%;min-height:44px;margin-top:8px}#pgUna[hidden]{display:none}.btr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:10px 14px;margin-top:8px}.btr small{grid-column:1/-1;font-weight:400}.btr:disabled{opacity:.75}#pgAdd{width:100%;min-height:52px;margin-top:10px;font-size:17px}#pgAdd[hidden]{display:none}.pgl{display:flex;gap:10px;overflow-x:auto;padding:4px 0}.pgl figure{position:relative;margin:0;flex:none}.pgl img{height:150px;border-radius:10px;border:1px solid var(--ln);display:block}.pgl figcaption{position:absolute;left:6px;bottom:6px;background:#10223a;color:#fff;border-radius:8px;padding:1px 8px;font-weight:700}.pgl button{position:absolute;right:4px;top:4px;width:36px;min-height:36px;padding:0}#esPage{width:100%;min-height:44px;margin-top:10px}#esPage[hidden]{display:none}#sEs{z-index:8}#sAsk{z-index:9}#fMore:not([hidden]),#fRetry:not([hidden]){width:100%;min-height:44px;margin-top:8px}
 #esB p{margin:8px 0}#esW{font-weight:700;font-size:17px}.esmv{margin-top:14px}.esmv .btns{margin-top:6px}
 .ver{border-radius:14px;padding:12px 14px;margin:10px 0 4px;font-size:15px;line-height:1.4;color:#10223a;background:#dfe9ff}.ver b{display:block;font-size:18px;margin-bottom:2px}
 .ver.paid{background:#c9f2d9}.ver.open{background:#ffe2c4}.ver.rem{background:#ffd3cc}
@@ -409,10 +409,23 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
 .erw .pay{grid-column:2/-1;min-height:36px;font-size:14px;background:var(--ok);color:#fff;border-color:transparent;justify-self:start}
 </style>
 
+<div class="sheet" id="sPg"><div class="panel" role="dialog" aria-labelledby="pgT">
+  <h2 id="pgT">Pagina 1</h2><div id="pgL" class="pgl"></div><p class="hint" id="pgMsg" aria-live="polite"></p>
+  <button type="button" id="pgAdd">＋ Altra pagina o altra lettera</button>
+  <button type="button" id="pgUna" hidden>È una lettera sola</button>
+  <div class="btns"><button type="button" id="pgX">Annulla</button><button type="button" class="pri" id="pgGo">Leggi</button></div>
+</div></div>
+
+<div class="sheet" id="sBt"><div class="panel" role="dialog" aria-labelledby="btT">
+  <h2 id="btT">Lettere separate</h2><div id="btL"></div><p class="hint">Tocca una lettera per vedere la copia o correggerla.</p>
+  <div class="btns"><button type="button" class="pri" id="btOk">Fatto</button></div>
+</div></div>
+
 <div class="sheet" id="sEs"><div class="panel" role="dialog" aria-labelledby="esT">
   <h2 id="esT">Archiviato</h2><p id="esW"></p><div id="esB"></div>
   <div class="btns"><button type="button" id="esSee">📎 Vedi la copia</button><button type="button" class="pri" id="esOk">Fatto</button></div>
-  <details class="esmv" id="esMv"><summary>Non è giusto?</summary><div class="btns"><button type="button" data-es="edit">Correggi i dati</button><button type="button" data-es="page">Manca una pagina</button><button type="button" data-es="fatt">È da pagare</button><button type="button" data-es="accr">È un accredito</button><button type="button" data-es="docu">È un documento</button><button type="button" data-es="del">Eliminala</button></div></details>
+  <button type="button" id="esPage" data-es="page">＋ Manca una pagina</button>
+  <details class="esmv" id="esMv"><summary>Non è giusto?</summary><div class="btns"><button type="button" data-es="edit">Correggi i dati</button><button type="button" data-es="fatt">È da pagare</button><button type="button" data-es="accr">È un accredito</button><button type="button" data-es="docu">È un documento</button><button type="button" data-es="del">Eliminala</button></div></details>
 </div></div>
 
 <div class="sheet" id="sAsk"><div class="panel q">
@@ -1652,28 +1665,72 @@ function cleanAmt(v){const t=String(v??'').replace(/[^0-9.,]/g,'').replace(/^[.,
   return m?m[1].replace(/[.,]/g,'')+'.'+m[2]:t.replace(/[.,]/g,'')}
 const validD=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
 $('bScan').onclick=()=>{if(!cfg.url)return openSet();scanAdd=false;$('file').click()};
-let scanRun=0,scanBusy=false,scanAdd=false,scanPg=[],scanQ=[]; // pagine e QR del documento in corso: con la fotocamera si scatta una pagina alla volta
+let scanRun=0,scanBusy=false,scanAdd=false,scanPg=[]; // pagine e QR del documento in corso: con la fotocamera si scatta una pagina alla volta
 $('fMore').onclick=()=>{scanAdd=true;$('file').click()};
 $('file').onchange=async()=>{
-  const fs=[...$('file').files];$('file').value='';const more=scanAdd&&$('sForm').classList.contains('on');scanAdd=false;if(!fs.length)return;
-  if(more&&fs[0].type==='application/pdf'){info('Qui puoi aggiungere solo foto.');return}
-  if(!more||fs[0].type==='application/pdf'){scanPg=[];scanQ=[]}
-  const run=++scanRun,mine1=()=>run===scanRun;scanBusy=true;
-  const who0=more?$('fWho').value:cfg.me||'';
-  discard(pending.docs); // aggiungo una pagina: il documento completo sostituisce quello di prima
-  pending={docs:[],rate:[]};openForm({who:who0});$('fMore').hidden=fs[0].type==='application/pdf';info('Leggo il documento…',true);
+  const fs=[...$('file').files];$('file').value='';const more=scanAdd&&scanPg.length>0;scanAdd=false;if(!fs.length)return;
+  const pdf=fs[0].type==='application/pdf',form=$('sForm').classList.contains('on');
+  if(more&&pdf){$('sPg').classList.contains('on')?$('pgMsg').textContent='Qui puoi aggiungere solo foto.':info('Qui puoi aggiungere solo foto.');return}
+  scanWho=form?$('fWho').value:more?scanWho:cfg.me||'';
+  if(pdf){scanPg=[];scanGo(fs[0]);return}
+  if(!more){scanPg=[];pgOne=false}else if(!$('sPg').classList.contains('on'))pgOne=true;
+  await pgAdd(fs.filter(f=>f.type!=='application/pdf'))};
+/* ---------- pagine: si raccolgono prima di leggere. Un foglio solo parte da sé dopo qualche secondo ---------- */
+const PG_MAX=15,PG_SEC=6;let scanWho='',pgT=0,pgN=0,pgOne=false; // pgOne: sono sicuramente fogli della stessa lettera
+function pgStop(){clearInterval(pgT);pgT=0}
+function pgLab(){const n=scanPg.length;$('pgGo').textContent=(n>1?'Leggi '+n+' pagine':'È un foglio solo, leggi')+(pgT?' ('+pgN+')':'')}
+function pgShow(){$('pgT').textContent=scanPg.length>1?scanPg.length+' pagine':'Pagina 1';$('pgUna').hidden=pgOne||scanPg.length<2;$('pgL').innerHTML=scanPg.map((p,i)=>`<figure><img src="${p.url}" alt="Pagina ${i+1}"><figcaption>${i+1}</figcaption><button type="button" data-pgx="${i}" aria-label="Togli pagina ${i+1}">✕</button></figure>`).join('');
+  $('pgAdd').hidden=scanPg.length>=PG_MAX;$('pgGo').disabled=!scanPg.length;pgLab()}
+async function pgAdd(F){pgStop();scanRun++;scanBusy=false;const run=scanRun;$('sPg').classList.add('on');$('pgMsg').textContent='Preparo la foto…';$('pgGo').disabled=$('pgAdd').disabled=true;let bad=0;const left=F.slice(0,PG_MAX-scanPg.length),cut=F.length-left.length;
+  for(const f of left){try{const q=await readQRs(f),c=await toCanvas(f,2200),im=await readImgs(f);if(run!==scanRun)return;scanPg.push({im,q,url:c.toDataURL('image/jpeg',.86),w:c.width,h:c.height,s:(await toCanvas(f,1300)).toDataURL('image/jpeg',.75).split(',')[1]})}catch(e){bad++}}
+  if(run!==scanRun)return;$('pgAdd').disabled=false;
+  $('pgMsg').textContent=(bad?'Una foto non si apre: rifalla. ':'')+(cut?'Massimo '+PG_MAX+' pagine: le altre non sono incluse. ':'')+(pgOne?'Aggiungi i fogli che mancano: rileggo tutto insieme.':'Hai altri fogli o altre lettere? Fotografali di seguito: li separo io.');
+  if(scanPg.length===1&&!bad){pgN=PG_SEC;pgT=setInterval(()=>{if(!$('sPg').classList.contains('on'))return pgStop();if(document.hidden)return;if(--pgN<=0){pgStop();scanGo()}else pgLab()},1000)}
+  pgShow()}
+$('pgAdd').onclick=()=>{pgStop();pgLab();scanAdd=true;$('file').click()};
+$('pgGo').onclick=()=>{if(scanPg.length)scanPg.length>1&&!pgOne?pgSplit():scanGo()};
+$('pgUna').onclick=()=>{pgOne=true;scanGo()};
+/* più foto: prima si chiede quali pagine stanno insieme, poi si legge una lettera alla volta */
+async function pgSplit(){
+  pgStop();const run=++scanRun,P=scanPg,B=['pgGo','pgAdd','pgUna'];B.forEach(i=>$(i).disabled=true);$('pgMsg').textContent='Guardo quante lettere sono…';$('pgMsg').classList.add('busy');
+  let G=null,er='';try{G=(await api('split',{imgs:P.map(p=>p.s),hints:P.map(p=>p.q.map(q=>[q.cred,q.amt,q.ref].filter(Boolean).join(', ')).join(' / '))})).groups}catch(e){er=/sconosciuta/.test(e.message)?'il codice in Google va aggiornato':e.message}
+  B.forEach(i=>$(i).disabled=false);$('pgMsg').classList.remove('busy');if(run!==scanRun)return;
+  if(!G||!G.length){$('pgMsg').textContent='Non riesco a separare le lettere ('+er+'). Riprova, oppure tocca «È una lettera sola».';return}
+  if(G.length===1){scanPg=G[0].map(i=>P[i]);pgOne=true;scanGo();return}
+  $('sPg').classList.remove('on');batch={Q:G.map(g=>g.map(i=>P[i])),i:0,out:[],who:scanWho};batchStep()}
+let batch=null,btOut=null;
+const SHEETS=['sPg','sForm','sDocEd','sAsk','sFf','sEs','sView','sBt'],idle=()=>!scanBusy&&!SHEETS.some(i=>$(i).classList.contains('on'));
+function batchStep(){
+  if(batch.i>=batch.Q.length){btOut=batch.out;batch=null;btShow();return}
+  const B=batch;scanPg=B.Q[B.i];pgOne=true;scanWho=B.who;B.S=new Map(bills.map(b=>[b.id,b]));B.hit=false;scanGo();
+  // se un dato è incerto il modulo resta aperto: si va avanti quando è stato salvato o annullato
+  const t=setInterval(()=>{if(batch!==B)return clearInterval(t);if(!idle())return;clearInterval(t);
+    if(!B.hit){const b=bills.find(x=>B.S.get(x.id)!==x&&x.st!=='replaced'&&x.st!=='del'&&(x.docs||[]).length);B.out.push({t:b?'✏️ Controllata da te':'✖️ Non salvata',nome:b?b.cred:'Lettera '+(B.i+1),amt:b&&b.amt,w:'',pg:scanPg,fix:true})}
+    B.i++;batchStep()},300)}
+function batchHit(c){batch.hit=true;c.pg=scanPg;const b=bills.find(x=>x.id===c.id)||(c.d&&{cred:c.d.cred,amt:c.d.amt});c.nome=b&&b.cred||'';c.amt=b&&Number(b.amt)||0;batch.out.push(c);esCur=null;$('toast').classList.remove('on')}
+function btShow(){const n=btOut.length;$('btT').textContent=n+' lettere separate';
+  $('btL').innerHTML=btOut.map((c,i)=>`<button type="button" class="btr" data-bt="${i}"${c.fix||c.mod?' disabled':''}><b>${esc(c.nome||'Lettera '+(i+1))}</b><span class="q">${c.amt?esc(chf(c.amt)):''}</span><small>${esc(c.mod?'✏️ Modificata':c.t)}${c.w&&!c.mod?' · '+esc(c.w):''} · ${c.pg.length} fogl${c.pg.length>1?'i':'io'}</small></button>`).join('');$('sBt').classList.add('on')}
+$('btL').addEventListener('click',e=>{const t=e.target.closest('[data-bt]'),c=t&&btOut&&btOut[+t.dataset.bt];if(!c||c.fix||c.mod)return;$('sBt').classList.remove('on');esCur=c;scanPg=c.pg;pgOne=true;esPaint(c)});
+$('btOk').onclick=()=>{(btOut||[]).forEach(c=>{if(c.trash&&!c.mod)discard([c.doc])});btOut=null;$('sBt').classList.remove('on')};
+/* dopo aver guardato o corretto una lettera si torna all'elenco */
+setInterval(()=>{if(btOut&&idle())btShow()},500);
+$('pgX').onclick=()=>{pgStop();scanRun++;$('sPg').classList.remove('on');if(!$('sForm').classList.contains('on')){scanPg=[];toast('Annullato: non ho salvato nulla.','')}};
+$('pgL').addEventListener('click',e=>{const t=e.target.closest('[data-pgx]');if(!t)return;pgStop();scanPg.splice(+t.dataset.pgx,1);pgShow()});
+/* legge insieme tutte le pagine raccolte (o il PDF): un solo documento, una sola copia */
+async function scanGo(pdf){
+  pgStop();$('sPg').classList.remove('on');
+  const run=++scanRun,mine1=()=>run===scanRun,who0=scanWho;scanBusy=true;
+  discard(pending.docs); // il documento completo sostituisce quello di prima
+  pending={docs:[],rate:[]};openForm({who:who0});const lab=batch?'Lettera '+(batch.i+1)+' di '+batch.Q.length+': ':'';info(lab+(scanPg.length>1?'leggo '+scanPg.length+' pagine insieme…':'leggo il documento…'),true);
   const fail=t=>{if(mine1()){scanBusy=false;info(t)}};
-  let data,isPdf=fs[0].type==='application/pdf',Q=scanQ,qr=null;
+  let data,isPdf=!!pdf,qr=null;const Q=[];scanPg.forEach(p=>p.q.forEach(x=>{if(!Q.some(y=>y.ref===x.ref&&y.amt===x.amt))Q.push(x)}));
   try{
-    if(isPdf){if(fs[0].size>9e6)return fail('PDF troppo grande (max 9 MB).');data=await b64(fs[0])}
-    else{
-      const I=fs.filter(f=>f.type!=='application/pdf').slice(0,8),pages=scanPg;
-      for(const f of I){const q=await readQRs(f);q.forEach(x=>{if(!Q.some(y=>y.ref===x.ref&&y.amt===x.amt))Q.push(x)});const c=await toCanvas(f,2200);const im=await readImgs(f);pages.push({im,url:c.toDataURL('image/jpeg',.86),w:c.width,h:c.height})}
-      if(!mine1())return;
-      if(Q.length){qr=Q[0];openForm({...qr,who:who0});$('fMore').hidden=false;info('QR letto. Leggo il resto con Claude…',true)} // il verdetto compare subito
-      if(pages.length>1){isPdf=true;data=await b64(makePdf(pages))}else data=pages[0].url.split(',')[1]}
+    if(pdf){if(pdf.size>9e6)return fail('PDF troppo grande (max 9 MB).');data=await b64(pdf)}
+    else if(scanPg.length>1){isPdf=true;data=await b64(makePdf(scanPg))}else data=scanPg[0].url.split(',')[1];
+    if(!mine1())return;
+    if(Q.length){qr=Q[0];openForm({...qr,who:who0});info(lab+'QR letto. Leggo il resto con Claude…',true)} // il verdetto compare subito
   }catch(e){return fail('File non leggibile: riprova la foto o inserisci i dati a mano.')}
-  await scanRead(data,isPdf,who0,Q,qr,run)};
+  await scanRead(data,isPdf,who0,Q,qr,run)}
 let scanReq=null;
 async function scanRead(data,isPdf,who0,Q,qr,run){
   const mine1=()=>run===scanRun,retry=()=>{scanReq={data,isPdf,who0,Q,qr};$('fRetry').hidden=false};
@@ -1730,10 +1787,12 @@ function accrAdd(n){
   const o=accrs().find(b=>sameName(b.cred,n.cred)&&Math.abs(b.amt-n.amt)<.01&&(n.no&&b.no?norm(n.no)===norm(b.no):b.due===n.due));
   if(o){if(o.docs.length)discard(n.docs);else upsert({...o,docs:n.docs});toast(`<b>Non aggiunto: c'è già.</b> Accredito di ${esc(o.cred)}, ${esc(chf(o.amt))}, del ${esc(fmtD(o.due))}.`,'dup');return}
   upsert(n);docText(n.docs);toast(`<b>Accredito salvato.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}, del ${esc(fmtD(n.due))}. Contato nelle entrate, non è da pagare.`,'')}
+let accDoc=null; // foto di un accredito non ancora salvato
 function accrForm(b,nuovo,dub){const x=accData(b);
   famForm(nuovo?'Nuovo accredito':'Accredito',[['cred','Chi paga','text',b.cred],['amt','Importo CHF','text',b.amt?Number(b.amt).toFixed(2):''],['due','Data','date',b.due],['no','Numero','text',b.no],['iban','Conto su cui arriva','text',b.iban],['who','Di chi','sel',b.who,[['','Comune'],...people().map(p=>[p.id,p.cred])]],['d','Per cosa','text',x.d]],
     v=>{const amt=parseFloat(cleanAmt(v.amt))||0;if(!v.cred||!(amt>0)||!v.due)return 'Servono chi paga, importo e data.';
-      const n={...b,cred:v.cred,amt,due:v.due,no:v.no,iban:v.iban.replace(/\s/g,''),who:v.who,txt:JSON.stringify({...x,d:v.d})};nuovo?accrAdd(n):upsert(n)},nuovo?null:()=>rm(b)());
+      const n={...b,cred:v.cred,amt,due:v.due,no:v.no,iban:v.iban.replace(/\s/g,''),who:v.who,txt:JSON.stringify({...x,d:v.d})};accDoc=null;nuovo?accrAdd(n):upsert(n)},nuovo?null:()=>rm(b)());
+  accDoc=nuovo?b.docs[0]:null;
   if(nuovo)$('ffMsg').textContent='Controlla prima di salvare'+(dub?': '+dub:'')+'.'}
 function renderAccr(){const L=accrs().filter(b=>view==='all'||(b.who||'')===view);$('accBox').hidden=!L.length;$('accT').textContent='Accrediti ricevuti ('+L.length+')';
   $('acc').innerHTML=L.map(b=>{const x=accData(b);return `<article class="bill"><h3>💚 ${esc(b.cred)}</h3><div class="amt">+ ${esc(chf(b.amt))}</div><div class="meta"><span>${esc(fmtD(b.due))}</span>${b.no?`<span>N. ${esc(b.no)}</span>`:''}<span class="chip">${esc(pName(b.who)||'Comune')}</span></div>${x.d?`<div class="meta">${esc(x.d)}</div>`:''}${docBtns(b)}<div class="acts"><button data-acc="${esc(b.id)}">Modifica</button></div></article>`}).join('')}
@@ -1754,26 +1813,27 @@ function esShow(){if(!esCur||esCur.done||$('sAsk').classList.contains('on')||$('
   else if(b.kind==='docu'){const d=dcData(b);t=(DCIC[d.cat]||'🗂️')+' '+(d.cat==='Assicurazioni'?'Assicurazione':'Documento');w='Documenti di casa › '+[d.cat||'Altro',d.forn].filter(Boolean).join(' › ')}
   else if(b.st==='paid'){t='✅ Già pagata';w='Conti › Archivio'}
   else{t=b.kind==='rem'?'🔁 '+(remTxt(b)||'Richiamo'):b.kind==='rata'?'📄 Piano di pagamento':'📄 Fattura da pagare';w='Conti › Da pagare entro il '+fmtD(b.due)}
-  $('esT').textContent=t;$('esW').textContent=w;$('esB').innerHTML='<p>'+$('toast').innerHTML+'</p>'+(b&&b.kind==='docu'?'<p><b>'+esc(b.cred)+'</b></p>':'')+(b&&b.st==='open'?warnHtml(b):'')+(b&&/scadenza non scritta/.test(b.txt)?'<p>⚠️ La scadenza non è scritta sul foglio: ho messo 30 giorni.</p>':'')+(todoOk(esCur.j&&esCur.j.azioni).length?'<p>📅 Le date trovate vanno nel calendario Famiglia o nelle note.</p>':'');
-  $('esSee').hidden=!b;$('esOk').textContent='Fatto';$('esMv').open=false;$('esMv').hidden=!b;$('sEs').classList.add('on')}
+  esCur.t=t;esCur.w=w;esCur.h='<p>'+$('toast').innerHTML+'</p>'+(b&&b.kind==='docu'?'<p><b>'+esc(b.cred)+'</b></p>':'')+(b&&b.st==='open'?warnHtml(b):'')+(b&&/scadenza non scritta/.test(b.txt)?'<p>⚠️ La scadenza non è scritta sul foglio: ho messo 30 giorni.</p>':'')+(todoOk(esCur.j&&esCur.j.azioni).length?'<p>📅 Le date trovate vanno nel calendario Famiglia o nelle note.</p>':'');
+  batch?batchHit(esCur):esPaint(esCur)}
+function esPaint(c){const y=c.trash||c.id;$('esT').textContent=c.t;$('esW').textContent=c.w;$('esB').innerHTML=c.h;$('esSee').hidden=!c.id;$('esOk').textContent=c.trash?'Va bene':'Fatto';$('esMv').open=false;$('esMv').hidden=!y;$('esPage').hidden=!y||!scanPg.length;$('sEs').classList.add('on')}
 /* pubblicità: la copia va nel cestino di Drive solo quando chiudi */
 function esTrash(doc,j,d){$('sForm').classList.remove('on');formMode(null);pending={docs:[],rate:[]};
   esCur={S:new Map(bills.map(b=>[b.id,b])),doc,j,d,done:true,ids:[],id:'',trash:true};
-  $('esT').textContent='🗑️ Da buttare';$('esW').textContent='Non archivio nulla';$('esB').innerHTML='<p>'+esc([j.fornitore,j.descrizione||'Pubblicità'].filter(Boolean).join(': '))+'</p><p>Se la vuoi tenere tocca «Non è giusto?».</p>';
-  $('esSee').hidden=true;$('esOk').textContent='Va bene';$('esMv').hidden=false;$('esMv').open=false;$('sEs').classList.add('on')}
-$('esOk').onclick=()=>{$('sEs').classList.remove('on');if(esCur&&esCur.trash)discard([esCur.doc]);esCur=null};
+  esCur.t='🗑️ Da buttare';esCur.w='Non archivio nulla';esCur.h='<p>'+esc([j.fornitore,j.descrizione||'Pubblicità'].filter(Boolean).join(': '))+'</p><p>Se la vuoi tenere tocca «Non è giusto?».</p>';
+  batch?batchHit(esCur):esPaint(esCur)}
+$('esOk').onclick=()=>{$('sEs').classList.remove('on');if(esCur&&esCur.trash&&!btOut)discard([esCur.doc]);esCur=null};
 $('esSee').onclick=()=>{const b=esNow(),d=b&&(b.docs.find(x=>x.id===esCur.doc.id)||b.docs[0]);if(!d)return;
   if(d.mime==='application/pdf'&&/^https:\/\//.test(d.url||''))window.open(d.url,'_blank','noopener');else{$('sEs').classList.remove('on');openView(b.id,b.docs.indexOf(d))}};
 /* rimette le righe com'erano: quelle nuove spariscono, quelle cambiate tornano ai dati di prima */
 async function esUndo(c){for(let i=0;i<60&&c.ids.some(id=>outBox[id]);i++)await new Promise(r=>setTimeout(r,500)); // prima deve finire il salvataggio in corso
   const L=c.ids.map(id=>c.S.get(id)||(b=>b&&{...b,st:'del',docs:[],due:''})(bills.find(x=>x.id===id))).filter(Boolean);return L.length?saveMany(L):true}
-$('esMv').addEventListener('click',async e=>{const a=e.target.closest('[data-es]')?.dataset.es,c=esCur;if(!a||!c)return;const b=esNow();
+$('sEs').addEventListener('click',async e=>{const a=e.target.closest('[data-es]')?.dataset.es,c=esCur;if(!a||!c)return;const b=esNow();c.mod=true;
   if(a==='edit'){$('sEs').classList.remove('on');if(!b)return;b.kind==='accr'?accrForm(b):b.kind==='docu'?openDocEd(b):openEdit(b);return}
-  $('esW').textContent='Un attimo…';$('esMv').hidden=true;const ok=c.trash||await esUndo(c);$('sEs').classList.remove('on');
+  $('esW').textContent='Un attimo…';$('esMv').hidden=$('esPage').hidden=true;const ok=c.trash||await esUndo(c);$('sEs').classList.remove('on');
   if(!ok)return; // senza rete: la modifica resta in attesa e l'avviso è già a schermo
   scanLast={j:c.j,doc:c.doc,d:c.d};const again=f=>{esCur={S:new Map(bills.map(b=>[b.id,b])),doc:c.doc,j:c.j,d:c.d};f();esShow()};
   if(a==='del'){api('discard',{id:c.doc.id,undo:true}).catch(()=>{});toast('<b>Eliminata.</b> La copia è nel cestino di Google Drive per 30 giorni.','');esCur=null}
-  else if(a==='page'){api('discard',{id:c.doc.id,undo:true}).catch(()=>{});pending={docs:[],rate:[]};openForm({who:cfg.me||''});$('fMore').hidden=!scanPg.length;info(scanPg.length?'Tocca «Aggiungi un\'altra pagina»: rileggo tutto insieme.':'Era un PDF: ricaricalo completo.');esCur=null}
+  else if(a==='page'){api('discard',{id:c.doc.id,undo:true}).catch(()=>{});pending={docs:[],rate:[]};esCur=null;pgStop();pgOne=true;$('sPg').classList.add('on');$('pgMsg').textContent='Aggiungi la pagina che manca: rileggo tutto insieme.';pgShow()}
   else if(a==='fatt'){esCur=null;$('dcToBill').onclick()}
   else if(a==='accr'){esCur=null;accrForm(accrFrom(c.j,c.d,c.doc),true)}
   else if(a==='docu')again(()=>{scanToDoc();if($('dcTitle').value.trim())$('dcForm').requestSubmit()})});
@@ -2462,7 +2522,7 @@ const FT={emer:'Emergenze',comp:'Compiti di casa',mezzi:'Auto e casa',menu:'Menu
 function renderFam(){if(!fMode)return;$('faT').textContent=FT[fMode];$('faB').innerHTML=FV[fMode]()}
 /* modulo unico: campi [chiave, etichetta, tipo, valore, opzioni] */
 let ffSave=null,ffDel=null;
-function famForm(t,F,save,del){$('ffT').textContent=t;$('ffForm').querySelector('.pri').textContent='Salva';ffSave=save;ffDel=del||null;$('ffDel').hidden=!del;$('ffDel').dataset.c='';$('ffDel').textContent='Elimina';$('ffMsg').textContent='';
+function famForm(t,F,save,del){accDoc=null;$('ffT').textContent=t;$('ffForm').querySelector('.pri').textContent='Salva';ffSave=save;ffDel=del||null;$('ffDel').hidden=!del;$('ffDel').dataset.c='';$('ffDel').textContent='Elimina';$('ffMsg').textContent='';
   $('ffB').innerHTML=F.map(([k,l,ty,v,o])=>{const id='ff_'+k,at=`id="${id}" data-k="${k}"`;
     if(ty==='sel')return `<label for="${id}">${esc(l)}</label><select ${at}>${o.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v??'')?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
     if(ty==='area')return `<label for="${id}">${esc(l)}</label><textarea ${at} rows="3">${esc(v||'')}</textarea>`;
@@ -2472,7 +2532,7 @@ function famForm(t,F,save,del){$('ffT').textContent=t;$('ffForm').querySelector(
   $('sFf').classList.add('on')}
 $('ffForm').onsubmit=async e=>{e.preventDefault();const v={};$('ffB').querySelectorAll('[data-k]').forEach(x=>v[x.dataset.k]=x.dataset.many?[...x.querySelectorAll('input:checked')].map(i=>i.value):x.type==='checkbox'?x.checked:x.value.trim());
   const er=await ffSave(v);if(er){$('ffMsg').textContent=er;return}$('sFf').classList.remove('on');renderFam()};
-$('ffX').onclick=()=>$('sFf').classList.remove('on');
+$('ffX').onclick=()=>{$('sFf').classList.remove('on');if(accDoc){api('discard',{id:accDoc.id,undo:true}).catch(()=>{});accDoc=null;toast('Annullato: non ho salvato nulla.','')}};
 $('ffDel').onclick=()=>{const b=$('ffDel');if(!b.dataset.c){b.dataset.c='1';b.textContent='Conferma eliminazione';return}ffDel();$('sFf').classList.remove('on');renderFam()};
 const rm=b=>()=>saveMany([{...b,st:'del'}]);
 const telA=t=>esc(t).replace(/(\+?\d[\d ]{7,}\d)/g,m=>`<a href="tel:${m.replace(/ /g,'')}">${m}</a>`);

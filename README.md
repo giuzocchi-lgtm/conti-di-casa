@@ -208,3 +208,5 @@ Dopo la foto l'app decide da sola e mostra dove ha messo la lettera:
 - **Non è giusto?** nella schermata finale: correggi, sposta, aggiungi una pagina o elimina.
 - La copia resta sempre su Google Drive e si apre dall'app.
 - Se la lettura non riesce compare il motivo e **Riprova**, senza rifare la foto.
+- **Più fogli:** dopo la prima foto tocca **Altra pagina o altra lettera** (massimo 15 foto), poi **Leggi**. Un foglio solo parte da sé dopo 6 secondi. Le pagine diventano un solo documento, con una sola copia in PDF.
+- **Più lettere insieme:** fotografale di seguito. L'app capisce quali fogli stanno insieme, le salva separate e mostra l'elenco. Se è tutto un documento solo: **È una lettera sola**. Un PDF viene sempre letto come un documento solo.
