@@ -484,8 +484,10 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
     <div class="enc"><i class="g-orange">☀</i><span>Produzione</span><b id="enPv">–</b><small id="enPvD"></small></div>
     <div class="enc"><i class="g-blue">⌂</i><span>Casa</span><b id="enLoad">–</b><small>consumo ora</small></div>
     <div class="enc"><i class="g-violet">⚡</i><span id="enGridL">Rete</span><b id="enGrid">–</b><small id="enGridS"></small></div>
-    <div class="enc"><i class="g-green">🚗</i><span>Wallbox</span><b id="enWb">–</b><small id="enWbS"></small></div>
+    <div class="enc"><i class="g-green">🔋</i><span>Batteria</span><b id="enBat">–</b><small id="enBatS"></small></div>
   </div>
+  <p class="enday" id="enDay" hidden></p>
+  <div id="enWbs"></div>
   <div class="enchart"><div class="ench"><b>Ultime 24 ore</b><span><i style="background:#ff9a2e"></i>produzione <i style="background:#3b6bff"></i>consumo</span></div><svg id="enSvg" viewBox="0 0 340 130" preserveAspectRatio="none" role="img" aria-label="Grafico produzione e consumo"></svg></div>
   <div id="enHelp"></div>
 </div></div>
@@ -504,6 +506,13 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
 .ench{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#5b6b85;margin-bottom:6px}.ench b{font-size:14px;color:#0f1f3d}
 .ench i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 8px}
 #enSvg{width:100%;height:130px;display:block}
+/* wallbox */
+.enday{margin:12px 2px 0;font-size:14px;font-weight:600}
+.wbx{margin-top:12px;display:block}.wbh{display:flex;gap:12px;align-items:center}.wbh>span{margin:0!important;display:block;font-weight:400!important}.wbh b{font-size:19px!important;margin:0}.wbh small{font-size:13px}
+.wbr{display:flex;gap:8px;margin-top:10px}.wbr button{flex:1;padding:0 6px;font-size:14px}
+.wbr button[aria-pressed=true]{background:linear-gradient(180deg,#5aa2ff,#1f5fd6)!important;color:#fff!important}
+.wbr button.ask{background:linear-gradient(180deg,#3ee08f,#16a862)!important;color:#06331b!important}.wbr button.ask.stop{background:linear-gradient(180deg,#d8452f,#a82a17)!important;color:#fff!important}
+.wbr button:disabled{opacity:.45;cursor:default}.wbm{margin:10px 0 0;font-size:13px;font-weight:600}
 #enHelp p{font-size:14px;color:#3b4a78;margin:12px 2px 0}
 .g-green{background:linear-gradient(135deg,#00c9a7,#1f8bff)}
 </style>
@@ -1926,7 +1935,10 @@ function renderEnergy(){
   $('enLoad').textContent=ekw(d&&d.load);
   const g=d&&d.grid;$('enGridL').textContent=g==null?'Rete':g<0?'Immissione in rete':'Prelievo dalla rete';
   $('enGrid').textContent=g==null?'–':ekw(Math.abs(g));$('enGridS').textContent=g==null?'':g<0?'stai vendendo':'stai comprando';
-  $('enWb').textContent=d&&d.wb!=null?ekw(d.wb):'–';$('enWbS').textContent=d&&d.wb!=null?(d.wb>0.05?'in carica':'ferma'):'con Home Assistant';
+  const bt=d&&d.batt;$('enBat').textContent=bt==null?'–':ekw(Math.abs(bt));$('enBatS').textContent=bt==null?'con Home Assistant':Math.abs(bt)<.02?'ferma':bt>0?'in carica':'in scarica';
+  const dd=d?[d.gridOutDay!=null?'immessi '+ekwh(d.gridOutDay):'',d.gridInDay!=null?'prelevati '+ekwh(d.gridInDay):''].filter(Boolean).join(' · '):'';
+  $('enDay').hidden=!dd;$('enDay').textContent=dd?'Oggi in rete: '+dd:'';
+  renderWb(d);
   // grafico 24 ore
   const H=(enData&&enData.hist)||[],W=340,Ht=130;
   if(H.length<2){$('enSvg').innerHTML=`<text x="170" y="68" text-anchor="middle" font-size="12" fill="#8a96ab">Il grafico si riempie con i dati delle prossime ore</text>`}
@@ -1948,9 +1960,37 @@ async function loadEnergy(act){
   try{enData=await api(act||'energy',{});try{localStorage.setItem(ENC,JSON.stringify(enData))}catch(e){}renderEnergy()}
   catch(e){$('enSt').textContent='Non raggiungo Google ('+e.message+')';$('enSt').className='enst old'}
 }
+/* wallbox: il comando va a Google, Home Assistant lo ritira entro un minuto e lo esegue */
+const WBM=[['charge_now','Subito'],['pv_surplus','Solare'],['scheduled','Orario']];
+const WBS={'No Car Connected':'nessuna auto collegata','Charging':'in carica'};
+const WBST={wait:'In attesa di Home Assistant…',sent:'Ritirato da Home Assistant…',done:'Comando passato alla wallbox',old:'Non eseguito: Home Assistant non risponde'};
+let wbAsk='',wbAskT=0,wbMsg={},wbMine={},wbPollT=0,wbEnd=0;
+function renderWb(d){
+  const L=d&&d.src==='ha'&&d.wbs||[],old=!d||Date.now()-new Date(d.at)>10*60000,cs=(enData&&enData.cmds)||[];
+  $('enWbs').innerHTML=L.map(w=>{const id=esc(w.id),c=cs.filter(x=>x.wb===w.id&&x.n===wbMine[w.id]).pop(),m=wbMsg[w.id]||(c&&WBST[c.st])||'';
+    const busy=!!wbMsg[w.id]&&/^Invio/.test(wbMsg[w.id])||!!c&&(c.st==='wait'||c.st==='sent'),off=busy||old||!w.mode?' disabled':'';
+    const s=!w.st||/^un(known|available)$/.test(w.st)?'non raggiungibile':WBS[w.st]||w.st;
+    return `<div class="enc wbx"><div class="wbh"><i class="g-green">🚗</i><span><b>${esc(w.name||'Wallbox '+w.id)}</b><small>${esc(s)} · ${ekw(w.kw)}${w.lim!=null?' · limite '+ekw(w.lim):''}</small></span></div>
+<div class="wbr" role="group" aria-label="Modalità">${WBM.map(q=>`<button type="button" data-wb="${id}" data-cmd="mode" data-mode="${q[0]}" aria-pressed="${w.mode===q[0]}"${off}>${q[1]}</button>`).join('')}</div>
+<div class="wbr">${[['start','Avvia'],['stop','Ferma']].map(q=>`<button type="button" class="${wbAsk===q[0]+w.id?'ask '+q[0]:''}" data-wb="${id}" data-cmd="${q[0]}"${off}>${wbAsk===q[0]+w.id?'Confermi?':q[1]}</button>`).join('')}</div>
+<p class="wbm" role="status">${esc(old?'Dati vecchi: comandi fermi finché Home Assistant non torna':m)}</p></div>`}).join('')}
+async function wbSend(id,cmd,mode){
+  wbMsg[id]='Invio…';renderEnergy();
+  try{const r=await api('wbCmd',{wb:id,cmd,mode});wbMine[id]=r.n;delete wbMsg[id];if(enData)enData.cmds=r.cmds;wbEnd=Date.now()+4*60000;clearTimeout(wbPollT);wbPollT=setTimeout(wbPoll,8000)}
+  catch(e){wbMsg[id]='Non inviato: '+e.message}
+  renderEnergy()}
+async function wbPoll(){
+  await loadEnergy();
+  const open=((enData&&enData.cmds)||[]).some(c=>Object.values(wbMine).includes(c.n)&&(c.st==='wait'||c.st==='sent'));
+  if(open&&Date.now()<wbEnd&&$('sEn').classList.contains('on'))wbPollT=setTimeout(wbPoll,8000)}
+$('enWbs').addEventListener('click',e=>{const b=e.target.closest('button[data-wb]');if(!b||b.disabled)return;const {wb,cmd,mode}=b.dataset;
+  if(cmd==='mode'){if(b.getAttribute('aria-pressed')!=='true')wbSend(wb,cmd,mode);return}
+  clearTimeout(wbAskT);
+  if(wbAsk!==cmd+wb){wbAsk=cmd+wb;wbAskT=setTimeout(()=>{wbAsk='';renderEnergy()},5000);renderEnergy();return}
+  wbAsk='';wbSend(wb,cmd)});
 function openEnergy(){$('sEn').classList.add('on');renderEnergy();loadEnergy()}
 $('enClose').onclick=()=>$('sEn').classList.remove('on');
-$('enRef').onclick=()=>{$('enSt').textContent='Chiedo i dati a FusionSolar…';loadEnergy(enData&&enData.fsOn?'energyRefresh':'energy')};
+$('enRef').onclick=()=>{$('enSt').textContent='Chiedo i dati…';loadEnergy(enData&&enData.fsOn?'energyRefresh':'energy')};
 GO.energia=()=>openEnergy();
 renderEnergy();if(cfg.url)loadEnergy();
 

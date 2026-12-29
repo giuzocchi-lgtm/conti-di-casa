@@ -59,7 +59,7 @@ function doPost(e) {
     // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
     if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
+    const fn = { wbCmd: wbCmd_, docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -500,10 +500,12 @@ function calDel_(req) {
 
 /* ---------- Energia: fotovoltaico di casa ----------
  * Il telefono non si collega mai a casa. Due fonti, entrambe verso Google:
- *  1. Home Assistant (a casa) manda i dati ogni 5 minuti con action 'energyPush' e il codice ENERGY_TOKEN.
+ *  1. Home Assistant (a casa) manda i dati ogni minuto con action 'energyPush' e il codice ENERGY_TOKEN.
+ *     Nella risposta ritira i comandi per le wallbox lasciati dall'app (azione 'wbCmd').
  *  2. Riserva: Google legge da solo FusionSolar (cloud Huawei) ogni ora con l'account API (Northbound).
  * L'app chiede 'energy' e riceve il dato più fresco, con ora e fonte.
- * Convenzioni: kW istantanei; grid > 0 = prelievo dalla rete, < 0 = immissione; kWh per i totali del giorno.
+ * Convenzioni: kW istantanei; grid > 0 = prelievo dalla rete, < 0 = immissione; batt > 0 = in carica, < 0 = in scarica;
+ * kWh per i totali del giorno (gridInDay = prelevati, gridOutDay = immessi).
  */
 const EN_SHEET = 'Energia';
 const num_ = v => (v === '' || v == null || isNaN(Number(v))) ? null : Math.round(Number(v) * 1000) / 1000;
@@ -538,8 +540,47 @@ function energyPush_(req) {
   const v = req.data || {};
   const d = { src: 'ha', pv: num_(v.pv), load: num_(v.load), grid: num_(v.grid), wb: num_(v.wb), pvDay: num_(v.pvDay), gridInDay: num_(v.gridInDay), gridOutDay: num_(v.gridOutDay), batt: num_(v.batt) };
   if (d.load == null && d.pv != null && d.grid != null) d.load = num_(d.pv + d.grid);
-  enStore_('ENERGY_HA', d);
-  return { stored: true };
+  d.wbs = (Array.isArray(v.wbs) ? v.wbs : []).filter(w => w && WB_IDS.includes(String(w.id))).slice(0, WB_IDS.length).map(w => ({
+    id: String(w.id), name: String(w.name || '').slice(0, 30), st: String(w.st || '').slice(0, 40), mode: WB_MODES.includes(w.mode) ? w.mode : '',
+    kw: num_(w.kw), kwh: num_(w.kwh), lim: num_(w.lim) }));
+  const has = d.pv != null || d.load != null || d.grid != null || d.wbs.some(w => w.mode);
+  if (has) enStore_('ENERGY_HA', d); // senza valori validi non copre l'ultimo dato buono
+  return { stored: has, cmds: wbTake_(req.ack) };
+}
+/* Comandi wallbox: l'app li lascia qui, Home Assistant li ritira una volta sola.
+   Un comando non ritirato entro WB_TTL scade: un "Avvia" non deve partire ore dopo. */
+const WB_IDS = ['1', '2'], WB_MODES = ['charge_now', 'pv_surplus', 'scheduled'], WB_TTL = 3 * 60000, WB_KEEP = 15 * 60000;
+function wbLoad_() {
+  let L = []; try { L = JSON.parse(P.getProperty('WB_CMDS') || '[]') || []; } catch (e) {}
+  const t = Date.now();
+  L = L.filter(c => t - c.at < WB_KEEP);
+  L.forEach(c => { if (c.st === 'wait' && t - c.at >= WB_TTL) c.st = 'old'; });
+  return L;
+}
+function wbLock_(fn) { const lock = LockService.getScriptLock(); lock.waitLock(10000); try { return fn(); } finally { lock.releaseLock(); } }
+function wbView_(L) { return L.map(c => ({ n: c.n, wb: c.wb, cmd: c.cmd, mode: c.mode, st: c.st })); }
+function wbCmd_(req) {
+  const wb = String(req.wb), cmd = String(req.cmd), mode = cmd === 'mode' ? String(req.mode) : '';
+  if (!WB_IDS.includes(wb) || !['start', 'stop', 'mode'].includes(cmd) || (cmd === 'mode' && !WB_MODES.includes(mode))) throw new Error('Comando wallbox non valido');
+  return wbLock_(() => {
+    // vale l'ultimo: un nuovo comando sostituisce quello dello stesso tipo ancora in attesa
+    const kind = c => c === 'mode' ? 'mode' : 'run';
+    const L = wbLoad_().filter(c => !(c.st === 'wait' && c.wb === wb && kind(c.cmd) === kind(cmd)));
+    const c = { n: 'c' + Utilities.getUuid().slice(0, 8), wb: wb, cmd: cmd, mode: mode, at: Date.now(), st: 'wait' };
+    L.push(c); P.setProperty('WB_CMDS', JSON.stringify(L.slice(-10)));
+    return { n: c.n, cmds: wbView_(L) };
+  });
+}
+function wbTake_(ack) {
+  if (!P.getProperty('WB_CMDS')) return [];
+  return wbLock_(() => {
+    const L = wbLoad_(), done = Array.isArray(ack) ? ack.map(String) : [];
+    L.forEach(c => { if (done.includes(c.n) && c.st === 'sent') c.st = 'done'; });
+    const out = L.filter(c => c.st === 'wait');
+    out.forEach(c => { c.st = 'sent'; });
+    if (L.length) P.setProperty('WB_CMDS', JSON.stringify(L)); else P.deleteProperty('WB_CMDS');
+    return out.map(c => ({ n: c.n, wb: c.wb, cmd: c.cmd, mode: c.mode }));
+  });
 }
 function energy_() {
   const get = k => { try { return JSON.parse(P.getProperty(k) || 'null'); } catch (e) { return null; } };
@@ -559,7 +600,7 @@ function energy_() {
         .map(r => ({ t: r[0].toISOString(), pv: num_(r[2]), load: num_(r[3]), grid: num_(r[4]) }));
     }
   } catch (e) {}
-  return { now: now, ha: ha ? ha.at : '', fs: fs ? fs.at : '', fsOn: !!P.getProperty('FS_USER'), haOn: !!P.getProperty('ENERGY_TOKEN'), fsErr: P.getProperty('FS_ERR') || '', hist: hist };
+  return { now: now, ha: ha ? ha.at : '', fs: fs ? fs.at : '', fsOn: !!P.getProperty('FS_USER'), haOn: !!P.getProperty('ENERGY_TOKEN'), fsErr: P.getProperty('FS_ERR') || '', hist: hist, cmds: wbView_(wbLoad_()) };
 }
 function energyRefresh_() { fsPull(); return energy_(); }
 

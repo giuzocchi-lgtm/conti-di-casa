@@ -1,10 +1,21 @@
-# ZHome · Home Assistant (da fare insieme a casa)
+# ZHome · Home Assistant
 
-Obiettivo: Home Assistant legge l'inverter Huawei in locale e **spedisce i dati a Google ogni 5 minuti**.
-L'app ZHome legge solo da Google: funziona ovunque, senza aprire porte e senza Tailscale.
-Se a casa manca internet, ZHome usa la **riserva FusionSolar** (circa ogni ora) e mostra l'ora del dato.
+Ogni minuto Home Assistant **manda i dati a Google e ritira i comandi delle wallbox** lasciati dall'app.
+L'app ZHome parla solo con Google: funziona ovunque, senza aprire porte e senza Tailscale.
 
-## Ordine dei lavori
+## Stato al 29.12.2026
+- Il dongle accetta **una sola connessione Modbus** e la usano le wallbox: l'integrazione locale Huawei Solar è disattivata.
+- I dati arrivano dal cloud con **FusionSolarPlus**, variante con comandi wallbox (HACS: `Matthias2703/FusionSolarPlus`).
+  Per i comandi serve l'account **proprietario** dell'impianto: con quello installatore Huawei risponde 401.
+
+## Collegamento a ZHome
+1. Apps Script: incolla `apps-script/Code.gs`, esegui **setupEnergia** (nel log c'è `ENERGY_TOKEN`), poi Gestisci deployment → **Nuova versione**.
+2. Home Assistant: `packages/zhome_energia.yaml` in `/config/packages/`, `zhome_url` e `zhome_energy_token` in `secrets.yaml`, riavvio.
+3. Controllo: in ZHome → Energia compare "Aggiornato alle … · Home Assistant".
+
+Un comando non ritirato entro 3 minuti scade e non parte più.
+
+## Note precedenti (storico)
 1. **Riserva FusionSolar (si può fare anche da fuori casa)**
    - Portale FusionSolar (account installatore) → Sistema → Gestione società → **Gestione Northbound** → Aggiungi.
    - Nome utente diverso dal tuo account, password 8–32 caratteri, scadenza lontana, **API di base** attive, seleziona il tuo impianto.
