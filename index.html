@@ -195,7 +195,8 @@ body.tbl main>.sec:not(#tabBox){display:none}
 .li .pay{min-height:36px;font-size:14px;padding:0 12px;background:var(--ok);color:#fff;border-color:transparent;justify-self:end}
 .li .au{font-size:12px;color:var(--mut);justify-self:end}
 .li .la{display:flex;gap:6px;align-items:center;justify-self:end}.li .la .ed{min-height:36px;font-size:14px;padding:0 10px}
-#sForm{z-index:7}
+#sForm{z-index:7}#sEs{z-index:8}#sAsk{z-index:9}#fMore:not([hidden]),#fRetry:not([hidden]){width:100%;min-height:44px;margin-top:8px}
+#esB p{margin:8px 0}#esW{font-weight:700;font-size:17px}.esmv{margin-top:14px}.esmv .btns{margin-top:6px}
 .ver{border-radius:14px;padding:12px 14px;margin:10px 0 4px;font-size:15px;line-height:1.4;color:#10223a;background:#dfe9ff}.ver b{display:block;font-size:18px;margin-bottom:2px}
 .ver.paid{background:#c9f2d9}.ver.open{background:#ffe2c4}.ver.rem{background:#ffd3cc}
 #form input.chk1,#form textarea.chk1{outline:2px solid var(--or);outline-offset:1px}
@@ -228,6 +229,7 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <section class="sec"><h2>Da pagare <small id="nLater"></small></h2><div id="later"></div></section>
   <section class="sec"><h2>Pagamenti ricorrenti <small id="nRec"></small></h2><div id="rec"></div></section>
   <details class="arc"><summary id="arcT">Archivio</summary><div id="arc"></div></details>
+  <details class="arc" id="accBox" hidden><summary id="accT">Accrediti ricevuti</summary><div id="acc"></div></details>
   <details class="arc" id="docsBox"><summary id="docT">Documenti per fornitore</summary>
     <input id="q" type="search" placeholder="Cerca fornitore, n. fattura, descrizione" aria-label="Cerca documenti">
     <div id="docs"></div></details>
@@ -269,6 +271,7 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <h2 id="fTitle">Nuovo documento</h2>
   <p class="hint" id="qrInfo" aria-live="polite">Dati letti dal QR o da inserire. L'app decide da sola se è nuova, doppione o richiamo.</p>
   <button type="button" id="fMore" hidden>＋ Aggiungi un'altra pagina</button>
+  <button type="button" id="fRetry" hidden>↻ Riprova la lettura, senza rifare la foto</button>
   <div id="fVer" class="ver" role="status" hidden></div>
   <label for="fCred">Fornitore</label><input id="fCred" required>
   <label for="fIban">IBAN</label><input id="fIban" autocomplete="off">
@@ -406,6 +409,12 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
 .erw .pay{grid-column:2/-1;min-height:36px;font-size:14px;background:var(--ok);color:#fff;border-color:transparent;justify-self:start}
 </style>
 
+<div class="sheet" id="sEs"><div class="panel" role="dialog" aria-labelledby="esT">
+  <h2 id="esT">Archiviato</h2><p id="esW"></p><div id="esB"></div>
+  <div class="btns"><button type="button" id="esSee">📎 Vedi la copia</button><button type="button" class="pri" id="esOk">Fatto</button></div>
+  <details class="esmv" id="esMv"><summary>Non è giusto?</summary><div class="btns"><button type="button" data-es="edit">Correggi i dati</button><button type="button" data-es="page">Manca una pagina</button><button type="button" data-es="fatt">È da pagare</button><button type="button" data-es="accr">È un accredito</button><button type="button" data-es="docu">È un documento</button><button type="button" data-es="del">Eliminala</button></div></details>
+</div></div>
+
 <div class="sheet" id="sAsk"><div class="panel q">
   <h2>Serve una conferma</h2>
   <p id="askTxt"></p>
@@ -489,6 +498,7 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <p class="enday" id="enDay" hidden></p>
   <div id="enWbs"></div>
   <div class="enchart"><div class="ench"><b>Ultime 24 ore</b><span><i style="background:#ff9a2e"></i>produzione <i style="background:#3b6bff"></i>consumo</span></div><svg id="enSvg" viewBox="0 0 340 130" preserveAspectRatio="none" role="img" aria-label="Grafico produzione e consumo"></svg></div>
+  <div id="enVend" hidden></div>
   <div id="enHelp"></div>
 </div></div>
 <style>
@@ -839,7 +849,7 @@ const upsert=b=>saveMany([b]);
 
 /* ---------- Novità: cosa ha aggiunto l'altra persona (o un altro telefono) dall'ultima volta ----------
    Senza toccare Google: il telefono ricorda gli id già visti ('zhome.seen') e quelli creati da lui ('zhome.mine'). */
-const NEWK={'':['📄','Fattura','conti'],rem:['⚠️','Richiamo','conti'],rata:['📄','Rata','conti'],modello:['🔁','Pagamento fisso','conti'],spesa:['🛒','Spesa','spesa'],nota:['📝','Nota','note'],comp:['🧹','Compito','comp'],mezzo:['🔧','Auto e casa','mezzi'],docu:['🗂️','Documento','docu']};
+const NEWK={'':['📄','Fattura','conti'],rem:['⚠️','Richiamo','conti'],rata:['📄','Rata','conti'],modello:['🔁','Pagamento fisso','conti'],spesa:['🛒','Spesa','spesa'],nota:['📝','Nota','note'],comp:['🧹','Compito','comp'],mezzo:['🔧','Auto e casa','mezzi'],docu:['🗂️','Documento','docu'],accr:['💚','Accredito','accr']};
 const idSet=k=>{try{return new Set(JSON.parse(localStorage.getItem(k))||[])}catch(e){return new Set()}};
 const idSave=(k,S)=>{try{localStorage.setItem(k,JSON.stringify([...S].slice(-3000)))}catch(e){}};
 let seen=idSet('zhome.seen'),mine=idSet('zhome.mine'),seenInit=(()=>{try{return localStorage.getItem('zhome.seen')!==null}catch(e){return true}})();
@@ -918,6 +928,7 @@ function render(){
   $('arcT').textContent='Archivio ('+A.length+')';
   $('arc').innerHTML=A.map(b=>card(b,1)).join('')||'<p class="empty">Vuoto.</p>';
   renderRec();
+  renderAccr();
   renderDocs();
   renderTab(open);
   if($('sEntro').classList.contains('on'))renderEntro();
@@ -956,7 +967,8 @@ function renderSearch(){
   $('srK').innerHTML=[['all','Tutto',H.length+DC.length],['fatt','Fatture',H.length],['ass','Assicurazioni',AS.length],['doc','Documenti',DO.length]].map(([k,t,n])=>`<button type="button" data-sk="${k}" aria-pressed="${srKind===k}">${t} (${n})</button>`).join('');
   const dg=(t,L)=>L.length?`<div class="lg"><h3>${t} (${L.length})</h3><div class="lb">`+L.map(b=>{const d=dcData(b);return `<div class="li"><b>${esc(b.cred)}</b><span class="la"><button class="ed" data-srd="${esc(b.id)}">Apri scheda</button></span>
       <span class="d2">${esc([d.cat,d.forn,d.pol?'n. '+d.pol:'',docWho(b.who)||'Famiglia',b.due?'scade '+fmtD(b.due):''].filter(Boolean).join(' · '))}${b.docs[0]&&/^https:/.test(b.docs[0].url||'')?` · <a href="${esc(b.docs[0].url)}" target="_blank" rel="noopener">📎 ultimo documento</a>`:''}</span><div style="grid-column:1/-1">${parHtml(d)}</div></div>`}).join('')+'</div></div>':'';
-  const tail=(srKind==='all'||srKind==='ass'?dg('🛡️ Assicurazioni',AS):'')+(srKind==='all'||srKind==='doc'?dg('🗂️ Documenti',DO):'');
+  const AC=accrs().filter(b=>searchHit(b,q));
+  const tail=(srKind==='all'&&AC.length?`<div class="lg"><h3>💚 Accrediti ricevuti (${AC.length}) <small>${esc(chf(tot(AC)))}</small></h3><div class="lb">`+AC.map(b=>`<div class="li"><b>${esc(b.cred)}</b><span class="q">+ ${esc(chf(b.amt))}</span><span class="m">${esc(fmtD(b.due))}</span><span class="la">${b.docs.length?`<button class="ed" data-v="${esc(b.id)}" data-i="0">📎 Apri</button>`:''}<button class="ed" data-acc="${esc(b.id)}">Modifica</button></span></div>`).join('')+'</div></div>':'')+(srKind==='all'||srKind==='ass'?dg('🛡️ Assicurazioni',AS):'')+(srKind==='all'||srKind==='doc'?dg('🗂️ Documenti',DO):'');
   if(srKind==='ass'||srKind==='doc')G.length=0;
   const MAX=40;
   $('srBox').innerHTML=G.map(([c,t,L])=>L.length?`<div class="lg ${c}"><h3>${esc(t)} (${L.length}) <small>${esc(chf(tot(L)))}</small></h3><div class="lb">`+L.slice(0,MAX).map(b=>{
@@ -1240,7 +1252,7 @@ function renderBudget(){
   $('bMonth').textContent=meseAnno(iso(budM));
   const C=cats(),I=incs(),B=monthBills(y,m).filter(b=>b.st!=='del');
   if(!C.length&&!I.length){$('bBody').innerHTML='<p class="empty">Budget non ancora impostato. Premi <b>Imposta budget</b>: trovi già le categorie tipiche, metti solo le cifre.</p>';return}
-  const inc=I.reduce((s,x)=>s+Number(x.amt||0),0);
+  const accM=accrs().filter(b=>String(b.due).startsWith(y+'-'+pad(m+1))).reduce((s,b)=>s+Number(b.amt||0),0),inc=I.reduce((s,x)=>s+Number(x.amt||0),0)+accM;
   const rows=C.map(c=>({c,list:[]}));const none=[];
   B.forEach(b=>{const c=catOf(b);const r=c&&rows.find(x=>x.c.id===c.id);if(r)r.list.push(b);else none.push(b)});
   const sum=a=>a.reduce((s,b)=>s+Number(b.amt||0),0);
@@ -1249,7 +1261,7 @@ function renderBudget(){
   const spent=sum(B),paid=sum(B.filter(b=>b.st==='paid')),left=inc-plan-saveAll;
   const bar=(v,max,over)=>`<div class="bbar"><i style="width:${Math.min(100,max>0?v/max*100:(v>0?100:0)).toFixed(1)}%" class="${over?'over':''}"></i></div>`;
   $('bBody').innerHTML=`<div class="bsum">
-    <div><span>Entrate</span><b>${esc(chf(inc))}</b></div>
+    <div><span>Entrate</span><b>${esc(chf(inc))}</b>${accM?`<small>di cui accrediti ${esc(chf(accM))}</small>`:''}</div>
     <div><span>Spese del mese</span><b>${esc(chf(spent))}</b><small>pagate ${esc(chf(paid))}</small></div>
     <div class="${left<0?'neg':'pos'}"><span>Resta (previsto)</span><b>${esc(chf(left))}</b><small>entrate − budget, fatture e risparmio</small></div></div>
     ${bar(plan,inc,plan>inc)}
@@ -1462,7 +1474,7 @@ $('aOut').addEventListener('click',e=>{const b=e.target.closest('[data-apply]');
 $('aClose').onclick=()=>$('sAdv').classList.remove('on');
 
 /* ---------- riconoscimento doppioni / richiami ---------- */
-const NOPAY=['modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip'];
+const NOPAY=['accr','modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip'];
 const cwM=new Map(),coreWords=s=>{let r=cwM.get(s);if(!r){r=coreW0(s);if(cwM.size>5000)cwM.clear();cwM.set(s,r)}return r.slice()};
 const coreW0=s=>plain(s).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!/^(ag|sa|gmbh|sagl|srl|sarl|spa|ltd|inc)$/.test(w));
 /* stesso nome anche se uno è più corto: "CSS" = "CSS Assicurazione SA" */
@@ -1575,7 +1587,7 @@ function process(n){
   $('askBtns').innerHTML=r.list.map(b=>`<button data-r="${esc(b.id)}">${same(b)?'È la stessa':'È un richiamo'} di ${esc(b.no||fmtD(b.due))}, ${esc(chf(b.amt))}: ${esc(stWord(b))}</button>`).join('')+'<button class="pri" data-r="new">È una fattura nuova</button>';
   $('sAsk').classList.add('on');
   $('askBtns').onclick=e=>{const v=e.target.closest('button')?.dataset.r;if(!v)return;$('sAsk').classList.remove('on');
-    if(v==='new')addNew(n);else{const b=bills.find(b=>b.id===v);same(b)?applyDup(n,b):applyRem(n,b)}};
+    if(v==='new')addNew(n);else{const b=bills.find(b=>b.id===v);same(b)?applyDup(n,b):applyRem(n,b)}esShow()};
 }
 
 /* ---------- modulo ---------- */
@@ -1591,7 +1603,7 @@ function saveEdit(n){let b=bills.find(x=>x.id===editId);b=b&&{...b};formMode(nul
   if(n.who!==whoOf(b))u.who=n.who||'-';
   if(b.kind==='mailq')u.kind=''; // dati da mail: salvandoli li hai controllati
   toast(`<b>Fattura modificata.</b> ${esc(u.cred)}, ${esc(chf(u.amt))}, scadenza ${esc(fmtD(u.due))}.`,'');upsert(u)}
-function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fToDoc').hidden=true;todoShow('fTodo');$('fLvl').value=String(id?remLvl(d):d.kind==='richiamo'?Math.min(3,Math.max(1,Number(d.lvl)||0)):0);$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));$('sForm').classList.add('on');renderVerdict()}
+function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fRetry').hidden=true;$('fToDoc').hidden=true;todoShow('fTodo');$('fLvl').value=String(id?remLvl(d):d.kind==='richiamo'?Math.min(3,Math.max(1,Number(d.lvl)||0)):0);$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));$('sForm').classList.add('on');renderVerdict()}
 const readForm=()=>{const n={};F.forEach(k=>n[k.toLowerCase()]=$('f'+k).value.trim());n.amt=parseFloat(cleanAmt(n.amt))||0;n.iban=n.iban.replace(/\s/g,'');
   if(pending.noDue&&n.due===pending.noDue)n.noDue=true;if(pending.npay)n.npay=pending.npay;if(pending.tax)n.tax=pending.tax;n.lvl=Number($('fLvl').value)||0;if(n.kind!=='piano_pagamento'){if(n.lvl)n.kind='richiamo';else if(n.kind==='richiamo')n.kind='fattura'}return n};
 $('form').addEventListener('input',e=>{e.target.classList.remove('chk1');renderVerdict()});
@@ -1661,17 +1673,26 @@ $('file').onchange=async()=>{
       if(Q.length){qr=Q[0];openForm({...qr,who:who0});$('fMore').hidden=false;info('QR letto. Leggo il resto con Claude…',true)} // il verdetto compare subito
       if(pages.length>1){isPdf=true;data=await b64(makePdf(pages))}else data=pages[0].url.split(',')[1]}
   }catch(e){return fail('File non leggibile: riprova la foto o inserisci i dati a mano.')}
-  let res;
+  await scanRead(data,isPdf,who0,Q,qr,run)};
+let scanReq=null;
+async function scanRead(data,isPdf,who0,Q,qr,run){
+  const mine1=()=>run===scanRun,retry=()=>{scanReq={data,isPdf,who0,Q,qr};$('fRetry').hidden=false};
+  const fail=t=>{if(mine1()){scanBusy=false;info(t);retry()}};
+  let res;scanReq=null;
   try{const imgs=scanPg.length===1?[scanPg[0].im.full,...scanPg[0].im.parts]:scanPg.map(p=>p.im.full);
     res=await api('read',{data,mime:isPdf?'application/pdf':'image/jpeg',...(imgs.length?{imgs}:{}),known:knownPar()})}
   catch(e){return fail((qr?'Letto solo il QR: completa i dati mancanti.':'Inserisci i dati a mano.')+' Il collegamento non ha risposto ('+e.message+').')}
   if(!mine1()){discard([res.doc]);return}scanBusy=false;
-  const j=res.fields;
+  const j=res.fields,sure=j&&/^s/i.test(j.sicuro||'')&&!/^s/i.test(j.pagine_mancanti||'');
   const d=j?{cred:j.fornitore||'',iban:String(j.iban||'').replace(/\s/g,''),amt:cleanAmt(j.importo),due:validD(j.scadenza),ref:String(j.riferimento||'').replace(/\s/g,''),
     no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo||'',lvl:Number(j.livello_richiamo)||0,
     txt:[j.descrizione,j.testo,Number(cleanAmt(j.spese_sollecito))?('spese di sollecito '+j.spese_sollecito):''].filter(Boolean).join(' · ')}:{};
   scanLast={j,doc:res.doc,d};
-  if(j&&!qr&&(j.tipo==='documento'||j.tipo==='promemoria'||(j.tipo==='altro'&&!(Number(d.amt)>0)))){scanToDoc();return}
+  const auto=f=>{const S=new Map(bills.map(b=>[b.id,b]));esCur={S,doc:res.doc,j,d};f();esShow()};
+  if(j&&!qr&&sure&&j.tipo==='eliminare'&&!(Number(d.amt)>0)&&!d.due&&!todoOk(j.azioni).length){esTrash(res.doc,j,d);return}
+  if(j&&!qr&&j.tipo==='eliminare')j.tipo='documento';
+  if(j&&!qr&&j.tipo==='accredito'){$('sForm').classList.remove('on');pending={docs:[],rate:[]};if(sure&&d.cred&&Number(d.amt)>0&&!/eur/i.test(j.valuta||''))auto(()=>accrAdd(accrFrom(j,d,res.doc)));else accrForm(accrFrom(j,d,res.doc),true,j.dubbio);return}
+  if(j&&!qr&&(j.tipo==='documento'||j.tipo==='promemoria'||(j.tipo==='altro'&&!(Number(d.amt)>0)))){scanToDoc();if(sure&&$('dcTitle').value.trim())auto(()=>$('dcForm').requestSubmit());else if(j.dubbio)$('dcMsg').textContent='Da controllare: '+j.dubbio+'.';return}
   const chk=[];if(j&&/eur/i.test(j.valuta||'')){d.txt='importo in EUR · '+d.txt;chk.push(['Amt','importo in EURO, non in franchi'])}
   if(Q.length>1&&d.amt)qr=Q.find(q=>Number(q.amt)===Number(d.amt))||qr; // più polizze (es. rate): quella con l'importo letto
   if(qr){if(qr.amt&&d.amt&&Number(qr.amt)!==Number(d.amt))chk.push(['Amt','importo (sul testo '+d.amt+')']);
@@ -1684,10 +1705,78 @@ $('file').onchange=async()=>{
   if(j&&String(j.non_pagare||'').trim())pending.npay=String(j.non_pagare).trim().slice(0,200);
   if(j&&TAX[j.imposte])pending.tax=j.imposte;
   scanLast.d=d;openForm({...d,who:$('fWho').value});todoShow('fTodo',j&&j.azioni);$('fMore').hidden=!scanPg.length;$('fToDoc').hidden=false;
+  if(!j)retry();
+  const bad=chk.filter(([k])=>k!=='Due');
+  if(sure&&!bad.length&&['fattura','richiamo','piano_pagamento'].includes(j.tipo)){if(!d.due)$('fTxt').value=[$('fTxt').value,'scadenza non scritta (+30 giorni)'].filter(Boolean).join(' · ');auto(()=>$('form').requestSubmit());if(!$('sForm').classList.contains('on'))return}
   chk.forEach(([k])=>$('f'+k).classList.add('chk1'));
   info((j?(qr?'Dati letti e confermati dal QR.':'Dati letti, senza QR.'+(scanPg.length?' Se il QR è su un\'altra pagina, aggiungila qui sotto.':'')):qr?'Letto solo il QR ('+(res.error||'errore')+').':'Non sono riuscito a leggere i dati ('+(res.error||'errore')+'). Annulla e rifai la foto più vicina e dritta, oppure scrivi i dati: se annulli non resta salvato nulla.')+
-    (scanPg.length>1?' Pagine: '+scanPg.length+'.':'')+(pending.rate.length>1?' Piano con '+pending.rate.length+' rate: verranno create tutte.':'')+(chk.length&&(j||qr)?' Da controllare: '+chk.map(x=>x[1]).join(', ')+'.':''));
+    (j&&/^s/i.test(j.pagine_mancanti||'')?' Sembra che manchi una pagina: aggiungila qui sotto.':'')+(j&&j.dubbio&&!sure?' Dubbio: '+j.dubbio+'.':'')+(scanPg.length>1?' Pagine: '+scanPg.length+'.':'')+(pending.rate.length>1?' Piano con '+pending.rate.length+' rate: verranno create tutte.':'')+(chk.length&&(j||qr)?' Da controllare: '+chk.map(x=>x[1]).join(', ')+'.':''));
 };
+
+$('fRetry').onclick=()=>{const q=scanReq;if(!q)return;discard(pending.docs);pending={docs:[],rate:[]};const run=++scanRun;scanBusy=true;openForm({...(q.qr||{}),who:q.who0});info('Rileggo il documento…',true);scanRead(q.data,q.isPdf,q.who0,q.Q,q.qr,run)};
+
+/* ================= CLASSEUR: la foto va da sola al posto giusto =================
+   Regola: se la lettura è sicura si archivia subito e si mostra dove; se manca o non torna un dato importante si apre il modulo da controllare.
+   esCur = ultima lettera archiviata: S fotografia delle righe prima del salvataggio, serve per annullare o spostare. */
+let esCur=null;
+const accData=b=>{try{return JSON.parse(b.txt||'{}')||{}}catch(e){return {}}};
+const accrs=()=>bills.filter(b=>b.kind==='accr'&&b.st==='accr').sort((a,b)=>String(b.due).localeCompare(String(a.due)));
+const enOf=E=>(Array.isArray(E)?E:[]).filter(x=>x&&/^\d{4}-\d{2}$/.test(x.mese||'')&&parseFloat(cleanKwh(x.kwh))>0).map(x=>({m:x.mese,k:parseFloat(cleanKwh(x.kwh)),c:parseFloat(String(x.cts).replace(',','.'))||0,f:parseFloat(cleanAmt(x.chf))||0})).slice(0,24);
+function cleanKwh(v){return String(v??'').replace(/[^0-9.,]/g,'').replace(',','.')}
+function accrFrom(j,d,doc){const pw=people().find(p=>j.persona&&norm(j.persona).includes(norm(p.cred)));
+  return {id:'ac'+newId(),kind:'accr',st:'accr',cred:d.cred,iban:d.iban,amt:Number(d.amt)||0,due:validD(j.data_documento)||d.due||iso(today()),no:d.no,ref:'',orig:'',who:pw?pw.id:cfg.me||'',fee:'',hist:[],docs:[{...doc,label:'Accredito'}],...(TAX[j.imposte]?{tax:j.imposte}:{}),
+    txt:JSON.stringify({d:j.descrizione||'',t:j.testo||'',en:enOf(j.energia)})}}
+function accrAdd(n){
+  const o=accrs().find(b=>sameName(b.cred,n.cred)&&Math.abs(b.amt-n.amt)<.01&&(n.no&&b.no?norm(n.no)===norm(b.no):b.due===n.due));
+  if(o){if(o.docs.length)discard(n.docs);else upsert({...o,docs:n.docs});toast(`<b>Non aggiunto: c'è già.</b> Accredito di ${esc(o.cred)}, ${esc(chf(o.amt))}, del ${esc(fmtD(o.due))}.`,'dup');return}
+  upsert(n);docText(n.docs);toast(`<b>Accredito salvato.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}, del ${esc(fmtD(n.due))}. Contato nelle entrate, non è da pagare.`,'')}
+function accrForm(b,nuovo,dub){const x=accData(b);
+  famForm(nuovo?'Nuovo accredito':'Accredito',[['cred','Chi paga','text',b.cred],['amt','Importo CHF','text',b.amt?Number(b.amt).toFixed(2):''],['due','Data','date',b.due],['no','Numero','text',b.no],['iban','Conto su cui arriva','text',b.iban],['who','Di chi','sel',b.who,[['','Comune'],...people().map(p=>[p.id,p.cred])]],['d','Per cosa','text',x.d]],
+    v=>{const amt=parseFloat(cleanAmt(v.amt))||0;if(!v.cred||!(amt>0)||!v.due)return 'Servono chi paga, importo e data.';
+      const n={...b,cred:v.cred,amt,due:v.due,no:v.no,iban:v.iban.replace(/\s/g,''),who:v.who,txt:JSON.stringify({...x,d:v.d})};nuovo?accrAdd(n):upsert(n)},nuovo?null:()=>rm(b)());
+  if(nuovo)$('ffMsg').textContent='Controlla prima di salvare'+(dub?': '+dub:'')+'.'}
+function renderAccr(){const L=accrs().filter(b=>view==='all'||(b.who||'')===view);$('accBox').hidden=!L.length;$('accT').textContent='Accrediti ricevuti ('+L.length+')';
+  $('acc').innerHTML=L.map(b=>{const x=accData(b);return `<article class="bill"><h3>💚 ${esc(b.cred)}</h3><div class="amt">+ ${esc(chf(b.amt))}</div><div class="meta"><span>${esc(fmtD(b.due))}</span>${b.no?`<span>N. ${esc(b.no)}</span>`:''}<span class="chip">${esc(pName(b.who)||'Comune')}</span></div>${x.d?`<div class="meta">${esc(x.d)}</div>`:''}${docBtns(b)}<div class="acts"><button data-acc="${esc(b.id)}">Modifica</button></div></article>`}).join('')}
+document.body.addEventListener('click',e=>{const t=e.target.closest('[data-acc]');if(t){const b=bills.find(x=>x.id===t.dataset.acc);if(b)accrForm(b)}});
+/* energia venduta: mese per mese, dagli accrediti */
+function renderVend(){const M={};accrs().forEach(b=>(accData(b).en||[]).forEach(raw=>{const x=raw.m?raw:enOf([raw])[0];if(x)M[x.m]=x}));const K=Object.keys(M).sort().reverse().slice(0,12);
+  $('enVend').hidden=!K.length;$('enVend').innerHTML=K.length?'<h3 class="bh">Energia venduta</h3>'+K.map(m=>`<p class="enday"><b>${esc(meseAnno(m+'-01'))}</b>: ${esc(M[m].k.toLocaleString('de-CH'))} kWh${M[m].c?' a '+esc(String(M[m].c).replace('.',','))+' cts':''}${M[m].f?' = '+esc(chf(M[m].f)):''}</p>`).join(''):''}
+function openAccr(){goSection(()=>{const d=$('accBox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)})}
+
+const esRows=()=>bills.filter(b=>esCur.S.get(b.id)!==b);
+const esNow=()=>{const id=esCur&&esCur.id;return bills.find(b=>b.id===id)};
+/* dopo il salvataggio automatico: dice dove è finita. Se c'è ancora una domanda aperta aspetta la risposta */
+function esShow(){if(!esCur||esCur.done||$('sAsk').classList.contains('on')||$('sForm').classList.contains('on')||$('sDocEd').classList.contains('on'))return;
+  const R=esRows(),has=b=>(b.docs||[]).some(d=>d.id===esCur.doc.id),b=R.find(x=>has(x)&&x.st!=='replaced');esCur.done=true;esCur.ids=R.map(x=>x.id);esCur.id=b?b.id:'';
+  let t='✅ Archiviata',w='';
+  if(!b){t='☑️ C\'era già';w='Non ho aggiunto un doppione'}
+  else if(b.kind==='accr'){t='💚 Accredito';w='Conti › Accrediti ricevuti'}
+  else if(b.kind==='docu'){const d=dcData(b);t=(DCIC[d.cat]||'🗂️')+' '+(d.cat==='Assicurazioni'?'Assicurazione':'Documento');w='Documenti di casa › '+[d.cat||'Altro',d.forn].filter(Boolean).join(' › ')}
+  else if(b.st==='paid'){t='✅ Già pagata';w='Conti › Archivio'}
+  else{t=b.kind==='rem'?'🔁 '+(remTxt(b)||'Richiamo'):b.kind==='rata'?'📄 Piano di pagamento':'📄 Fattura da pagare';w='Conti › Da pagare entro il '+fmtD(b.due)}
+  $('esT').textContent=t;$('esW').textContent=w;$('esB').innerHTML='<p>'+$('toast').innerHTML+'</p>'+(b&&b.kind==='docu'?'<p><b>'+esc(b.cred)+'</b></p>':'')+(b&&b.st==='open'?warnHtml(b):'')+(b&&/scadenza non scritta/.test(b.txt)?'<p>⚠️ La scadenza non è scritta sul foglio: ho messo 30 giorni.</p>':'')+(todoOk(esCur.j&&esCur.j.azioni).length?'<p>📅 Le date trovate vanno nel calendario Famiglia o nelle note.</p>':'');
+  $('esSee').hidden=!b;$('esOk').textContent='Fatto';$('esMv').open=false;$('esMv').hidden=!b;$('sEs').classList.add('on')}
+/* pubblicità: la copia va nel cestino di Drive solo quando chiudi */
+function esTrash(doc,j,d){$('sForm').classList.remove('on');formMode(null);pending={docs:[],rate:[]};
+  esCur={S:new Map(bills.map(b=>[b.id,b])),doc,j,d,done:true,ids:[],id:'',trash:true};
+  $('esT').textContent='🗑️ Da buttare';$('esW').textContent='Non archivio nulla';$('esB').innerHTML='<p>'+esc([j.fornitore,j.descrizione||'Pubblicità'].filter(Boolean).join(': '))+'</p><p>Se la vuoi tenere tocca «Non è giusto?».</p>';
+  $('esSee').hidden=true;$('esOk').textContent='Va bene';$('esMv').hidden=false;$('esMv').open=false;$('sEs').classList.add('on')}
+$('esOk').onclick=()=>{$('sEs').classList.remove('on');if(esCur&&esCur.trash)discard([esCur.doc]);esCur=null};
+$('esSee').onclick=()=>{const b=esNow(),d=b&&(b.docs.find(x=>x.id===esCur.doc.id)||b.docs[0]);if(!d)return;
+  if(d.mime==='application/pdf'&&/^https:\/\//.test(d.url||''))window.open(d.url,'_blank','noopener');else{$('sEs').classList.remove('on');openView(b.id,b.docs.indexOf(d))}};
+/* rimette le righe com'erano: quelle nuove spariscono, quelle cambiate tornano ai dati di prima */
+async function esUndo(c){for(let i=0;i<60&&c.ids.some(id=>outBox[id]);i++)await new Promise(r=>setTimeout(r,500)); // prima deve finire il salvataggio in corso
+  const L=c.ids.map(id=>c.S.get(id)||(b=>b&&{...b,st:'del',docs:[],due:''})(bills.find(x=>x.id===id))).filter(Boolean);return L.length?saveMany(L):true}
+$('esMv').addEventListener('click',async e=>{const a=e.target.closest('[data-es]')?.dataset.es,c=esCur;if(!a||!c)return;const b=esNow();
+  if(a==='edit'){$('sEs').classList.remove('on');if(!b)return;b.kind==='accr'?accrForm(b):b.kind==='docu'?openDocEd(b):openEdit(b);return}
+  $('esW').textContent='Un attimo…';$('esMv').hidden=true;const ok=c.trash||await esUndo(c);$('sEs').classList.remove('on');
+  if(!ok)return; // senza rete: la modifica resta in attesa e l'avviso è già a schermo
+  scanLast={j:c.j,doc:c.doc,d:c.d};const again=f=>{esCur={S:new Map(bills.map(b=>[b.id,b])),doc:c.doc,j:c.j,d:c.d};f();esShow()};
+  if(a==='del'){api('discard',{id:c.doc.id,undo:true}).catch(()=>{});toast('<b>Eliminata.</b> La copia è nel cestino di Google Drive per 30 giorni.','');esCur=null}
+  else if(a==='page'){api('discard',{id:c.doc.id,undo:true}).catch(()=>{});pending={docs:[],rate:[]};openForm({who:cfg.me||''});$('fMore').hidden=!scanPg.length;info(scanPg.length?'Tocca «Aggiungi un\'altra pagina»: rileggo tutto insieme.':'Era un PDF: ricaricalo completo.');esCur=null}
+  else if(a==='fatt'){esCur=null;$('dcToBill').onclick()}
+  else if(a==='accr'){esCur=null;accrForm(accrFrom(c.j,c.d,c.doc),true)}
+  else if(a==='docu')again(()=>{scanToDoc();if($('dcTitle').value.trim())$('dcForm').requestSubmit()})});
 
 /* ---------- visualizzazione documento ---------- */
 async function openView(id,i){
@@ -1905,10 +1994,11 @@ const GO={
   entro:()=>$('bEntro').click(),
   docs:()=>openDocu(),
   docu:()=>openDocu(),
+  accr:()=>openAccr(),
   fattDocs:()=>{const d=$('docsBox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}
 };
 $('hub').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!t||!GO[t.dataset.go])return;
-  if(['cal','spesa','budget','entro','energia','note','docs','docu','emer','comp','mezzi','menu','tax'].includes(t.dataset.go))GO[t.dataset.go]();else goSection(GO[t.dataset.go])}); // i pannelli si aprono sopra la pagina principale
+  if(['cal','spesa','budget','entro','accr','energia','note','docs','docu','emer','comp','mezzi','menu','tax'].includes(t.dataset.go))GO[t.dataset.go]();else goSection(GO[t.dataset.go])}); // i pannelli si aprono sopra la pagina principale
 $('hsPay').onclick=()=>goSection(GO.conti);$('hsCal').onclick=()=>GO.cal();$('hsSp').onclick=()=>GO.spesa();
 $('hScan').onclick=()=>{goSection();$('bScan').click()};
 $('hSet').onclick=openSet;
@@ -1988,7 +2078,7 @@ $('enWbs').addEventListener('click',e=>{const b=e.target.closest('button[data-wb
   clearTimeout(wbAskT);
   if(wbAsk!==cmd+wb){wbAsk=cmd+wb;wbAskT=setTimeout(()=>{wbAsk='';renderEnergy()},5000);renderEnergy();return}
   wbAsk='';wbSend(wb,cmd)});
-function openEnergy(){$('sEn').classList.add('on');renderEnergy();loadEnergy()}
+function openEnergy(){$('sEn').classList.add('on');renderEnergy();renderVend();loadEnergy()}
 $('enClose').onclick=()=>$('sEn').classList.remove('on');
 $('enRef').onclick=()=>{$('enSt').textContent='Chiedo i dati…';loadEnergy(enData&&enData.fsOn?'energyRefresh':'energy')};
 GO.energia=()=>openEnergy();
@@ -2281,6 +2371,7 @@ async function dcUpload(data,mime){
   const cards=dcNewCards;dcNewCards=null;const dcImgs=dcReadImgs;dcReadImgs=null;$('dcWal').checked=!!cards;
   try{const [r,...F]=await Promise.all([api('docRead',{data,mime,known:knownPar(),...(dcImgs?{imgs:dcImgs}:{})}),...(cards||[]).map(u=>api('docRead',{data:u.split(',')[1],mime:'image/jpeg',noRead:true}))]);
     dcNewDocs=[{...r.doc,label:'Documento'},...F.map((x,i)=>{idb.put(x.doc.id,cards[i]);wlUrl[x.doc.id]=cards[i];return {...x.doc,label:i?'Retro':'Fronte'}})];
+    if(r.fields&&r.fields.tipo==='accredito'&&!cards){const j=r.fields,d={cred:j.fornitore||'',iban:String(j.iban||'').replace(/\s/g,''),amt:cleanAmt(j.importo),due:validD(j.scadenza),no:String(j.numero_fattura||'')};dcNewDocs=null;$('dcSave').disabled=false;$('sDocEd').classList.remove('on');accrForm(accrFrom(j,d,r.doc),true);return}
     fillDoc(r.fields||{});
     $('dcFiles').innerHTML=`<a href="${esc(r.doc.url)}" target="_blank" rel="noopener">Vedi il PDF</a>`;
     const bl=r.fields&&['fattura','richiamo','piano_pagamento'].includes(r.fields.tipo);

@@ -191,3 +191,20 @@ Ricaricare lo stesso file non crea doppioni. Richiede `Code.gs` aggiornato + **N
 ## Ripristinare un backup
 
 Google Drive → Conti di Casa → Backup → apri la copia → copia le righe che servono nel foglio "Conti di Casa — Fatture". I documenti (foto e PDF) non sono nella copia: restano nelle loro cartelle.
+
+## Classeur digitale: una foto e basta
+
+Dopo la foto l'app decide da sola e mostra dove ha messo la lettera:
+
+| Che cos'è | Dove va |
+|---|---|
+| Fattura, richiamo, piano di pagamento | Conti, da pagare, con allarme |
+| Accredito, nota di credito, rimborso | Conti → Accrediti ricevuti, e tra le entrate del budget del mese |
+| Assicurazione, contratto, attestato | Documenti di casa, nella categoria giusta |
+| Appuntamento, termine | Calendario Famiglia (senza data: note), la lettera tra i documenti |
+| Pubblicità | Non si salva |
+
+- Si salva da solo solo se la lettura è sicura. Se importo, IBAN o fornitore non sono certi, o manca una pagina, si apre il modulo da controllare.
+- **Non è giusto?** nella schermata finale: correggi, sposta, aggiungi una pagina o elimina.
+- La copia resta sempre su Google Drive e si apre dall'app.
+- Se la lettura non riesce compare il motivo e **Riprova**, senza rifare la foto.
