@@ -90,6 +90,28 @@ body.hub{padding-bottom:0;background:#f3f5fb}
 .g-orange{background:linear-gradient(135deg,#ffb23d,#ff5f5f)}.g-violet{background:linear-gradient(135deg,#8b5cff,#d14bff)}.g-cyan{background:linear-gradient(135deg,#22d3ff,#3b82f6)}.g-lime{background:linear-gradient(135deg,#a3e635,#10b981)}
 .hfoot{margin:26px 0 0;text-align:center;font-size:12px;color:#8a96ab}
 .hhome{background:rgba(255,255,255,.16)!important;color:#fff!important;border-color:transparent!important}
+/* ---------- il piano ---------- */
+.plt{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;margin-top:12px;padding:16px;border-radius:22px;position:relative;overflow:hidden}.plt[hidden]{display:none}.plt:focus-visible{outline:3px solid #2b6bff}
+.plt b,.plh b{display:block;font:700 19px/1.25 Outfit,sans-serif}.plt small{display:block;font-size:14px;margin-top:8px;color:#4d5b75}.plt .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.plt .r em{font:700 15px Outfit,sans-serif;font-style:normal;white-space:nowrap}
+.plb{height:12px;border-radius:99px;background:rgba(120,130,170,.25);margin-top:10px;overflow:hidden}.plb i{display:block;height:100%;border-radius:99px;background:#1e9a5e;min-width:0}
+.plf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 14px}.plf div{padding:10px 12px;border-radius:14px;border:1px solid rgba(120,130,170,.35);font-size:14px;line-height:1.3}.plf div b{display:block;font:700 16px Outfit,sans-serif}.plf .on{border:2px solid #2b66c9;background:rgba(43,102,201,.1)}
+.plh{margin:0 0 6px}.plh .big{font:700 34px/1.1 Outfit,sans-serif;letter-spacing:-.5px}.plh p{margin:8px 0 0;font-size:15px}
+#plP{background:#f4f7ff!important;color:#0f1f3d}html[data-zt=scuro] #plP{background:#0f2350!important;color:#eaf2ff}
+#plB h3{margin:22px 0 8px;font:700 18px Outfit,sans-serif}
+.pls{border-radius:18px;padding:14px;border:1px solid rgba(120,130,170,.35);margin-bottom:10px}.pls.now{border:2px solid #2b66c9}
+.pls .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.pls .t b{font:700 18px/1.25 Outfit,sans-serif}.pls .t span{font-weight:700;white-space:nowrap}
+.pls .d{margin:4px 0 0;font-size:14px}.pls .d.late{color:#b3261e;font-weight:700}
+.plr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid rgba(120,130,170,.25);font-size:16px}.plr:first-of-type{margin-top:8px}.plr small{display:block;font-size:14px;opacity:.85}.plr button{min-height:44px;padding:0 14px}
+.plr.k{opacity:.75}.plr.k .n{text-decoration:line-through}.plr.k button{background:transparent!important;box-shadow:none!important;border:0!important;font-size:14px;text-decoration:underline}
+details.pls summary{cursor:pointer;list-style:none;min-height:30px}details.pls summary::-webkit-details-marker{display:none}
+.plg{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;font-size:16px}.plg i{width:30px;height:30px;border-radius:50%;border:2px solid #7a879e;display:grid;place-items:center;font:700 14px Outfit,sans-serif;font-style:normal}.plg.ok i{background:#1e7a4b;border-color:#1e7a4b;color:#fff}.plg.nx i{border-color:#2b66c9;background:#2b66c9;color:#fff}.plg b{white-space:nowrap}
+.plw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.plw div{border:1px solid rgba(120,130,170,.35);border-radius:14px;padding:10px;font-size:14px;line-height:1.25;overflow-wrap:break-word}.plw b{display:block;font:700 20px Outfit,sans-serif}
+.pld{display:flex;gap:6px;margin:12px 0 0}.pld i{flex:1;height:30px;border-radius:9px;border:1px solid rgba(120,130,170,.5);display:grid;place-items:center;font:700 14px Outfit,sans-serif;font-style:normal}.pld .ok{background:#1e7a4b;border-color:#1e7a4b;color:#fff}.pld .on{background:#2b66c9;border-color:#2b66c9;color:#fff}
+.plm{border-radius:18px;padding:14px;margin:14px 0 0;background:#fff3d6;color:#3d2c00;border:1px solid #e8c76a;font-size:15px;line-height:1.4}.plm b{display:block;font:700 17px Outfit,sans-serif;color:inherit!important}
+.ple{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(43,102,201,.1);font-size:15px;line-height:1.4}.pls .go{min-height:44px;margin-top:10px;padding:0 16px}
+html[data-zt=scuro] .plm{background:#4a3a10;color:#fff3d6;border-color:#8a7128}
+#plB .add{width:100%;min-height:46px;margin-top:8px}
+html[data-zt=scuro] .plt small,html[data-zt=scuro] .plt em{color:#cfe0ff}html[data-zt=scuro] .pls .d.late{color:#ffb4ab!important}html[data-zt=scuro] .plr.k button{color:#cfe0ff!important}
 </style>
 <div class="hbg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <section id="hub" aria-label="ZHome">
@@ -105,6 +127,7 @@ body.hub{padding-bottom:0;background:#f3f5fb}
       <button class="glass" id="hsCal"><span>Oggi</span><b id="hsCalV">–</b><small id="hsCalS"></small></button>
       <button class="glass" id="hsSp"><span>Spesa</span><b id="hsSpV">–</b><small id="hsSpS"></small></button>
     </div>
+    <button class="plt glass" id="plTile" data-go="piano" hidden></button>
     <section class="sit" id="hSit" aria-label="Da sapere" hidden></section>
 <div class="hnew glass" id="hNew" hidden><div class="hnh"><b id="hNewT">Novità</b><button id="hNewOk">Ok, visto</button></div><div id="hNewL"></div></div>
     <button class="hscan" id="hScan"><i>＋</i><span>Aggiungi una lettera<small>Fattura, polizza, convocazione: leggo tutto e metto in ordine</small></span></button>
@@ -325,6 +348,11 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <p class="hint" id="rMsg" aria-live="polite"></p>
   <div class="btns"><button type="button" id="rCancel">Annulla</button><button class="pri">Salva</button></div>
 </form></div>
+
+<div class="sheet" id="sPia"><div class="panel" id="plP">
+  <div id="plB"></div>
+  <div class="btns"><button type="button" id="plX">Chiudi</button></div>
+</div></div>
 
 <div class="sheet" id="sBud"><div class="panel">
   <div class="bnav"><button id="bPrev" aria-label="Mese precedente">‹</button><h2 id="bMonth">Budget</h2><button id="bNext" aria-label="Mese successivo">›</button></div>
@@ -1488,7 +1516,7 @@ $('aOut').addEventListener('click',e=>{const b=e.target.closest('[data-apply]');
 $('aClose').onclick=()=>$('sAdv').classList.remove('on');
 
 /* ---------- riconoscimento doppioni / richiami ---------- */
-const NOPAY=['accr','modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip'];
+const NOPAY=['accr','modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip','piano'];
 const cwM=new Map(),coreWords=s=>{let r=cwM.get(s);if(!r){r=coreW0(s);if(cwM.size>5000)cwM.clear();cwM.set(s,r)}return r.slice()};
 const coreW0=s=>plain(s).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!/^(ag|sa|gmbh|sagl|srl|sarl|spa|ltd|inc)$/.test(w));
 /* stesso nome anche se uno è più corto: "CSS" = "CSS Assicurazione SA" */
@@ -2045,9 +2073,11 @@ function renderHub(){
   $('tSpesa').textContent=sp.length?sp.length+' in lista':'Lista condivisa';
   const HD=bills.filter(b=>b.kind==='docu'&&b.st==='doc'),hdw=HD.filter(b=>['warn','exp'].includes(docState(b))).length;$('tDocs').textContent=HD.length?HD.length+(HD.length>1?' documenti':' documento')+(hdw?' · '+hdw+' da rinnovare':''):'Ricette, abbonamenti, passaporti';
   renderNews();if(typeof renderSit==='function')renderSit();
+  if(plReady)renderPlTile();
   hubLoadToday();
 }
 const GO={
+  piano:()=>openPiano(),
   conti:()=>{},
   cal:()=>openCal(),
   spesa:()=>$('bSpesa').click(),
@@ -2059,7 +2089,7 @@ const GO={
   fattDocs:()=>{const d=$('docsBox');d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}
 };
 $('hub').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!t||!GO[t.dataset.go])return;
-  if(['cal','spesa','budget','entro','accr','energia','note','docs','docu','emer','comp','mezzi','menu','tax'].includes(t.dataset.go))GO[t.dataset.go]();else goSection(GO[t.dataset.go])}); // i pannelli si aprono sopra la pagina principale
+  if(['piano','cal','spesa','budget','entro','accr','energia','note','docs','docu','emer','comp','mezzi','menu','tax'].includes(t.dataset.go))GO[t.dataset.go]();else goSection(GO[t.dataset.go])}); // i pannelli si aprono sopra la pagina principale
 $('hsPay').onclick=()=>goSection(GO.conti);$('hsCal').onclick=()=>GO.cal();$('hsSp').onclick=()=>GO.spesa();
 $('hScan').onclick=()=>{goSection();$('bScan').click()};
 $('hSet').onclick=openSet;
@@ -3021,6 +3051,77 @@ $('hSit').addEventListener('click',e=>{const g=e.target.closest('[data-sit]')?.d
   if(g.startsWith('az:')){const b=bills.find(x=>x.id===g.slice(3));openDocEd(b);todoShow('dcTodo',dcData(b).az);$('dcMsg').textContent='Controlla le date trovate nel documento e salva.';return}
   goSection(GO.conti)});
 
+
+/* ---------- il piano: prima essere a giorno, poi risparmio ----------
+   Una riga (kind 'piano', st 'cat'), txt = JSON {titolo,steps:[{t,d,src,note,ids,ex:[{k,t,s,amt,done}]}],goals:[{t,d,amt}],week:[{t,amt}],tips:[{t,h,es,go,w,m,q}],sal:{d,amt},nota}.
+   Le tappe seguono le fatture vere: "Pagata" qui o nella lista è la stessa cosa. I numeri stanno solo nei dati, mai nel codice. */
+const plan=()=>bills.find(b=>b.kind==='piano'&&b.st==='cat');
+const plD=b=>{try{return JSON.parse(b.txt)||{}}catch(e){return {}}};
+const plC=n=>Math.round(n).toLocaleString('de-CH');
+const plOk=b=>['paid','arch','merged','dup','del'].includes(b.st);
+const plBill=id=>{const b=bills.find(x=>x.id===id);return b?last1(b):null};
+function plSteps(D){return (D.steps||[]).map(s=>{
+  const R=(s.ids||[]).map(plBill).filter(Boolean).map(b=>({id:b.id,t:b.cred,s:[pName(whoOf(b)),b.no&&String(b.no).length<24?String(b.no):''].filter(Boolean).join(' · '),amt:Number(b.amt)||0,ok:plOk(b)}))
+    .concat((s.ex||[]).map(x=>({k:x.k,t:x.t,s:x.s||'',amt:Number(x.amt)||0,ok:!!x.done})));
+  return {...s,R,tot:R.reduce((a,x)=>a+x.amt,0),left:R.reduce((a,x)=>a+(x.ok?0:x.amt),0),n:R.filter(x=>!x.ok).length,done:R.length>0&&R.every(x=>x.ok)}})}
+function plState(){const b=plan();if(!b)return null;const D=plD(b),S=plSteps(D),tot=S.reduce((a,s)=>a+s.tot,0),left=S.reduce((a,s)=>a+s.left,0);
+  return {b,D,S,tot,left,pc:tot?Math.min(100,Math.floor((tot-left)/tot*100)):0,now:S.findIndex(s=>!s.done)}}
+const plWhen=d=>{const n=days(d),x=parseD(d).toLocaleDateString('it-CH',{weekday:'short',day:'numeric',month:'long'});return n<0?x+' · in ritardo di '+(n===-1?'un giorno':-n+' giorni'):n===0?'Oggi':n===1?'Domani':x+(n<=45?' · tra '+n+' giorni':'')};
+const plMon=d=>{const x=parseD(d).toLocaleDateString('it-CH',{month:'long',year:'numeric'});return x};
+const plBar=pc=>`<div class="plb" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div>`;
+function renderPlTile(){const t=$('plTile'),P=plState();t.hidden=!P;if(!P)return;
+  if(P.now<0){const g=plGoals(P.D);t.innerHTML=`<span class="r"><b>Siete a giorno</b><em>Fase 2</em></span>${g.sal===null?'<small>Scrivi il saldo per vedere a che punto è il risparmio</small>':g.nx?`<small>Prossimo obiettivo: CHF ${esc(plC(g.nx.amt))} entro ${esc(plMon(g.nx.d))}</small>`:'<small>Tutti gli obiettivi raggiunti</small>'}`;return}
+  const s=P.S[P.now];t.innerHTML=`<span class="r"><b>Il piano</b><em>mancano CHF ${esc(plC(P.left))}</em></span>${plBar(P.pc)}<small><strong>Adesso:</strong> ${esc(s.t)}${s.left?', CHF '+esc(plC(s.left)):''} · ${esc(plWhen(s.d))}</small>`}
+function plGoals(D){const sal=D.sal&&D.sal.amt!==undefined&&D.sal.amt!==''?Number(D.sal.amt):null,G=(D.goals||[]).map(g=>({...g,ok:sal!==null&&sal>=Number(g.amt)}));return {sal,G,nx:G.find(g=>!g.ok)}}
+/* promemoria: w = giorno della settimana (1 lunedì … 7 domenica), m = giorno del mese; senza w e m vale sempre */
+const plWd=['','ogni lunedì','ogni martedì','ogni mercoledì','ogni giovedì','ogni venerdì','ogni sabato','ogni domenica'];
+const plTipWhen=x=>x.w?plWd[x.w]:x.m?'il '+(x.m===1?'1°':x.m)+' del mese':x.q||'';
+function plToday(D){const n=today(),L=D.tips||[];return L.find(x=>x.m&&Number(x.m)===n.getDate())||L.find(x=>x.w&&Number(x.w)===(n.getDay()||7))||null}
+const PLGO={scan:['Aggiungi una lettera',()=>{$('sPia').classList.remove('on');$('hScan').click()}],budget:['Apri Budget',()=>GO.budget()],note:['Apri Note',()=>GO.note()],spesa:['Apri Spesa',()=>GO.spesa()],conti:['Apri le fatture',()=>{$('sPia').classList.remove('on');goSection(GO.conti)}],saldo:['Scrivi il saldo',()=>plSaldo()]};
+const plTip=(x,i)=>`<details class="pls" data-i="t${i}"${x.open?' open':''}><summary><div class="t"><b>${esc(x.t)}</b></div><p class="d">${esc(plTipWhen(x))}</p></summary><p class="d">${esc(x.h)}</p>${x.es?`<p class="ple"><b>Esempio:</b> ${esc(x.es)}</p>`:''}${PLGO[x.go]?`<button type="button" class="go" data-plgo="${esc(x.go)}">${PLGO[x.go][0]}</button>`:''}</details>`;
+const plRow=x=>`<div class="plr${x.ok?' k':''}"><span><span class="n">${esc(x.t)}</span>${x.s?`<small>${esc(x.s)}</small>`:''}${x.amt?`<small><b>CHF ${esc(Number(x.amt).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b></small>`:''}</span><button type="button" class="${x.ok?'':'pay'}" ${x.id?`data-plb="${esc(x.id)}"`:`data-plx="${esc(x.k)}"`} aria-label="${x.ok?'Annulla':x.amt?'Pagata':'Fatto'}: ${esc(x.t)}">${x.ok?'✓ Annulla':x.amt?'Pagata':'Fatto'}</button></div>`;
+const plHead=(s,i)=>`<div class="t"><b>${s.done?'✓ ':(i+1)+'. '}${esc(s.t)}</b><span>${s.tot?'CHF '+esc(plC(s.done?s.tot:s.left)):s.n?s.n+' da fare':''}</span></div><p class="d${!s.done&&days(s.d)<0?' late':''}">${s.done?'Fatto':'Entro: '+esc(plWhen(s.d))}</p>`;
+function renderPiano(){const P=plState();if(!P){$('plB').innerHTML='<h2>Il piano</h2><p>Nessun piano salvato.</p>';return}
+  const {D,S}=P,open=new Set([...$('plB').querySelectorAll('details[open]')].map(d=>d.dataset.i)),f1=P.now>=0,g=plGoals(D),end=S.length?S[S.length-1].d:'',more=S.map((s,i)=>[s,i]).filter(([s,i])=>i!==P.now);
+  const det=([s,i])=>`<details class="pls" data-i="${i}"${open.has(String(i))?' open':''}><summary>${plHead(s,i)}</summary>${s.src?`<p class="d">Con: ${esc(s.src)}</p>`:''}${s.note?`<p class="d">${esc(s.note)}</p>`:''}${s.R.map(plRow).join('')}</details>`;
+  let h=`<h2>Il piano</h2><div class="plf"><div class="${f1?'on':''}"><b>${f1?'1. A giorno':'✓ 1. A giorno'}</b>${end?'entro '+esc(plMon(end)):''}</div><div class="${f1?'':'on'}"><b>2. Risparmio</b>${f1?'comincia dopo':'in corso'}</div></div>`;
+  const tp=plToday(D),tpH=tp?`<div class="plm"><b>Oggi: ${esc(tp.t)}</b>${esc(tp.h)}</div>`:'';if(!f1)h+=tpH;
+  if(f1)h+=`<div class="plh">Mancano<div class="big">CHF ${esc(plC(P.left))}</div>${plBar(P.pc)}<div class="pld" role="img" aria-label="Tappa ${P.now+1} di ${S.length}">${S.map((s,i)=>`<i class="${s.done?'ok':i===P.now?'on':''}">${s.done?'✓':i+1}</i>`).join('')}</div><p><b>Siete alla tappa ${P.now+1} di ${S.length}.</b> Pagati CHF ${esc(plC(P.tot-P.left))} su ${esc(plC(P.tot))}</p></div>`+
+    tpH+`<h3>Fai adesso</h3><div class="pls now">${plHead(S[P.now],P.now)}${S[P.now].src?`<p class="d">Con: ${esc(S[P.now].src)}</p>`:''}${S[P.now].note?`<p class="d">${esc(S[P.now].note)}</p>`:''}${S[P.now].R.map(plRow).join('')}</div>`;
+  const nx=more.filter(([s])=>!s.done),dn=more.filter(([s])=>s.done);
+  if(nx.length)h+='<h3>Poi</h3>'+nx.map(det).join('');
+  if((D.week||[]).length)h+=`<h3>Limite a settimana: CHF ${esc(plC(D.week.reduce((a,w)=>a+Number(w.amt||0),0)))}</h3><div class="plw">${D.week.map(w=>`<div><b>${esc(plC(w.amt))}</b>${esc(w.t)}</div>`).join('')}</div>`;
+  if((D.tips||[]).length)h+='<h3>Come gestirci, con esempi</h3>'+D.tips.map((x,i)=>plTip({...x,open:open.has('t'+i)},i)).join('');
+  if(g.G.length){h+=`<h3>Risparmio${f1?', dopo':''}</h3>${g.sal!==null?`<p class="d">Saldo sul conto: <b>CHF ${esc(plC(g.sal))}</b>${D.sal.d?' al '+esc(fmtD(D.sal.d)):''}${g.nx&&!f1?'. Mancano CHF '+esc(plC(g.nx.amt-g.sal))+' al prossimo obiettivo':''}</p>`:''}`+
+    g.G.map((x,i)=>`<div class="plg${!f1&&x.ok?' ok':!f1&&x===g.nx?' nx':''}"><i>${!f1&&x.ok?'✓':i+1}</i><span>${esc(x.t)}<br><small>${esc(plMon(x.d))}</small></span><b>CHF ${esc(plC(x.amt))}</b></div>`).join('')+(D.nota?`<p class="d">${esc(D.nota)}</p>`:'')+'<button type="button" class="add" id="plS">Scrivi il saldo di oggi</button>'}
+  if(dn.length)h+='<h3>Fatto</h3>'+dn.map(det).join('');
+  $('plB').innerHTML=h}
+function openPiano(){renderPiano();$('sPia').classList.add('on');$('plP').scrollTop=0}
+$('plX').onclick=()=>$('sPia').classList.remove('on');
+$('sPia').addEventListener('click',e=>{const t=e.target;if(t.id==='sPia')return $('sPia').classList.remove('on');
+  if(t.dataset.plb){const b=bills.find(x=>x.id===t.dataset.plb);if(!b)return;upsert(plOk(b)?{...b,st:'open',paidAt:''}:{...b,st:'paid',paidAt:iso(new Date())});return renderPiano()}
+  if(t.dataset.plx){const b=plan(),D=plD(b);(D.steps||[]).forEach(s=>(s.ex||[]).forEach(x=>{if(x.k===t.dataset.plx)x.done=!x.done}));upsert({...b,txt:JSON.stringify(D)});return renderPiano()}
+  if(t.dataset.plgo&&PLGO[t.dataset.plgo])return PLGO[t.dataset.plgo][1]();
+  if(t.id==='plS')plSaldo()});
+function plSaldo(){const D=plD(plan());famForm('Saldo sul conto',[['s','Saldo di oggi, CHF','text',D.sal&&D.sal.amt!==undefined?D.sal.amt:'']],async v=>{const n=parseFloat(String(v.s).replace(/['’\s]/g,'').replace(',','.'));if(isNaN(n))return 'Scrivi un numero, per esempio 1250.';const b=plan(),x=plD(b);x.sal={d:iso(today()),amt:n};upsert({...b,txt:JSON.stringify(x)});renderPiano()})}
+
+/* importazione del piano da link (#piano=<base64 JSON>): i dati stanno solo nel link, mai nel codice. Sostituisce il piano di prima. */
+async function planFromLink(){
+  const m=location.hash.match(/^#piano=([A-Za-z0-9_\-+/=]+)$/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+  if(!cfg.url){toast('Collega prima l\'app (Impostazioni), poi riapri il link del piano.','warn');return}
+  let D;try{D=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){toast('Link del piano non valido.','warn');return}
+  const T=(v,n)=>String(v??'').slice(0,n),dt=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:iso(today()),A=(v,n)=>(Array.isArray(v)?v:[]).slice(0,n),N=v=>Number(v)||0;
+  const x={steps:A(D.steps,20).map((s,i)=>({t:T(s.t,80),d:dt(s.d),src:T(s.src,120),note:T(s.note,300),ids:A(s.ids,40).map(v=>T(v,60)),ex:A(s.ex,20).map((q,j)=>({k:i+'-'+j,t:T(q.t,140),s:T(q.s,200),amt:N(q.amt),done:false}))})),
+    goals:A(D.goals,10).map(g=>({t:T(g.t,80),d:dt(g.d),amt:N(g.amt)})),week:A(D.week,6).map(w=>({t:T(w.t,40),amt:N(w.amt)})),nota:T(D.nota,300),tips:A(D.tips,12).map(q=>({t:T(q.t,80),h:T(q.h,300),es:T(q.es,300),go:T(q.go,12),w:N(q.w)||'',m:N(q.m)||'',q:T(q.q,40)}))};
+  if(!x.steps.length)return toast('Link del piano non valido.','warn');
+  const old=plan();if(old){const o=plD(old);if(o.sal)x.sal=o.sal}
+  const out=[{hist:[],docs:[],who:'',due:'',...(old||{id:'piano'}),kind:'piano',st:'cat',cred:'Il piano',amt:0,txt:JSON.stringify(x)}];
+  A(D.via,5).forEach(id=>{const b=bills.find(q=>q.id===id&&q.kind==='nota'&&q.st==='cat');if(b)out.push({...b,st:'del'})});
+  if(await saveMany(out)!==false)toast('<b>Piano salvato.</b>','');showHub(true);openPiano()}
+/* prima si aspettano i dati veri da Google: il piano si appoggia alle fatture */
+setTimeout(planFromLink,2500);
+var plReady=true; // la pagina principale si disegna una prima volta prima di questo punto
 
 /* ---------- importazione una tantum da link (#importa=<base64 JSON>): i dati stanno solo nel link, mai nel codice ---------- */
 function importFromLink(){
