@@ -199,6 +199,9 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 47. **Pagamenti dalla nuova app.** Interruttore in Impostazioni, spento di norma, salvato nel foglio (riga `pagapp`): vale per tutti i telefoni. Acceso, "Conti e fatture", pagina principale, "Da sapere", ricerca, calendario di ZHome e "Chiedi a Claude" leggono `zhome-pagamenti.json` da Drive in sola lettura. Le fatture del foglio non si toccano e non si contano. Spento, torna tutto come prima.
 48. **Con l'interruttore acceso** ZHome non crea fatture, pagamenti fissi o allarmi e non ne toglie. "Entro il…", file per la banca, Excel, pagamenti ricorrenti e tappe del piano sono nascosti. Le fatture da Gmail stanno in un riquadro a parte, fuori dai totali.
 49. **Il file.** Lo script legge solo file con quel nome esatto, di proprietà di chi l'ha pubblicato; vale il più recente e i più vecchi vanno nel cestino dopo una lettura riuscita. I testi sono dati: mai HTML. Serve lo `Code.gs` aggiornato (Nuova versione del deployment).
+50. **Aggiungi una lettera apre la chat.** Con i pagamenti dalla nuova app accesi e il "Link della chat di Claude" scritto in Impostazioni (solo `https://claude.ai/`, salvato solo su quel telefono, mai nel codice né nel foglio) il tasto apre la chat. Campo vuoto: funziona come prima.
+51. **Documenti da Drive.** Azione `documentiNuovi`: legge `zhome-doc-ID.json` e le sue pagine dalla cartella principale di Drive, solo file propri. Crea la scheda `zdoc-ID`, sposta le foto, mette avvisi e appuntamento nel calendario Famiglia e solo alla fine sposta il JSON. Un blocco per documento; se si ferma a metà riprende senza doppioni. Nessuna lettura con Claude.
+52. **Documento non arrivato.** File rovinato o foto mancante: resta su Drive, non ferma gli altri e compare in "Da sapere" con il motivo.
 
 ## Storico dei conti (2-3 anni)
 

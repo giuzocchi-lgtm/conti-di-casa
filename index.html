@@ -72,7 +72,7 @@ body.hub{padding-bottom:0;background:#f3f5fb}
 .hni:first-child{border-top:0;margin-top:6px}.hni i{font-style:normal}.hni span{flex:1;min-width:0;overflow-wrap:break-word}.hni small{opacity:.7;font-size:13px;white-space:nowrap}
 .hscan{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(180deg,#3d7fe0 0%,#2b66c9 100%);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 16px rgba(30,70,150,.22),inset 0 1px 0 rgba(255,255,255,.25)}
 .hscan i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,#2bb673,#1e9a5e);border:1px solid rgba(255,255,255,.35);color:#fff;font-style:normal;box-shadow:none}
-.hscan small{display:block;font-weight:500;font-size:13px;color:rgba(255,255,255,.85)}
+.hscan[hidden]{display:none}.hscan small{display:block;font-weight:500;font-size:13px;color:rgba(255,255,255,.85)}
 .hscan:focus-visible{outline:3px solid #2b6bff}
 .hh{margin:26px 2px 10px;font:600 13px Inter,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:#7a879e}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -131,6 +131,7 @@ html[data-zt=scuro] .plt small,html[data-zt=scuro] .plt em{color:#cfe0ff}html[da
     <button class="askb" data-go="chiedi">💬 Chiedi a Claude</button>
     <section class="sit" id="hSit" aria-label="Da sapere" hidden></section>
 <div class="hnew glass" id="hNew" hidden><div class="hnh"><b id="hNewT">Novità</b><button id="hNewOk">Ok, visto</button></div><div id="hNewL"></div></div>
+    <a class="hscan" id="hChat" target="_blank" rel="noopener noreferrer" hidden><i>＋</i><span>Aggiungi una lettera<small>Manda la foto a Claude, al resto pensa lui</small></span></a>
     <button class="hscan" id="hScan"><i>＋</i><span>Aggiungi una lettera<small>Fattura, polizza, convocazione: leggo tutto e metto in ordine</small></span></button>
     <p class="hh">La tua casa</p>
     <div class="tiles">
@@ -244,6 +245,7 @@ button.rh.rh.rh{background:transparent!important;box-shadow:none!important;backd
 body.pa .tls,body.pa main>details:has(#rec),body.pa [data-go=entro],body.pa #bMan,body.pa #bRec,body.pa #bAz,body:not(.pa) #paA{display:none!important}
 .pah{margin-top:12px;font-size:15px}.pah p{margin:0 0 6px;color:var(--mut)}.pah p b{color:var(--ink)}.pah .paw{padding:10px 14px;border-radius:14px;background:#fff1d6;color:#5c3700}.pah .paw b{color:#4a2600!important}.pal{display:flex;min-height:50px;margin:8px 0;border-radius:14px;font-size:16px;background:var(--cd)}html[data-zt=scuro] .pal{color:#cfe0ff}
 .rh small strong{color:var(--ink);font-weight:700;white-space:nowrap}.pai{cursor:default;grid-template-columns:minmax(0,1fr) auto!important}.pal1{margin-top:10px;border:1px solid var(--ln);border-radius:14px;overflow:hidden}.rb.pam{padding-top:12px}.pam .q{float:right}.pam dl{margin-top:8px!important}.pam .thumbs{margin-top:8px}
+#dcBad{margin:10px 0;padding:12px 14px;border-radius:14px;background:#fff1d6;color:#5c3700;font-size:15px}#dcBad b{color:#4a2600!important}#dcBad[hidden]{display:none}
 .paa{margin:4px 0 10px;padding:12px 14px;border-radius:14px;background:#dfe9ff;color:#10223a;font-size:15.5px}#addP .paa b{color:#10223a}#okSi[hidden]{display:none}
 /* schermata unica prima di salvare */
 #sOk{z-index:8}#okP{background:#f4f7ff!important}html[data-zt=scuro] #okP{background:#0f2350!important}
@@ -364,6 +366,7 @@ body.srch main>.sec,body.srch main>details,body.srch main>.who{display:none!impo
   <button type="button" class="add" id="sAuto" style="margin-top:14px;min-height:44px;width:100%">📧 Riepilogo per mail e backup</button>
   <button type="button" class="add" id="sPin" style="margin-top:10px;min-height:44px;width:100%">🔒 PIN all'apertura</button>
   <button type="button" class="add" id="sPa" role="switch" aria-checked="false" style="margin-top:10px;min-height:44px;width:100%">🔗 Pagamenti dalla nuova app: spento</button>
+  <div id="sZc" hidden><label for="sZcU">Link della chat di Claude</label><input id="sZcU" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://claude.ai/…"><p class="hint" id="sZcM" aria-live="polite"></p></div>
   <details id="sPaA" hidden></details>
   <p class="hint" id="setMsg" aria-live="polite"></p>
   <div class="btns"><button type="button" id="setClose">Chiudi</button><button class="pri">Salva e prova</button></div>
@@ -629,6 +632,7 @@ html body .askb{background:#12306b!important;color:#fff!important}html[data-zt=s
   <div id="daA" class="ans" aria-live="polite" hidden></div>
   <button class="add" id="dcTxt" hidden></button>
   <div id="wlBox" hidden><h3 class="wlh">💳 Portafoglio tessere</h3><div class="wlg" id="wlGrid"></div></div>
+  <p id="dcBad" hidden></p>
   <div id="dcList"></div>
   <button class="add" id="dcFatt" style="margin-top:14px">Documenti delle fatture (per fornitore)</button>
 </div></div>
@@ -947,7 +951,7 @@ window.addEventListener('online',()=>{if(Object.keys(outBox).length)load()});
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);listAt=Date.now();const wait=outMerge();cache();if(paOn()&&!paS.d&&!paS.none)paS.d=paCache();render();paLoad();if(wait.length&&await saveMany(wait))toast('<b>'+(wait.length>1?wait.length+' modifiche in attesa inviate':'Modifica in attesa inviata')+' a Google.</b>','');fixNames();processMail();processMailDocs();movLoad(j.movN);autoLoad(j.auto);processAuto();genRecurring();
+  try{const j=await api('list');bills=j.bills.map(fix);listAt=Date.now();const wait=outMerge();cache();if(paOn()&&!paS.d&&!paS.none)paS.d=paCache();render();paLoad();zdLoad();if(wait.length&&await saveMany(wait))toast('<b>'+(wait.length>1?wait.length+' modifiche in attesa inviate':'Modifica in attesa inviata')+' a Google.</b>','');fixNames();processMail();processMailDocs();movLoad(j.movN);autoLoad(j.auto);processAuto();genRecurring();
     note((paOn()?'Sincronizzato con Google · ':'Sincronizzato con Google: '+bills.length+' fatture · ')+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){if(paOn())paS={d:paS.d||paCache(),err:'Senza rete.',none:false,old:true};render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
@@ -1007,7 +1011,7 @@ function newsSeen(ids){(ids||news().map(b=>b.id)).forEach(id=>seen.add(id));idSa
 function fixNames(){const w=bills.filter(b=>b.kind==='entrata'&&String(b.cred).trim()==='Giuli');if(w.length)saveMany(w.map(b=>({...b,cred:'Giuly'})))}
 
 /* ---------- impostazioni ---------- */
-function openSet(){$('sMe').innerHTML=whoOpts(cfg.me||'').replace('>Comune<','>Non indicato<');$('sUrl').value=cfg.url||'';$('sTok').value=cfg.token||'';paSetUi();$('sSet').classList.add('on')}
+function openSet(){$('sMe').innerHTML=whoOpts(cfg.me||'').replace('>Comune<','>Non indicato<');$('sUrl').value=cfg.url||'';$('sTok').value=cfg.token||'';$('sZcM').textContent='';paSetUi();$('sSet').classList.add('on')}
 $('bSet').onclick=openSet;
 $('setClose').onclick=()=>$('sSet').classList.remove('on');
 $('setForm').onsubmit=async e=>{e.preventDefault();
@@ -1080,7 +1084,7 @@ function renderDocs(){
     ||'<p class="empty">'+(all.length?'Nessun risultato.':'Ancora nessun documento salvato.')+'</p>';
 }
 function render(){
-  const pa=paOn();document.body.classList.toggle('pa',pa);$('hScan').querySelector('small').textContent=pa?'Polizza, convocazione, garanzia. '+paMsg:'Fattura, polizza, convocazione: leggo tutto e metto in ordine';
+  const pa=paOn();document.body.classList.toggle('pa',pa);if(pa||!$('hChat').hidden)zcPaint();zdBox();$('hScan').querySelector('small').textContent=pa?'Polizza, convocazione, garanzia. '+paMsg:'Fattura, polizza, convocazione: leggo tutto e metto in ordine';
   if(mov.length)movAssign();
   if(typeof renderSpesa==='function')renderSpesa();
   if(typeof renderNotes==='function')renderNotes();
@@ -3355,10 +3359,10 @@ function paCtx(o,P){const G=paG(true);o.fatture_da_pagare=paAsk([...G.now,...G.l
   o.pagamenti='Le fatture arrivano in sola lettura dalla nuova app "Pagamenti di casa"'+(paS.d&&paS.d.at?', aggiornate il '+paS.d.at:'')+(paS.old||!paS.d?'. ATTENZIONE: dati non aggiornati, dillo':'')+'. Segui la decisione scritta su ogni fattura. Non proporre mai le azioni pagata o saldo: si cambiano solo nella nuova app.'}
 const paMsg='Le fatture si inseriscono nella nuova app.';
 /* interruttore */
-function paSetUi(){const on=paOn(),b=$('sPa');b.textContent='🔗 Pagamenti dalla nuova app: '+(on?'acceso':'spento');b.setAttribute('aria-checked',on);
+function paSetUi(){const on=paOn(),b=$('sPa');zcSetUi();b.textContent='🔗 Pagamenti dalla nuova app: '+(on?'acceso':'spento');b.setAttribute('aria-checked',on);
   const A=on?bills.filter(x=>x.st==='open'&&x.eventId&&!NOPAY.includes(x.kind)&&days(x.due)>=0).sort((a,c)=>String(a.due).localeCompare(String(c.due))):[];$('sPaA').hidden=!A.length;
   $('sPaA').innerHTML=A.length?`<summary>Allarmi di ZHome ancora nel calendario (${A.length})</summary>`+A.map(x=>`<p class="hint">${esc(fmtD(x.due))} · ${esc(x.cred)}, ${esc(chf(x.amt))}</p>`).join(''):''}
-$('sPa').onclick=async()=>{const m=$('setMsg'),on=paOn(),save=async c=>{if(Date.now()-listAt>6e4)await load();await upsert(paRow({...paC(),...c}));paS={d:null,err:'',none:false,old:false};paSetUi();if(paOn()){paS.d=paCache();render();paLoad()}else load()};
+$('sPa').onclick=async()=>{const m=$('setMsg'),on=paOn(),save=async c=>{if(Date.now()-listAt>6e4)await load();await upsert(paRow({...paC(),...c}));paS={d:null,err:'',none:false,old:false};paSetUi();if(paOn()){paS.d=paCache();render();paLoad();zdLoad()}else load()};
   const q=(t,y)=>{$('askTxt').innerHTML=t;$('askBtns').innerHTML='<button type="button" data-r="no">Annulla</button><button type="button" class="pri" data-r="si">'+y+'</button>';$('sAsk').classList.add('on');
     $('askBtns').onclick=e=>{const a=e.target.closest('button')?.dataset.r;if(!a)return;$('sAsk').classList.remove('on');if(a==='si')save(on?{on:false}:{on:true,dal:new Date().toISOString(),reg:[]})}};
   if(!cfg.url){m.textContent='Prima collega l\'app: Salva e prova.';return}
@@ -3369,6 +3373,25 @@ $('sPa').onclick=async()=>{const m=$('setMsg'),on=paOn(),save=async c=>{if(Date.
 document.body.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.parow)return paToggle(t.dataset.parow);
   if(t.dataset.pareg)(async()=>{const id=t.dataset.pareg;t.disabled=true;if(Date.now()-listAt>6e4)await load();const c=paC(),R=c.reg||[];upsert(paRow({...c,reg:R.includes(id)?R.filter(x=>x!==id):[...R,id].slice(-400)}))})()});
 
+/* ---------- documenti mandati a Claude: "Aggiungi una lettera" apre la chat, le schede arrivano da Drive (azione 'documentiNuovi') ----------
+   Solo con "Pagamenti dalla nuova app" acceso. Il link della chat sta solo su questo telefono, mai nel codice e mai nel foglio. */
+const ZCK='zhome.chat',zcUrl=v=>{const t=String(v||'').trim().replace(/^@+/,'');try{const u=new URL(t);return /^https:\/\/claude\.ai\//i.test(t)&&u.protocol==='https:'&&u.host==='claude.ai'&&!u.username&&!u.password&&u.pathname.length>1?u.href:''}catch(e){return ''}};
+const zcGet=()=>{try{return zcUrl(localStorage.getItem(ZCK))}catch(e){return ''}};
+function zcPaint(){const h=paOn()?zcGet():'';$('hScan').hidden=!!h;$('hChat').hidden=!h;if(h)$('hChat').href=h;else $('hChat').removeAttribute('href')}
+function zcSetUi(){$('sZc').hidden=!paOn();if(document.activeElement!==$('sZcU')&&!$('sZcM').textContent)$('sZcU').value=zcGet()}
+$('sZcU').addEventListener('change',()=>{const t=$('sZcU').value.trim(),u=zcUrl(t),m=$('sZcM');
+  if(t&&!u){m.textContent='Non salvato: il link deve iniziare con https://claude.ai/';toast('<b>Link della chat non salvato:</b> deve iniziare con https://claude.ai/','warn');return}
+  try{u?localStorage.setItem(ZCK,u):localStorage.removeItem(ZCK);m.textContent=u?'Salvato su questo telefono.':'Tolto: «Aggiungi una lettera» torna a funzionare come prima.';$('sZcU').value=u}catch(e){m.textContent='Non riesco a salvarlo su questo telefono.'}
+  zcPaint()});
+let zdBad=[],zdBusy=false;
+const zdTxt=x=>(x.titolo?'<b>'+esc(x.titolo)+'</b>: ':'')+esc(x.motivo||'motivo non indicato');
+function zdBox(){const n=paOn()?zdBad.length:0;$('dcBad').hidden=!n;$('dcBad').innerHTML=n?'<b>⚠️ '+(n===1?'1 documento non arrivato':n+' documenti non arrivati')+'</b>'+zdBad.map(x=>'<br>'+zdTxt(x)).join(''):''}
+async function zdLoad(){if(!paOn()){zdBad=[];return}if(zdBusy||!cfg.url)return;zdBusy=true;
+  try{const r=await api('documentiNuovi');zdBad=(Array.isArray(r.problemi)?r.problemi:[]).filter(x=>x&&typeof x==='object');
+    if(r.nuovi||r.resto){const j=await api('list');bills=j.bills.map(fix);listAt=Date.now();outMerge();cache();hubTodayAt=0}
+    render()}
+  catch(e){} // script non ancora aggiornato o senza rete: i documenti aspettano su Drive
+  zdBusy=false}
 /* ---------- "Da sapere": il punto della situazione nella pagina principale ---------- */
 function renderSit(){const O=paOn()?[]:bills.filter(b=>b.st==='open'&&!NOPAY.includes(b.kind)),L=[],pl=(n,a,b)=>n+' '+(n===1?a:b),sum=A=>chf(A.reduce((s,b)=>s+Number(b.amt||0),0));
   const W=O.filter(b=>(payWarn(b)||{}).hard),ok=O.filter(b=>!W.includes(b)),R=ok.filter(b=>respiro(b).k===0),S=ok.filter(b=>respiro(b).k&&(remLvl(b)||days(b.due)<0)),N=ok.filter(b=>respiro(b).k&&!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7);
@@ -3380,6 +3403,7 @@ function renderSit(){const O=paOn()?[]:bills.filter(b=>b.st==='open'&&!NOPAY.inc
   if(N.length)L.push(['conti','🟡 <b>'+pl(N.length,'fattura','fatture')+'</b> entro 7 giorni, '+esc(sum(N))]);
   bills.filter(b=>b.kind==='docu'&&b.st==='doc').forEach(b=>{const s=docState(b);if(s==='exp'||s==='warn')L.push(['docu','🗂️ <b>'+esc(b.cred)+'</b> '+(s==='exp'?'scaduto il ':'scade il ')+esc(fmtD(b.due))]);
     if((dcData(b).az||[]).length&&!dcData(b).mail)L.push(['az:'+b.id,'📅 <b>'+esc(b.cred)+'</b>: date da confermare'])});
+  if(paOn()&&zdBad.length)L.unshift(['docu','⚠️ <b>'+(zdBad.length===1?'1 documento non arrivato':zdBad.length+' documenti non arrivati')+'</b><br>'+zdBad.slice(0,3).map(zdTxt).join('<br>')+(zdBad.length>3?'<br>e altri '+(zdBad.length-3):'')]);
   L.push(...famSit());
   if(Object.keys(outBox).length)L.push(['sync','📶 '+pl(Object.keys(outBox).length,'modifica','modifiche')+' in attesa della rete']);
   $('hSit').hidden=!L.length;$('hSit').innerHTML=L.length?'<b>Da sapere</b>'+L.slice(0,10).map(([g,t])=>`<button type="button" data-sit="${esc(g)}">${t}</button>`).join(''):''}
@@ -3414,7 +3438,7 @@ function plGoals(D){const sal=D.sal&&D.sal.amt!==undefined&&D.sal.amt!==''?Numbe
 const plWd=['','ogni lunedì','ogni martedì','ogni mercoledì','ogni giovedì','ogni venerdì','ogni sabato','ogni domenica'];
 const plTipWhen=x=>x.w?plWd[x.w]:x.m?'il '+(x.m===1?'1°':x.m)+' del mese':x.q||'';
 function plToday(D){const n=today(),L=D.tips||[];return L.find(x=>x.m&&Number(x.m)===n.getDate())||L.find(x=>x.w&&Number(x.w)===(n.getDay()||7))||null}
-const PLGO={scan:['Aggiungi una lettera',()=>{$('sPia').classList.remove('on');$('hScan').click()}],budget:['Apri Budget',()=>GO.budget()],note:['Apri Note',()=>GO.note()],spesa:['Apri Spesa',()=>GO.spesa()],conti:['Apri le fatture',()=>{$('sPia').classList.remove('on');goSection(GO.conti)}],saldo:['Scrivi il saldo',()=>plSaldo()]};
+const PLGO={scan:['Aggiungi una lettera',()=>{$('sPia').classList.remove('on');($('hChat').hidden?$('hScan'):$('hChat')).click()}],budget:['Apri Budget',()=>GO.budget()],note:['Apri Note',()=>GO.note()],spesa:['Apri Spesa',()=>GO.spesa()],conti:['Apri le fatture',()=>{$('sPia').classList.remove('on');goSection(GO.conti)}],saldo:['Scrivi il saldo',()=>plSaldo()]};
 const plTip=(x,i)=>`<details class="pls" data-i="t${i}"${x.open?' open':''}><summary><div class="t"><b>${esc(x.t)}</b></div><p class="d">${esc(plTipWhen(x))}</p></summary><p class="d">${esc(x.h)}</p>${x.es?`<p class="ple"><b>Esempio:</b> ${esc(x.es)}</p>`:''}${PLGO[x.go]?`<button type="button" class="go" data-plgo="${esc(x.go)}">${PLGO[x.go][0]}</button>`:''}</details>`;
 const plRow=x=>`<div class="plr${x.ok?' k':''}"><span><span class="n">${esc(x.t)}</span>${x.s?`<small>${esc(x.s)}</small>`:''}${x.amt?`<small><b>CHF ${esc(Number(x.amt).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b></small>`:''}</span><button type="button" class="${x.ok?'':'pay'}" ${x.id?`data-plb="${esc(x.id)}"`:`data-plx="${esc(x.k)}"`} aria-label="${x.ok?'Annulla':x.amt?'Pagata':'Fatto'}: ${esc(x.t)}">${x.ok?'✓ Annulla':x.amt?'Pagata':'Fatto'}</button></div>`;
 const plHead=(s,i)=>`<div class="t"><b>${s.done?'✓ ':(i+1)+'. '}${esc(s.t)}</b><span>${s.tot?'CHF '+esc(plC(s.done?s.tot:s.left)):s.n?s.n+' da fare':''}</span></div><p class="d${!s.done&&days(s.d)<0?' late':''}">${s.done?'Fatto':'Entro: '+esc(plWhen(s.d))}</p>`;
@@ -3687,7 +3711,7 @@ render();azFirst=load();azLink();
    L'app vera (script zMain) parte solo dopo lo sblocco. Libreria: @noble (MIT), perché crypto.subtle manca nelle pagine dentro un sito http. */
 (()=>{
 const LK='zhome.lock',PX='zhome.v:',IDLE=5*60e3,ITER=200000,
-  SENS=['contiDiCasa.cfg','contiDiCasa.cache','zhome.out','contiDiCasa.cal','contiDiCasa.energy','zhome.iban','zhome.casa','zhome.pag'];
+  SENS=['contiDiCasa.cfg','contiDiCasa.cache','zhome.out','contiDiCasa.cal','contiDiCasa.energy','zhome.iban','zhome.casa','zhome.pag','zhome.chat'];
 const S=Storage.prototype,G=S.getItem,P=S.setItem,D=S.removeItem,ls=localStorage;
 const get=k=>{try{return G.call(ls,k)}catch(e){return null}},put=(k,v)=>P.call(ls,k,v),del=k=>D.call(ls,k);
 const te=new TextEncoder(),td=new TextDecoder();

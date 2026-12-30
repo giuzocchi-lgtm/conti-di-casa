@@ -59,7 +59,7 @@ function doPost(e) {
     // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
     if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { pagamenti: pagamenti_, split: split_, wbCmd: wbCmd_, docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
+    const fn = { documentiNuovi: documentiNuovi_, pagamenti: pagamenti_, split: split_, wbCmd: wbCmd_, docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -109,6 +109,14 @@ function saveOne_(b) {
   b.created = old ? old.created : now; b.updated = now;
   if (b.kind === 'docu') { b.eventId = syncDocEvents_(b, old); fileHomeDocs_(b); }
   else { b.eventId = syncEvent_(b, old); fileDocs_(b); }
+  return writeRow_(sh, idx, b);
+}
+/* scrive la riga e basta: né calendario né file */
+function putRow_(b) {
+  const sh = sheet_(), n = sh.getLastRow() - 1;
+  return writeRow_(sh, n > 0 ? sh.getRange(2, 1, n, 1).getValues().map(r => String(r[0])).indexOf(String(b.id)) : -1, b);
+}
+function writeRow_(sh, idx, b) {
   const row = COLS.map(c => JSON_COLS.includes(c) ? JSON.stringify(b[c] || []) : (b[c] == null ? '' : b[c]));
   if (idx >= 0) sh.getRange(idx + 2, 1, 1, COLS.length).setValues([row]);
   else { const r = sh.getLastRow() + 1; sh.getRange(r, 1, 1, COLS.length).setNumberFormat('@').setValues([row]); }
@@ -839,6 +847,120 @@ function syncDocEvents_(b, old) {
   return evS.getId() + '|' + (evA ? evA.getId() : '');
 }
 
+/* ---------- documenti già controllati in chat, consegnati su Drive ----------
+   Nella cartella principale: zhome-doc-ID-1.jpg, -2… e per ultimo zhome-doc-ID.json. Solo file di chi ha pubblicato lo script, mai condivisi da altri.
+   Un blocco per documento. Ordine: riga nel foglio, foto nella cartella, avvisi, appuntamento, e solo alla fine il JSON esce dalla cartella principale.
+   Se si ferma a metà il JSON resta lì e il giro dopo riprende: riga con id fisso, foto ed eventi si ritrovano, non si rifanno. Nessuna lettura con Claude. */
+const ZD_JSON = /^zhome-doc-([a-z0-9]{1,64})\.json$/, ZD_MIME = ['image/jpeg', 'image/png', 'application/pdf'];
+const ZD_COL = { liam: '7', liberty: '4' }, ZD_COLP = ['9', '3', '2', '5']; // stessi colori dell'app
+function zdFiles_() {
+  const it = DriveApp.getRootFolder().searchFiles("title contains 'zhome' and trashed = false and 'me' in owners"), L = [];
+  while (it.hasNext()) {
+    const f = it.next(), m = String(f.getMimeType());
+    if (f.getName().indexOf('zhome-doc-') !== 0 || f.isTrashed()) continue;
+    if (m.indexOf('application/vnd.google-apps') === 0 && m !== 'application/vnd.google-apps.document') continue; // niente collegamenti
+    L.push(f);
+  }
+  return L.sort((a, b) => b.getDateCreated().getTime() - a.getDateCreated().getTime()); // a parità di nome vale il più recente
+}
+const zdDay_ = v => { const s = String(v || ''), m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return ''; const d = new Date(+m[1], m[2] - 1, +m[3], 12); return d.getMonth() === m[2] - 1 && d.getDate() === +m[3] ? s : ''; };
+const zdTx_ = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/\u0000/g, '').trim().slice(0, n);
+function zdRow_(id) { return list_().bills.find(b => b.id === id) || null; }
+function zdPeople_() {
+  const E = list_().bills.filter(b => b.kind === 'entrata' && b.st === 'cat').map(b => ({ id: b.id, n: b.cred }));
+  return (E.length ? E : [{ id: 'p1', n: 'Giuly' }, { id: 'p2', n: 'Iza' }]).map((p, i) => ({ id: p.id, n: p.n, col: ZD_COLP[i % 4] })).concat([{ id: 'liam', n: 'Liam', col: ZD_COL.liam }, { id: 'liberty', n: 'Liberty', col: ZD_COL.liberty }]);
+}
+/* controlla il JSON: errori in parole semplici */
+function zdParse_(f, id) {
+  let t = '', j = null;
+  try { t = pagText_(f).replace(/^\uFEFF/, ''); } catch (e) { throw new Error('il file con i dati non si legge'); }
+  try { j = JSON.parse(t); } catch (e) { throw new Error('il file con i dati è rovinato'); }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('il file con i dati è rovinato');
+  const o = { titolo: zdTx_(j.titolo, 200).replace(/^[=+]+\s*/, '') }, no = m => { const e = new Error(m); e.titolo = o.titolo; return e; };
+  if (j.formato !== 1) throw no('il file ha un formato che non conosco');
+  if (j.id !== id) throw no('il codice dentro il file non corrisponde al nome');
+  if (!o.titolo) throw no('manca il titolo');
+  o.cat = DOC_CATS.includes(j.categoria) ? j.categoria : 'Altro';
+  o.per = zdTx_(j.persona, 60); o.forn = zdTx_(j.fornitore, 140); o.pol = zdTx_(j.numero, 80); o.note = zdTx_(j.note, 4000);
+  o.data = zdDay_(j.data); o.due = zdDay_(j.scadenza);
+  if (j.scadenza && !o.due) throw no('la scadenza non è una data valida');
+  const a = j.appuntamento;
+  if (a && typeof a === 'object') {
+    o.app = { d: zdDay_(a.data), h: zdTx_(a.ora, 5), l: zdTx_(a.luogo, 200) };
+    if (!o.app.d) throw no('la data dell\'appuntamento non è valida');
+    if (o.app.h && !/^([01]\d|2[0-3]):[0-5]\d$/.test(o.app.h)) throw no('l\'ora dell\'appuntamento non è valida');
+  }
+  const own = new RegExp('^zhome-doc-' + id + '-\\d+\\.(jpe?g|png|pdf)$', 'i');
+  o.pag = (Array.isArray(j.pagine) ? j.pagine : []).map(String).filter((x, i, A) => A.indexOf(x) === i);
+  if (!o.pag.length) throw no('manca la foto');
+  if (o.pag.some(x => !own.test(x))) throw no('l\'elenco delle foto non è giusto');
+  return o;
+}
+/* evento già creato in un giro interrotto: stesso giorno, stesso inizio del titolo e stesso file nella descrizione */
+function zdEvent_(cal, day, title, fileId) {
+  const d = dt_(day), z = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  return cal.getEvents(d, z).find(e => String(e.getTitle()).indexOf(title) === 0 && (!fileId || String(e.getDescription() || '').indexOf(fileId) >= 0)) || null;
+}
+function zdOne_(jf, id, files) {
+  const o = zdParse_(jf, id), P0 = zdPeople_(), per = P0.find(p => pl_(p.n) === pl_(o.per)) || null, rid = 'zdoc-' + id;
+  let b = zdRow_(rid), nuovo = false;
+  if (!b) {
+    const docs = o.pag.map((n, i) => {
+      const f = files.find(x => x.getName() === n);
+      if (!f) throw Object.assign(new Error(o.pag.length > 1 ? 'manca la foto ' + (i + 1) + ' di ' + o.pag.length : 'manca la foto'), { titolo: o.titolo });
+      if (!ZD_MIME.includes(f.getMimeType())) throw Object.assign(new Error('la pagina ' + (i + 1) + ' non è una foto o un PDF'), { titolo: o.titolo });
+      return { id: f.getId(), url: f.getUrl(), at: o.data || day_(0), mime: f.getMimeType(), label: o.pag.length > 1 ? 'Pagina ' + (i + 1) : 'Documento' };
+    });
+    const now = new Date().toISOString();
+    // avviso: gli stessi giorni che l'app propone per ogni tipo
+    b = { id: rid, kind: 'docu', st: 'doc', cred: o.titolo, amt: 0, due: o.due, who: per ? per.id : '', hist: [], docs: docs, eventId: '', created: now, updated: now,
+      txt: JSON.stringify({ cat: o.cat, note: o.note, avviso: o.due ? ({ 'Identità': 180, 'Abbonamenti': 14, 'Auto': 90 }[o.cat] || 30) : 0, wallet: false, forn: o.forn, pol: o.pol, ver: [] }) };
+    putRow_(b); SpreadsheetApp.flush(); nuovo = true;
+  }
+  const err = m => Object.assign(new Error(m), { titolo: o.titolo });
+  if (b.st === 'doc') {
+    if (!(b.docs || []).length) throw err('la scheda c\'è ma senza foto');
+    const f0 = b.docs[0].id;
+    if (b.docs.some(d => !d.filed)) {
+      fileHomeDocs_(b); putRow_(b); SpreadsheetApp.flush();
+      if (b.docs.some(d => !d.filed)) throw err('non riesco a spostare le foto nella cartella dei documenti');
+    }
+    if (b.due && !b.eventId) {
+      const cal = famCal_(), n = Number(docMeta_(b).avviso) || 0, w = dt_(b.due), A = zdEvent_(cal, b.due, 'Scade: ', f0);
+      const B = n ? zdEvent_(cal, Utilities.formatDate(new Date(w.getTime() - n * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd'), 'Da rinnovare: ', f0) : null;
+      const who = P0.find(p => p.id === b.who);
+      b.eventId = syncDocEvents_(Object.assign({}, b, { whoName: who ? who.n : '', eventId: [A, B].map(e => e ? e.getId() : '').join('|') }), null); // quelli a metà si rifanno, non si sommano
+      putRow_(b); SpreadsheetApp.flush();
+    }
+    const m = docMeta_(b);
+    if (o.app && !m.za) {
+      const cal = famCal_(), E = zdEvent_(cal, o.app.d, o.titolo, f0);
+      const ev = E && E.getTitle() === o.titolo ? { id: E.getId() } : calSave_({ ev: { title: o.titolo, who: per ? per.id : '', cat: '', color: per ? per.col : '10', sd: o.app.d, ed: o.app.d, st: o.app.h, et: '', loc: o.app.l,
+        rem: dt_(o.app.d).getTime() - Date.now() > 864e5 ? 1440 : 60, notes: [o.note, 'Da: ' + b.cred, b.docs[0].url].filter(Boolean).join('\n') } });
+      b.txt = JSON.stringify(Object.assign(m, { za: ev.id })); putRow_(b); SpreadsheetApp.flush();
+    }
+  }
+  jf.moveTo(folder_(HOME_DOCS));
+  return nuovo;
+}
+function documentiNuovi_() {
+  if (!pagOn_()) return { nuovi: 0, problemi: [], resto: 0 };
+  const t0 = Date.now(), seen = {}, bad = []; let nuovi = 0, resto = 0;
+  const ids = zdFiles_().map(f => { const m = ZD_JSON.exec(f.getName()); return m ? m[1] : ''; }).filter(x => x && !seen[x] && (seen[x] = 1)).reverse(); // prima i più vecchi
+  ids.forEach(id => {
+    if (Date.now() - t0 > 150000) { resto++; return; }
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(20000)) { resto++; return; } // ci sta pensando l'altro telefono
+    try {
+      const F = zdFiles_().filter(f => f.getName() === 'zhome-doc-' + id + '.json' || f.getName().indexOf('zhome-doc-' + id + '-') === 0), J = F.filter(f => ZD_JSON.test(f.getName())); // riletti dentro il blocco
+      if (J.length) { if (zdOne_(J[0], id, F)) nuovi++; J.slice(1).forEach(f => f.moveTo(folder_(HOME_DOCS))); }
+    } catch (e) {
+      bad.push({ id: id, titolo: String(e && e.titolo || ''), motivo: e && e.titolo !== undefined || /^il file con i dati/.test(e && e.message) ? e.message : 'Google non ha finito il lavoro: riprovo alla prossima apertura' });
+    } finally { lock.releaseLock(); }
+  });
+  return { nuovi: nuovi, problemi: bad, resto: resto };
+}
+
 /* ---------- testo completo dei documenti ----------
    Foglio "Testi": id file, parte, testo. Serve per cercare e rispondere su tutto ciò che è scritto, non solo sui campi.
    La trascrizione va a pezzi (una chiamata = un pezzo), così anche una polizza lunga non supera il tempo massimo. */
@@ -937,8 +1059,10 @@ function ask_(req) {
 function reread_(req) {
   const id = String(req.id || '');
   if (!docRow_(id)) throw new Error('Documento non trovato');
-  const blob = DriveApp.getFileById(id).getBlob();
-  const r = askClaude_(Utilities.base64Encode(blob.getBytes()), blob.getContentType(), null, req.known);
+  const row = docRow_(id), blob = DriveApp.getFileById(id).getBlob();
+  // documento arrivato dalla chat con più foto: si rileggono tutte insieme
+  const all = /^zdoc-/.test(row.id) && row.docs.length > 1 && row.docs.every(d => d.mime === 'image/jpeg') ? row.docs.slice(0, 15).map(d => Utilities.base64Encode(DriveApp.getFileById(d.id).getBlob().getBytes())) : null;
+  const r = askClaude_(Utilities.base64Encode(blob.getBytes()), blob.getContentType(), all, req.known);
   return { fields: r.fields, error: r.error };
 }
 function knownPar_() {
