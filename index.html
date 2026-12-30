@@ -240,6 +240,11 @@ button.rh.rh.rh{background:transparent!important;box-shadow:none!important;backd
 .nw .sb em{font-style:normal;font-weight:700;color:var(--rd)}
 .sto{margin-top:12px;border-top:1px solid var(--ln);padding-top:8px}.sto h4{margin:0 0 4px;font-size:15px}.sto p{margin:0;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.sto small{color:var(--mut)}
 .nta{width:100%;min-height:48px;margin-top:10px;font-size:15px}
+/* pagamenti dalla nuova app */
+body.pa .tls,body.pa main>details:has(#rec),body.pa [data-go=entro],body.pa #bMan,body.pa #bRec,body.pa #bAz,body:not(.pa) #paA{display:none!important}
+.pah{margin-top:12px;font-size:15px}.pah p{margin:0 0 6px;color:var(--mut)}.pah p b{color:var(--ink)}.pah .paw{padding:10px 14px;border-radius:14px;background:#fff1d6;color:#5c3700}.pah .paw b{color:#4a2600!important}.pal{display:flex;min-height:50px;margin:8px 0;border-radius:14px;font-size:16px;background:var(--cd)}html[data-zt=scuro] .pal{color:#cfe0ff}
+.rh small strong{color:var(--ink);font-weight:700;white-space:nowrap}.pai{cursor:default;grid-template-columns:minmax(0,1fr) auto!important}.pal1{margin-top:10px;border:1px solid var(--ln);border-radius:14px;overflow:hidden}.rb.pam{padding-top:12px}.pam .q{float:right}.pam dl{margin-top:8px!important}.pam .thumbs{margin-top:8px}
+.paa{margin:4px 0 10px;padding:12px 14px;border-radius:14px;background:#dfe9ff;color:#10223a;font-size:15.5px}#addP .paa b{color:#10223a}#okSi[hidden]{display:none}
 /* schermata unica prima di salvare */
 #sOk{z-index:8}#okP{background:#f4f7ff!important}html[data-zt=scuro] #okP{background:#0f2350!important}
 #okB dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 12px;font-size:16px}#okB dt{color:var(--mut)}#okB dd{margin:0;overflow-wrap:anywhere}#okB dd small{color:var(--mut);font-size:13.5px}#okB h3{font-size:17px;margin:14px 0 6px}
@@ -309,6 +314,7 @@ body.srch main>.sec,body.srch main>details,body.srch main>.who{display:none!impo
   <button type="button" class="main" id="bAdd" aria-haspopup="dialog">+ Aggiungi</button>
 </div></nav>
 <div class="sheet" id="sAdd"><div class="panel" id="addP" role="dialog" aria-labelledby="addT"><div class="bnav"><h2 id="addT">Aggiungi</h2><button type="button" id="addX" aria-label="Chiudi">✕</button></div>
+  <p class="paa" id="paA">🧾 <b>Fatture:</b> si inseriscono nella nuova app.</p>
   <div class="adl"><button type="button" id="bScan"><i>📷</i><span><b>Foto / PDF</b><small>Leggo io i dati</small></span></button>
   <button type="button" id="bMan"><i>✏️</i><span><b>A mano</b><small>Scrivi i dati della fattura</small></span></button>
   <button type="button" id="bRec"><i>🔁</i><span><b>Ricorrente</b><small>Affitto, leasing, premi</small></span></button>
@@ -357,6 +363,8 @@ body.srch main>.sec,body.srch main>details,body.srch main>.who{display:none!impo
   <label>Aspetto</label><div class="who" id="sTema" role="radiogroup" aria-label="Aspetto"><button type="button" data-zt="chiaro" role="radio">☀ Chiaro</button><button type="button" data-zt="scuro" role="radio">🌙 Scuro</button></div>
   <button type="button" class="add" id="sAuto" style="margin-top:14px;min-height:44px;width:100%">📧 Riepilogo per mail e backup</button>
   <button type="button" class="add" id="sPin" style="margin-top:10px;min-height:44px;width:100%">🔒 PIN all'apertura</button>
+  <button type="button" class="add" id="sPa" role="switch" aria-checked="false" style="margin-top:10px;min-height:44px;width:100%">🔗 Pagamenti dalla nuova app: spento</button>
+  <details id="sPaA" hidden></details>
   <p class="hint" id="setMsg" aria-live="polite"></p>
   <div class="btns"><button type="button" id="setClose">Chiudi</button><button class="pri">Salva e prova</button></div>
 </form></div>
@@ -939,9 +947,9 @@ window.addEventListener('online',()=>{if(Object.keys(outBox).length)load()});
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);listAt=Date.now();const wait=outMerge();cache();render();if(wait.length&&await saveMany(wait))toast('<b>'+(wait.length>1?wait.length+' modifiche in attesa inviate':'Modifica in attesa inviata')+' a Google.</b>','');fixNames();processMail();processMailDocs();movLoad(j.movN);autoLoad(j.auto);processAuto();genRecurring();
-    note('Sincronizzato con Google: '+bills.length+' fatture · '+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
-  catch(e){render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
+  try{const j=await api('list');bills=j.bills.map(fix);listAt=Date.now();const wait=outMerge();cache();if(paOn()&&!paS.d&&!paS.none)paS.d=paCache();render();paLoad();if(wait.length&&await saveMany(wait))toast('<b>'+(wait.length>1?wait.length+' modifiche in attesa inviate':'Modifica in attesa inviata')+' a Google.</b>','');fixNames();processMail();processMailDocs();movLoad(j.movN);autoLoad(j.auto);processAuto();genRecurring();
+    note((paOn()?'Sincronizzato con Google · ':'Sincronizzato con Google: '+bills.length+' fatture · ')+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
+  catch(e){if(paOn())paS={d:paS.d||paCache(),err:'Senza rete.',none:false,old:true};render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
 /* ---------- contatti e "In attesa" ----------
    b.att = {w:'AAAA-MM-GG' da ricontrollare ('' = non in attesa), n:[{id,d,t,k,r,by}]}; k: a = attesa, r = risposta, n = nota a mano.
@@ -999,7 +1007,7 @@ function newsSeen(ids){(ids||news().map(b=>b.id)).forEach(id=>seen.add(id));idSa
 function fixNames(){const w=bills.filter(b=>b.kind==='entrata'&&String(b.cred).trim()==='Giuli');if(w.length)saveMany(w.map(b=>({...b,cred:'Giuly'})))}
 
 /* ---------- impostazioni ---------- */
-function openSet(){$('sMe').innerHTML=whoOpts(cfg.me||'').replace('>Comune<','>Non indicato<');$('sUrl').value=cfg.url||'';$('sTok').value=cfg.token||'';$('sSet').classList.add('on')}
+function openSet(){$('sMe').innerHTML=whoOpts(cfg.me||'').replace('>Comune<','>Non indicato<');$('sUrl').value=cfg.url||'';$('sTok').value=cfg.token||'';paSetUi();$('sSet').classList.add('on')}
 $('bSet').onclick=openSet;
 $('setClose').onclick=()=>$('sSet').classList.remove('on');
 $('setForm').onsubmit=async e=>{e.preventDefault();
@@ -1072,6 +1080,7 @@ function renderDocs(){
     ||'<p class="empty">'+(all.length?'Nessun risultato.':'Ancora nessun documento salvato.')+'</p>';
 }
 function render(){
+  const pa=paOn();document.body.classList.toggle('pa',pa);$('hScan').querySelector('small').textContent=pa?'Polizza, convocazione, garanzia. '+paMsg:'Fattura, polizza, convocazione: leggo tutto e metto in ordine';
   if(mov.length)movAssign();
   if(typeof renderSpesa==='function')renderSpesa();
   if(typeof renderNotes==='function')renderNotes();
@@ -1080,6 +1089,7 @@ function render(){
   if(typeof renderHub==='function'&&document.body.classList.contains('hub'))renderHub();
   $('whoBar').innerHTML=[['all','Tutti'],...people().map(p=>[p.id,p.cred]),['','Comuni']].map(([id,n])=>`<button role="tab" data-view="${esc(id)}" aria-selected="${view===id}">${esc(n)}</button>`).join('');
   const open=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(view==='all'||whoOf(b)===view)).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+  if(pa){snBuild();renderAccr();renderDocs();paTab();if($('sSet').classList.contains('on'))paSetUi();if($('qs').value)renderSearch();return}
   const alarms=open.filter(b=>b.st==='open'&&days(b.due)<=7).length;
   const tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0);
   $('sum').innerHTML=`<div class="hot"><b>${alarms}</b><span>allarmi</span></div><div><b><small>CHF</small>${esc(chf(tot(open)).replace('CHF ',''))}</b><span>da pagare</span></div><div><b>${open.length}</b><span>aperte</span></div>`;
@@ -1115,21 +1125,21 @@ function renderSearch(){
   const q=$('qs').value.trim();document.body.classList.toggle('srch',!!q);$('srBox').hidden=$('srK').hidden=!q;$('qsX').hidden=!$('qs').value;
   if(!q){$('srBox').innerHTML='';return}
   snBuild();
-  const H=bills.filter(b=>!NOPAY.includes(b.kind)&&['open','auto','paid','arch','replaced'].includes(b.st)&&searchHit(b,q));
+  const pa=paOn(),PH=pa?paHit(q):[],H=pa?[]:bills.filter(b=>!NOPAY.includes(b.kind)&&['open','auto','paid','arch','replaced'].includes(b.st)&&searchHit(b,q));
   const tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0),last=b=>String(b.paidAt||b.due);
   const isO=b=>b.st==='open'||b.st==='auto';
   const G=[['g2','Da pagare',H.filter(isO).sort(byPrio)],
     ['','Pagate',H.filter(b=>b.st==='paid').sort((a,b)=>last(b).localeCompare(last(a)))],
     ['','Archiviate o sostituite',H.filter(b=>b.st==='arch'||b.st==='replaced').sort((a,b)=>last(b).localeCompare(last(a)))]];
   const DC=bills.filter(b=>b.kind==='docu'&&b.st==='doc'&&docHit(b,q)),AS=DC.filter(b=>dcData(b).cat==='Assicurazioni'),DO=DC.filter(b=>dcData(b).cat!=='Assicurazioni');
-  $('srK').innerHTML=[['all','Tutto',H.length+DC.length],['fatt','Fatture',H.length],['ass','Assicurazioni',AS.length],['doc','Documenti',DO.length]].map(([k,t,n])=>`<button type="button" data-sk="${k}" aria-pressed="${srKind===k}">${t} (${n})</button>`).join('');
+  $('srK').innerHTML=[['all','Tutto',H.length+PH.length+DC.length],['fatt','Fatture',H.length+PH.length],['ass','Assicurazioni',AS.length],['doc','Documenti',DO.length]].map(([k,t,n])=>`<button type="button" data-sk="${k}" aria-pressed="${srKind===k}">${t} (${n})</button>`).join('');
   const dg=(t,L)=>L.length?`<div class="lg"><h3>${t} (${L.length})</h3><div class="lb">`+L.map(b=>{const d=dcData(b);return `<div class="li"><b>${esc(b.cred)}</b><span class="la"><button class="ed" data-srd="${esc(b.id)}">Apri scheda</button></span>
       <span class="d2">${esc([d.cat,d.forn,d.pol?'n. '+d.pol:'',docWho(b.who)||'Famiglia',b.due?'scade '+fmtD(b.due):''].filter(Boolean).join(' · '))}${b.docs[0]&&/^https:/.test(b.docs[0].url||'')?` · <a href="${esc(b.docs[0].url)}" target="_blank" rel="noopener">📎 ultimo documento</a>`:''}</span><div style="grid-column:1/-1">${parHtml(d)}</div></div>`}).join('')+'</div></div>':'';
   const AC=accrs().filter(b=>searchHit(b,q));
   const tail=(srKind==='all'&&AC.length?`<div class="lg"><h3>💚 Accrediti ricevuti (${AC.length}) <small>${esc(chf(tot(AC)))}</small></h3><div class="lb">`+AC.map(b=>`<div class="li"><b>${esc(b.cred)}</b><span class="q">+ ${esc(chf(b.amt))}</span><span class="m">${esc(fmtD(b.due))}</span><span class="la">${b.docs.length?`<button class="ed" data-v="${esc(b.id)}" data-i="0">📎 Apri</button>`:''}<button class="ed" data-acc="${esc(b.id)}">Modifica</button></span></div>`).join('')+'</div></div>':'')+(srKind==='all'||srKind==='ass'?dg('🛡️ Assicurazioni',AS):'')+(srKind==='all'||srKind==='doc'?dg('🗂️ Documenti',DO):'');
   if(srKind==='ass'||srKind==='doc')G.length=0;
   const MAX=40;
-  $('srBox').innerHTML=G.map(([c,t,L])=>L.length?`<div class="lg ${c}"><h3>${esc(t)} (${L.length}) <small>${esc(chf(tot(L)))}</small></h3><div class="lb">`+L.slice(0,MAX).map(rowHtml).join('')+(L.length>MAX?`<p class="empty">Altre ${L.length-MAX}: scrivi qualcosa in più per restringere.</p>`:'')+'</div></div>':'').join('')+tail+(srKind==='all'?txtHits(q,DC):'')
+  $('srBox').innerHTML=(pa&&srKind!=='ass'&&srKind!=='doc'?paSearch(PH):'')+G.map(([c,t,L])=>L.length?`<div class="lg ${c}"><h3>${esc(t)} (${L.length}) <small>${esc(chf(tot(L)))}</small></h3><div class="lb">`+L.slice(0,MAX).map(rowHtml).join('')+(L.length>MAX?`<p class="empty">Altre ${L.length-MAX}: scrivi qualcosa in più per restringere.</p>`:'')+'</div></div>':'').join('')+tail+(srKind==='all'?txtHits(q,DC):'')
     ||'<p class="empty" style="margin-top:14px">Niente trovato, né tra le fatture né tra i documenti.</p>'}
 $('qs').oninput=()=>{renderSearch();txtFind()};
 $('qsX').onclick=()=>{$('qs').value='';renderSearch();$('qs').focus()};
@@ -1278,6 +1288,7 @@ $('eQuick').onclick=e=>{const d=e.target.closest('button')?.dataset.ed;if(d){$('
 
 /* ---------- fatture arrivate da Gmail (kind 'mail'): doppioni e richiami come per le foto ---------- */
 function processMail(){
+  if(paOn())return; // restano da registrare nella nuova app
   const M=bills.filter(b=>b.kind==='mail');if(!M.length)return;
   const out=[],msg=[];
   M.forEach(m0=>{
@@ -1330,10 +1341,12 @@ function renderRec(){
     :'<p class="empty">Nessuno. Premi "+ Aggiungi" e poi "Ricorrente" per aggiungere affitto, leasing, premi…</p>';
 }
 function processAuto(){
+  if(paOn())return;
   const due=bills.filter(b=>b.st==='auto'&&days(b.due)<=0).map(b=>({...b,st:'paid',paidAt:b.due}));
   if(due.length)saveMany(due);
 }
 function genRecurring(){
+  if(paOn())return;
   const limit=plus(LOOKAHEAD),out=[];
   bills.filter(b=>b.kind==='modello'&&b.st==='rec').forEach(t0=>{
     const t={...t0},c=cfgRec(t);let n=0,changed=false;
@@ -1387,7 +1400,7 @@ const kw=c=>String(c.txt||'').split(',').map(x=>norm(x)).filter(Boolean);
 function catOf(b){if(b.kind==='mov')return cats().find(c=>c.id===b.mc)||null;const k=norm(b.cred+' '+(b.txt||''));const fc=norm(b.cred);
   const C=cats();return C.find(c=>kw(c).includes(fc))||C.find(c=>kw(c).some(w=>w.length>2&&k.includes(w)))||null}
 function monthBills(y,m){const pre=y+'-'+pad(m+1);
-  return bills.filter(b=>['open','auto','paid'].includes(b.st)&&b.kind!=='modello'&&String(b.due).startsWith(pre)).concat(movSpese(y,m))}
+  return bills.filter(b=>(paOn()?['paid']:['open','auto','paid']).includes(b.st)&&b.kind!=='modello'&&String(b.due).startsWith(pre)).concat(movSpese(y,m))}
 function renderBudget(){
   const y=budM.getFullYear(),m=budM.getMonth();
   $('bMonth').textContent=meseAnno(iso(budM));
@@ -1595,7 +1608,7 @@ function applyActions(i){
       out.push(ex?{...ex,amt:Number(a.importo)||0,who:whoId(a.chi)}:{id:'k'+newId(),kind:'cat',st:'cat',cred:a.categoria,amt:Number(a.importo)||0,who:whoId(a.chi),txt:def?def[2]:'',due:'',hist:[],docs:[]})}
     if(a.tipo==='obiettivo'){const id='g-'+norm(a.nome).slice(0,30);const ex=bills.find(b=>b.id===id);
       out.push({...(ex||{hist:[],docs:[]}),id,kind:'obiettivo',st:'cat',cred:a.nome,amt:Number(a.importo)||0,due:/^\d{4}-\d{2}-\d{2}$/.test(a.entro||'')?a.entro:plus(365),who:whoId(a.chi),fee:Number(a.gia_risparmiato)||0,txt:''})}
-    if(a.tipo==='pagata'){const b=bills.find(x=>x.id===String(a.id)&&x.st==='open');if(b)out.push({...b,st:'paid',paidAt:iso(new Date())})}
+    if(a.tipo==='pagata'&&!paOn()){const b=bills.find(x=>x.id===String(a.id)&&x.st==='open');if(b)out.push({...b,st:'paid',paidAt:iso(new Date())})}
     if(a.tipo==='nota'&&a.titolo)out.push({id:'nt'+newId(),kind:'nota',st:'cat',cred:String(a.titolo).slice(0,140),amt:0,due:'',who:'',hist:[],docs:[],txt:JSON.stringify({body:String(a.testo||'').slice(0,4000),cat:'Casa',pin:false,date:'',ev:'',items:[]})});
     if(a.tipo==='saldo'&&plan()){const D=plD(plan());D.sal={d:iso(today()),amt:Number(a.importo)||0};out.push({...plan(),txt:JSON.stringify(D)})}
   });
@@ -1623,7 +1636,7 @@ $('aOut').addEventListener('click',e=>{const b=e.target.closest('[data-apply]');
 $('aClose').onclick=()=>$('sAdv').classList.remove('on');
 
 /* ---------- riconoscimento doppioni / richiami ---------- */
-const NOPAY=['accr','modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip','piano','sapere','clienti'];
+const NOPAY=['accr','modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip','piano','sapere','clienti','pagapp'];
 const cwM=new Map(),coreWords=s=>{let r=cwM.get(s);if(!r){r=coreW0(s);if(cwM.size>5000)cwM.clear();cwM.set(s,r)}return r.slice()};
 const coreW0=s=>plain(s).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!/^(ag|sa|gmbh|sagl|srl|sarl|spa|ltd|inc)$/.test(w));
 /* stesso nome anche se uno è più corto: "CSS" = "CSS Assicurazione SA" */
@@ -1649,7 +1662,8 @@ function perM(t){t=plain(t);const S=new Map();
 const perDiff=(a,b)=>!!a&&!!b&&(a.m!==b.m||(!!a.y&&!!b.y&&a.y!==b.y));
 const billM=b=>perM((b.kind==='ric'?b.no:'')+' '+(b.txt||''));
 /* tutti i numeri di una fattura: attuale, originale, richiami precedenti, richiami conservati nella storia */
-const numsOf=b=>b.kind==='ric'?[]:[b.no,b.orig,...(b.hist||[]).map(h=>String(h).split(' del ')[0]),...attOf(b).n.map(e=>e.no)].map(norm).filter(k=>k&&k!=='fattura'&&/\d/.test(k));
+const keyNo=x=>[norm(x),...(String(x??'').match(/\d{6,}/g)||[])]; // anche il solo numero: "conteggio 123456789" = "123456789"
+const numsOf=b=>b.kind==='ric'?[]:[b.no,b.orig,...(b.hist||[]).map(h=>String(h).split(' del ')[0]),...attOf(b).n.map(e=>e.no)].flatMap(keyNo).filter(k=>k&&k!=='fattura'&&/\d/.test(k));
 const FEEMAX=60; // spese di richiamo plausibili quando il foglio non le scrive
 /* il numero dopo "N° conteggio di premi / prestazioni" */
 const origIn=t=>{const m=/conteggio\s+(?:di\s+|dei\s+|delle\s+)?(?:premi|prestazioni)/i.exec(String(t||''));if(!m)return '';const k=/(?:^|\D)(\d{7,12})(?!\d)/.exec(t.slice(m.index,m.index+200));return k?k[1]:''};
@@ -1662,10 +1676,10 @@ function classify(n){
   // le parole "sollecito/richiamo" nel testo contano solo se il tipo non è stato letto: molte fatture normali citano le spese di sollecito
   const kw=n.kind==='richiamo'||n.kind==='rem'||(!n.kind&&REM.test(n.txt));
   const noOf=b=>b.kind==='ric'?'':norm(b.no),nNo=norm(n.no),nRef=norm(n.ref),nTxt=norm(n.txt),P=n.p||'';
-  const nOr=[norm(n.orig),...String(n.orig||'').split(/[,;\s]+/).map(norm).filter(k=>k.length>=5)].filter(k=>/\d/.test(k)&&(k!==nNo||kw));
+  const nOr=[...keyNo(n.orig),...String(n.orig||'').split(/[,;\s]+/).map(norm).filter(k=>k.length>=5)].filter(k=>/\d/.test(k)&&(k!==nNo||kw));
   const okP=b=>{const q=billP(b);return !P||!q||q===P},nM=perM(n.txt),okM=b=>!perDiff(nM,billM(b));
   const eqAmt=b=>Math.abs(Number(b.amt)-n.amt)<0.01;
-  const sameNo=b=>!!nNo&&numsOf(b).includes(nNo),diffNo=b=>!!nNo&&!!noOf(b)&&!sameNo(b);
+  const NK=keyNo(n.no).filter(k=>k&&/\d/.test(k)),sameNo=b=>NK.some(k=>numsOf(b).includes(k)),diffNo=b=>!!nNo&&!!noOf(b)&&!sameNo(b);
   const sameRef=b=>!!nRef&&norm(b.ref)===nRef,diffRef=b=>!!nRef&&!!norm(b.ref)&&norm(b.ref)!==nRef;
   const far=(b,g)=>!n.noDue&&n.due&&b.due&&Math.abs(days(b.due)-days(n.due))>g;
   const rank={open:0,auto:0,paid:1,arch:2,replaced:3},byS=(a,b)=>rank[a.st]-rank[b.st]||String(b.due).localeCompare(String(a.due));
@@ -1771,9 +1785,11 @@ function addPlan(n){
 let okS=null;
 const okTgt=()=>{const S=okS,b=S.c.t==='rem'?S.c.b:S.pick&&S.pick!=='new'?bills.find(x=>x.id===S.pick):null;return b?last1(b):null};
 const okSame=b=>Math.abs(Number(b.amt)-okS.n.amt)<0.01&&okS.n.kind!=='richiamo';
-function openOk(n){const plan=n.kind==='piano_pagamento'&&pending.rate&&pending.rate.length>1;
+function openOk(n){if(paOn()){okS={n,c:{t:'pa'},pick:'',paid:''};okPaint();$('sOk').classList.add('on');return}
+  const plan=n.kind==='piano_pagamento'&&pending.rate&&pending.rate.length>1;
   okS={n,c:plan?{t:'plan'}:classify(n),pick:'',paid:''};okPaint();$('sOk').classList.add('on');$('okP').scrollTop=0}
-function okPaint(){const S=okS,{n,c}=S,tgt=okTgt(),who=pName(n.who)||'Comune',row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`,rad=(g,v,on,t,d)=>`<label class="okr${on?' on':''}"><input type="radio" name="${g}" value="${esc(v)}"${on?' checked':''}><span><b>${t}</b>${d?`<small>${d}</small>`:''}</span></label>`;
+function okPaint(){$('okSi').hidden=okS.c.t==='pa';if(okS.c.t==='pa'){const n=okS.n;$('okB').innerHTML=`<dl><dt>Fornitore</dt><dd>${esc(n.cred)}</dd><dt>Importo</dt><dd><b>${esc(chf(n.amt))}</b></dd></dl><div class="okt"><b>🧾 È una fattura</b>${paMsg} Qui non la salvo.</div>${$('fToDoc').hidden?'':'<button type="button" class="okc" data-okd="1">Tieni la foto come documento</button>'}`;return}
+  const S=okS,{n,c}=S,tgt=okTgt(),who=pName(n.who)||'Comune',row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`,rad=(g,v,on,t,d)=>`<label class="okr${on?' on':''}"><input type="radio" name="${g}" value="${esc(v)}"${on?' checked':''}><span><b>${t}</b>${d?`<small>${d}</small>`:''}</span></label>`;
   let h='<dl>'+row('Persona','<b>'+esc(who)+'</b>'+(pending.pBy?` <small>${esc(pending.pBy)}</small>`:n.p?'':' <small>⚠️ non la riconosco dal foglio: controlla</small>'))+row('Fornitore',esc(n.cred))+
     (c.t==='plan'?row('Rate',pending.rate.length+', in tutto '+esc(chf(pending.rate.reduce((s,x)=>s+x.amt,0)))):row('Importo','<b>'+esc(chf(n.amt))+'</b>')+row('Scadenza',esc(fmtD(n.due))+(n.noDue||/scadenza non scritta/.test(n.txt)?' <small>⚠️ non scritta sul foglio: messi 30 giorni</small>':'')))+
     (n.no?row('Numero',esc(n.no)):'')+(n.orig&&norm(n.orig)!==norm(n.no)?row('Originale',esc(n.orig)):'')+'</dl>';
@@ -1796,6 +1812,7 @@ function okPaint(){const S=okS,{n,c}=S,tgt=okTgt(),who=pName(n.who)||'Comune',ro
 $('okB').addEventListener('change',e=>{const t=e.target;if(t.name==='okP'){okS.pick=t.value;okS.paid=''}else if(t.name==='okD')okS.paid=t.value;else return;okPaint()});
 $('okB').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.okn){$('fNo').value=t.dataset.okn;okS.n.no=t.dataset.okn;okS.c=classify(okS.n);okS.pick=okS.paid='';okPaint()}
+  if(t.dataset.okd){$('sOk').classList.remove('on');okS=null;esCur=null;$('fToDoc').click();return}
   if(t.dataset.okc){$('sOk').classList.remove('on');okS=null}}); // sotto c'è il modulo con gli stessi dati
 $('okNo').onclick=()=>{$('sOk').classList.remove('on');okS=null;esCur=null;$('fCancel').click()};
 $('okSi').onclick=()=>{const S=okS,{n,c}=S;if(!S||$('okSi').disabled)return;const tgt=okTgt();okS=null;$('sOk').classList.remove('on');
@@ -2141,7 +2158,9 @@ function evOn(day){
   return (cEv[cKey]||[]).filter(e=>e.sd<=day&&e.ed>=day&&(cWho==='all'||!e.who||e.who===cWho)&&(cTopic==='all'||(e.cat||'altro')===cTopic))
     .sort((a,b)=>(a.st||'').localeCompare(b.st||''));
 }
-function billsOn(day){if(cTopic!=='all'&&cTopic!=='fatture')return [];return bills.filter(b=>(b.st==='open'||b.st==='auto')&&b.due===day&&(cWho==='all'||whoOf(b)===cWho||!whoOf(b)))}
+function billsOn(day){if(cTopic!=='all'&&cTopic!=='fatture')return [];
+  if(paOn()){const G=paG(true);return [...G.now,...G.later].filter(x=>(x.when||x.due)===day&&(cWho==='all'||x.who===cWho||!x.who||x.who==='?')).map(x=>({cred:x.f,amt:x.amt||0,who:['','?'].includes(x.who)?'-':x.who,st:'open'}))}
+  return bills.filter(b=>(b.st==='open'||b.st==='auto')&&b.due===day&&(cWho==='all'||whoOf(b)===cWho||!whoOf(b)))}
 async function openCal(){$('sCal').classList.add('on');renderCal();await loadCal()}
 async function loadCal(){
   const s=gridStart(),key=iso(s);cKey=key;renderCal();
@@ -2268,11 +2287,11 @@ async function hubLoadToday(){
   try{const j=await api('calList',{from:t,to:plus(1)});hubToday=j.events.filter(e=>e.sd<=t&&e.ed>=t).sort((a,b)=>(a.st||'').localeCompare(b.st||''));renderHub()}catch(e){hubToday=hubToday||null}
 }
 function renderHub(){
-  if(!$('hub'))return;
+  if(!$('hub'))return;const pa=paOn();
   const h=new Date().getHours(),me=pName(cfg.me||'');
   $('hHello').textContent=(h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera')+(me?', '+me:'');
   const d=today().toLocaleDateString('it-CH',{weekday:'long',day:'numeric',month:'long'});$('hDate').textContent=d.charAt(0).toUpperCase()+d.slice(1);
-  const open=bills.filter(b=>b.st==='open'),late=open.filter(b=>days(b.due)<0),week=open.filter(b=>days(b.due)>=0&&days(b.due)<=7);
+  const open=pa?[]:bills.filter(b=>b.st==='open'),late=open.filter(b=>days(b.due)<0),week=open.filter(b=>days(b.due)>=0&&days(b.due)<=7);
   const tot=open.reduce((a,b)=>a+Number(b.amt||0),0);
   $('hsPayV').textContent=open.length?'CHF '+Math.round(tot).toLocaleString('de-CH'):'Tutto ok';
   $('hsPayS').textContent=late.length?late.length+' scadut'+(late.length>1?'e':'a'):week.length?week.length+' entro 7 giorni':open.length+' fatture aperte';
@@ -2284,6 +2303,7 @@ function renderHub(){
   const sp=spTodo();$('hsSpV').textContent=sp.length?sp.length+' cos'+(sp.length>1?'e':'a'):'Vuota';
   $('hsSpS').textContent=sp.slice(0,3).map(b=>b.cred).join(', ');
   $('tConti').textContent=open.length?open.length+' da pagare'+(late.length?' · '+late.length+' scadut'+(late.length>1?'e':'a'):''):'Nessuna fattura aperta';
+  if(pa)paHub();
   $('tSpesa').textContent=sp.length?sp.length+' in lista':'Lista condivisa';
   const HD=bills.filter(b=>b.kind==='docu'&&b.st==='doc'),hdw=HD.filter(b=>['warn','exp'].includes(docState(b))).length;$('tDocs').textContent=HD.length?HD.length+(HD.length>1?' documenti':' documento')+(hdw?' · '+hdw+' da rinnovare':''):'Ricette, abbonamenti, passaporti';
   renderNews();if(typeof renderSit==='function')renderSit();
@@ -3146,9 +3166,9 @@ $('iHist').onclick=async()=>{const fs=[...$('iFiles').files],m=$('iMsg');if(!fs.
   if(n)await movLoad(n);m.classList.remove('busy');m.textContent='';$('iHist').disabled=$('iGo').disabled=false;
   $('iOut').innerHTML='<h3 class="bh">Storico caricato</h3>'+out.map(x=>`<p class="hint">${esc(x)}</p>`).join('')+movSum()};
 function movSum(){const h=people().map(p=>{const c=movCover(p.id);return c?`<p class="hint"><b>${esc(p.cred)}</b>: ${c.n} movimenti dal ${esc(fmtD(c.a))} al ${esc(fmtD(c.z))}.${c.miss.length?' Mancano: '+esc(c.miss.slice(0,12).join(', '))+'.':''}</p>`:''}).join('');
-  const W=bills.filter(b=>b.st==='open'&&movMap.has(b.id)&&movMap.get(b.id).sure);
+  const W=paOn()?[]:bills.filter(b=>b.st==='open'&&movMap.has(b.id)&&movMap.get(b.id).sure);
   return (h?'<h3 class="bh">Cosa so dei conti</h3>'+h:'')+(W.length?`<p class="hint"><b>${W.length>1?W.length+' fatture aperte risultano già pagate':'1 fattura aperta risulta già pagata'}:</b> ${esc(W.slice(0,5).map(b=>b.cred+' '+chf(b.amt)).join(', '))}</p><div class="btns"><button type="button" class="pri" id="iPaid">${W.length>1?'Segnale tutte come pagate':'Segnala come pagata'}</button></div>`:'')}
-$('iOut').addEventListener('click',e=>{if(e.target.id!=='iPaid')return;const W=bills.filter(b=>b.st==='open'&&movMap.has(b.id)&&movMap.get(b.id).sure);
+$('iOut').addEventListener('click',e=>{if(e.target.id!=='iPaid')return;const W=paOn()?[]:bills.filter(b=>b.st==='open'&&movMap.has(b.id)&&movMap.get(b.id).sure);
   saveMany(W.map(b=>({...b,st:'paid',paidAt:movMap.get(b.id).m[0]})));$('sImp').classList.remove('on');toast('<b>'+W.length+(W.length>1?' fatture segnate come pagate':' fattura segnata come pagata')+'</b>, con la data del conto.','')});
 
 /* ---------- coperture: una modifica aggiunge, una polizza completa sostituisce, un documento più vecchio non tocca nulla ---------- */
@@ -3226,7 +3246,7 @@ function openPol(b){if(!b)return;poCur=b;const d=dcData(b),ass=['Assicurazioni',
   const ul=(t,L,no)=>L&&L.length?`<h3>${t}</h3><ul>`+L.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':no?`<h3>${t}</h3><p>${no}</p>`:'';
   const p=(t,x)=>x?`<h3>${t}</h3><p>${esc(x)}</p>`:'';
   const tel=t=>esc(t).replace(/(\+?\d[\d ]{8,}\d)/g,m=>`<a href="tel:${m.replace(/ /g,'')}">${m}</a>`);
-  const F=d.forn?bills.filter(x=>!NOPAY.includes(x.kind)&&['open','auto','paid'].includes(x.st)&&sameName(x.cred,d.forn)).sort((x,y)=>String(y.due).localeCompare(String(x.due))):[];
+  const F=d.forn?bills.filter(x=>!NOPAY.includes(x.kind)&&(paOn()?['paid']:['open','auto','paid']).includes(x.st)&&sameName(x.cred,d.forn)).sort((x,y)=>String(y.due).localeCompare(String(x.due))):[];
   $('poT').textContent=b.cred;$('poQ').value='';$('poA').hidden=true;
   $('poBody').innerHTML=`<div class="dcc pos1"><div class="meta"><span>${esc(d.cat||'Altro')}</span><span>${esc(docWho(b.who)||'Famiglia')}</span>${dcBadge(b)}</div>
     ${d.forn||d.pol?`<p>${esc([d.forn,d.pol?'n. '+d.pol:''].filter(Boolean).join(' · '))}</p>`:''}
@@ -3250,9 +3270,109 @@ $('poRe').onclick=async()=>{const b=bills.find(x=>x.id===poCur.id),bt=$('poRe'),
   catch(e){toast('<b>Non riletto:</b> '+esc(e.message),'warn');$('sPol').classList.remove('on')}
   bt.disabled=false;bt.textContent='Rileggi il documento'};
 
+/* ================= Pagamenti dalla nuova app (sola lettura) =================
+   Interruttore nella riga 'pagapp' del foglio (txt = {on, dal, reg:[id registrati]}): vale per tutti i telefoni. Spento = ZHome di sempre.
+   Acceso: i pagamenti arrivano dal file zhome-pagamenti.json (azione 'pagamenti' dello script). Le fatture di ZHome restano nel foglio, non si toccano e non si contano.
+   I testi del file sono dati: passano sempre da esc(). */
+const paB=()=>bills.find(b=>b.id==='pagapp'&&b.st==='cat'),paC=()=>{try{return JSON.parse(paB().txt)||{}}catch(e){return {}}};
+var paReady=true; // la pagina principale si disegna una prima volta prima di questa riga: lì conta come spento, poi si ridisegna
+function paOn(){return !!paReady&&paC().on===true}
+const paRow=c=>({hist:[],docs:[],who:'',due:'',...(paB()||{id:'pagapp'}),kind:'pagapp',st:'cat',cred:'Pagamenti dalla nuova app',amt:0,txt:JSON.stringify(c)});
+const PAK='zhome.pag',PAGG=14; // giorni di "Da pagare adesso"
+let paS={d:null,err:'',none:false,old:false};const paOpen=new Set();
+const paDay=v=>{const t=String(v??'').slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(t)&&!isNaN(parseD(t))&&iso(parseD(t))===t?t:''};
+const paTx=(v,n)=>(typeof v==='string'||typeof v==='number'?String(v):'').trim().slice(0,n||300);
+const paNum=v=>v===null||v===''||v===undefined||typeof v==='boolean'||!isFinite(Number(v))?null:Number(v);
+const paWho=v=>{const k=norm(v);if(!k)return '?';if(k==='comune'||k==='comuni')return '';const p=people().find(x=>norm(x.cred)===k);return p?p.id:'?'};
+/* legge il file senza fidarsi: ogni campo può mancare o essere strano */
+function paClean(j){if(!j||typeof j!=='object'||Array.isArray(j)||j.formato!==1)throw new Error('il file dei pagamenti non è nel formato giusto');
+  let link='';try{const u=new URL(String(j.link||''));if(u.protocol==='https:'&&u.host==='claude.ai'&&!u.username&&!u.password)link=u.href}catch(e){}
+  const S=j.saldi&&typeof j.saldi==='object'?j.saldi:{},O=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object');
+  return {at:isNaN(new Date(j.aggiornato))||!j.aggiornato?'':String(j.aggiornato),link,saldi:[['p1','Giuly',paNum(S.giuly),paDay(S.giulyData)],['p2','Iza',paNum(S.iza),paDay(S.izaData)]],
+    F:O(j.fatture).slice(0,1000).map((x,i)=>({k:'f'+i+'-'+paTx(x.id,60),f:paTx(x.fornitore,140)||'Fornitore non indicato',per:paTx(x.per,80)||paTx(x.persona,80),who:paWho(x.paga),ogg:paTx(x.oggetto,400),num:(Array.isArray(x.numeri)?x.numeri:[x.numeri]).map(n=>paTx(n,80)).filter(Boolean),
+      due:paDay(x.scadenza),amt:paNum(x.importo),paid:x.stato==='pagata',dec:paTx(x.decisione,20).toUpperCase(),when:paDay(x.pagaIl),why:paTx(x.perche,900),iban:paTx(x.iban,40),ref:paTx(x.rif,60),rc:paDay(x.ricontrolla),pd:paDay(x.pagataIl)})),
+    I:O(j.incassi).slice(0,300).map((x,i)=>({k:'i'+i,f:paTx(x.nome,140)||'Incasso',amt:paNum(x.importo),when:paDay(x.data)}))}}
+function paCache(){try{const c=JSON.parse(localStorage.getItem(PAK));return c&&c.j?paClean(c.j):null}catch(e){return null}}
+async function paLoad(){if(!paOn())return;
+  try{const r=await api('pagamenti');if(!r.dati){paS={d:null,err:'',none:true,old:false};return render()}
+    const d=paClean(r.dati);try{localStorage.setItem(PAK,JSON.stringify({j:r.dati}))}catch(e){}paS={d,err:'',none:false,old:false}}
+  catch(e){const m=/sconosciuta/i.test(e.message)?'Prima va aggiornato lo script Google.':/fetch|network|load failed/i.test(e.message)?'Senza rete.':esc0(String(e.message)).replace(/\.\.$/,'.');paS={d:paS.d||paCache(),err:m,none:false,old:true}}
+  render()}
+const paVis=x=>view==='all'||x.who===view,paTot=L=>L.reduce((s,x)=>s+(x.amt||0),0),paOf=x=>x.who==='?'?'non indicato':x.who===''?'Comune':pName(x.who);
+/* gruppi: ogni fattura sta in uno solo */
+function paG(all){const d=paS.d||{F:[],I:[]},F=all?d.F:d.F.filter(paVis),O=F.filter(x=>!x.paid),key=x=>x.when||x.due||'0',by=(a,b)=>key(a).localeCompare(key(b));
+  const no=O.filter(x=>['NON_PAGARE','CONSERVA'].includes(x.dec)).sort(by),wait=O.filter(x=>x.dec==='ASPETTA').sort((a,b)=>(a.rc||'9').localeCompare(b.rc||'9')||by(a,b)),pay=O.filter(x=>!no.includes(x)&&!wait.includes(x)).sort(by);
+  const isNow=x=>x.dec==='PAGA'&&(!key(x)||key(x)==='0'||days(key(x))<=PAGG);
+  return {now:pay.filter(isNow),later:pay.filter(x=>!isNow(x)),wait,no,inc:all||view==='all'?d.I.slice().sort(by):[],paid:F.filter(x=>x.paid).sort((a,b)=>(b.pd||'').localeCompare(a.pd||'')),
+    due:[...pay,...wait],late:[...pay,...wait].filter(x=>x.due&&days(x.due)<0)}}
+const paAmt=x=>x.amt===null?'importo ?':chf(x.amt);
+function paRowH(x,t){const op=paOpen.has(x.k),late=!x.paid&&x.due&&days(x.due)<0&&t!=='no';
+  if(t==='inc')return `<div class="li rw"><div class="rh pai"><span><b>${esc(x.f)}</b><small>${x.when?'previsto '+esc(fmtD(x.when)):'data non indicata'}</small></span><span class="q">${esc(paAmt(x))}</span></div></div>`;
+  const w=x.paid?'pagata'+(x.pd?' il '+esc(fmtD(x.pd)):''):t==='wait'?(x.rc?(days(x.rc)<=0?'<em>📞 richiama: era per il '+esc(fmtD(x.rc))+'</em>':'richiama il '+esc(fmtD(x.rc))):'in attesa di risposta'):t==='no'?(x.dec==='CONSERVA'?'solo da conservare':'non pagare'):x.when?(days(x.when)<0?'<em>Paga il '+esc(fmtD(x.when))+', in ritardo</em>':'<strong>Paga il '+esc(days(x.when)===0?fmtD(x.when)+', oggi':fmtD(x.when))+'</strong>'):x.dec==='PAGA'?'⚠️ giorno di pagamento non indicato':'⚠️ decisione non indicata';
+  const s=x.paid?'':x.due?(late?`<em>scaduta il ${esc(fmtD(x.due))}</em>`:'scade il '+esc(fmtD(x.due))):'senza scadenza';
+  return `<div class="li rw" data-pa="${esc(x.k)}"><button type="button" class="rh" data-parow="${esc(x.k)}" aria-expanded="${op}"><span><b>${esc(x.f)}</b><small>${[x.per?'per '+esc(x.per):'',w].filter(Boolean).join(' · ')}</small>${s?`<small>${s}</small>`:''}</span><span class="q">${esc(paAmt(x))}</span><i class="cv" aria-hidden="true">›</i></button>${op?paBody(x):''}</div>`}
+function paBody(x){const cp=(v,w)=>` <button type="button" class="cp" data-copy="${esc(v)}" data-cw="${w}">Copia</button>`;
+  const D={PAGA:'Paga',ASPETTA:'Aspetta la risposta, non pagare prima',NON_PAGARE:'Non pagare',CONSERVA:'Conserva'}[x.dec]||(x.dec?x.dec:'non indicata');
+  const R=[['Oggetto',esc(x.ogg)],['Decisione',x.paid?'':esc(D)],['Motivo',esc(x.why)],['Paga il',!x.paid&&x.when?esc(fmtD(x.when))+(x.dec==='ASPETTA'?' (data provvisoria)':''):''],['Scadenza',x.due?esc(fmtD(x.due)):''],['Richiama il',!x.paid&&x.rc?esc(fmtD(x.rc)):''],['Pagata il',x.paid&&x.pd?esc(fmtD(x.pd)):''],
+    ['Chi paga',esc(paOf(x))],['Numeri',x.num.map(esc).join('<br>')],['IBAN',x.iban?esc(x.iban)+cp(x.iban,'IBAN'):''],['Riferimento',x.ref?esc(x.ref)+cp(x.ref,'Riferimento'):'']];
+  return `<div class="rb"><dl>${R.filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`}
+function paToggle(k){paOpen.has(k)?paOpen.delete(k):paOpen.add(k);render();const n=[...document.querySelectorAll('[data-parow]')].find(x=>x.dataset.parow===k&&x.offsetParent);if(n)n.focus({preventScroll:true})}
+/* arrivate da Gmail dopo l'attivazione (o ancora da lavorare): solo un promemoria, fuori dai totali */
+function paMail(){const c=paC(),R=new Set(c.reg||[]),L=bills.filter(b=>b.st==='open'&&(b.kind==='mail'||(/^m[^-]+-\d+$/.test(b.id)&&['mailq','','rem'].includes(b.kind||'')&&String(b.created||'')>=String(c.dal||'9'))));
+  return {new:L.filter(b=>!R.has(b.id)),old:L.filter(b=>R.has(b.id))}}
+function paMailH(){const M=paMail(),r=(b,o)=>`<div class="li rw"><div class="rb pam"><b>${esc(b.cred)}</b> <span class="q">${esc(chf(b.amt))}</span><dl><dt>Scadenza</dt><dd>${b.due?esc(fmtD(b.due)):'non indicata'}</dd>${b.no?`<dt>Numero</dt><dd>${esc(b.no)}</dd>`:''}</dl>${docBtns(b)}<div class="ra"><button type="button" data-pareg="${esc(b.id)}">${o?'Rimetti nel riquadro':'Registrata'}</button></div></div></div>`;
+  return (M.new.length?`<div class="lg" id="paMail"><h3>📧 Arrivate per mail, da registrare nella nuova app (${M.new.length}) <small>non nei totali</small></h3><div class="lb">${M.new.map(b=>r(b)).join('')}</div></div>`:'')+
+    (M.old.length?`<details class="arc"><summary>Mail già registrate <small>${M.old.length}</small></summary><div class="gb">${M.old.map(b=>r(b,1)).join('')}</div></details>`:'')}
+const paLink=()=>paS.d&&paS.d.link&&norm(pName(cfg.me))==='giuly'?`<a class="btnl pal" href="${esc(paS.d.link)}" target="_blank" rel="noopener noreferrer">Apri la nuova app</a>`:'';
+function paHead(){const d=paS.d,t=d&&d.at?new Date(d.at):null,when=t?'il '+fmtD(iso(t))+' alle '+t.toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}):'in data non indicata';
+  const sal=d?d.saldi.filter(x=>view==='all'||x[0]===view).map(([,n,v,g])=>`${n}: ${v===null?'non indicato':'<b>'+esc(chf(v))+'</b>'+(g?' al '+esc(fmtD(g)):'')}`):[];
+  return `<div class="pah">${paS.none?'<p><b>Nessun dato.</b> Apri la nuova app e tocca Collega ZHome.</p>':paS.old?`<p class="paw"><b>⚠️ ${esc(paS.err)}</b> ${d?'Vedi l\'ultima copia salvata qui, aggiornata '+esc(when)+'.':'Non ho nessuna copia salvata su questo telefono.'}</p>`:d?`<p>Aggiornato ${esc(when)}</p>`:'<p>Leggo i pagamenti dalla nuova app…</p>'}${sal.length?`<p>Saldo ${sal.join(' · ')}</p>`:''}${paLink()}<p>Qui si guarda soltanto: le fatture si inseriscono e si modificano nella nuova app.</p></div>`}
+function paTab(){const G=paG(),m=v=>esc(chf(v)),rows=(L,t)=>L.map(x=>paRowH(x,t)).join('');let h=paHead();
+  if(paS.d){const late=G.now.filter(x=>x.due&&days(x.due)<0),rc=G.wait.filter(x=>x.rc&&days(x.rc)<=0).length,wl=G.wait.filter(x=>x.due&&days(x.due)<0).length,nx=G.later.map(x=>x.when||x.due).filter(Boolean)[0];
+    h+=`<div class="nw${late.length?' r':''}" id="nw"><h2>Da pagare adesso</h2>${G.now.length?`<p class="nwt"><span>${cont(G.now.length)}</span><b>${m(paTot(G.now))}</b></p>`:'<p class="nwt"><span>Niente da pagare nei prossimi '+PAGG+' giorni. 👍</span></p>'}${late.length?`<p class="sb"><em>${late.length===1?'1 già scaduta':late.length+' già scadute'}</em>, ${m(paTot(late))}</p>`:''}${G.now.some(x=>x.amt===null)?'<p class="sb">⚠️ Un importo non è indicato: non è nel totale.</p>':''}${G.now.length?`<div class="lb pal1">${rows(G.now,'pay')}</div>`:''}</div>`;
+    h+=[['pal','Più avanti',G.later,'pay',nx?'la prossima '+esc(giorno(nx)):''],['paw','In attesa',G.wait,'wait',[rc?'<em>'+rc+' da richiamare</em>':'',wl?'<em>'+(wl===1?'1 già scaduta':wl+' già scadute')+'</em>':'','non pagare prima della risposta'].filter(Boolean).join(' · ')],
+      ['pan','Non pagare',G.no,'no',G.no.some(x=>x.dec==='CONSERVA')?'comprese quelle solo da conservare':''],...(view==='all'?[['pai','Da incassare',G.inc,'inc','']]:[]),['pap','Pagate',G.paid,'pay','ultimi 60 giorni']]
+      .map(([k,t,L,ty,d])=>{const o=gpOpen.has(k);return `<button type="button" class="gh" data-grp="${k}" aria-expanded="${o}"><span><b>${t} (${L.length})</b>${d?`<small>${d}</small>`:''}</span><span class="q">${m(paTot(L))}</span><i class="cv" aria-hidden="true">›</i></button>${o?`<div class="gb" data-gb="${k}">${rows(L,ty)||'<p class="empty" style="padding:10px 14px">Niente qui.</p>'}</div>`:''}`}).join('')}
+  $('tab').innerHTML=h+paMailH();
+  $('sum').innerHTML=paS.d?`<div class="hot"><b>${G.now.length}</b><span>adesso</span></div><div><b><small>CHF</small>${esc(chf(paTot(G.due)).replace('CHF ',''))}</b><span>da pagare</span></div><div><b>${G.due.length}</b><span>aperte</span></div>`:'<div><b>–</b><span>da pagare</span></div>'}
+/* parti di ZHome che da accese usano il file */
+function paHub(){const d=paS.d,G=paG(true),n=G.due.length,l=G.late.length;
+  $('hsPayV').textContent=!d?'–':n?'CHF '+Math.round(paTot(G.due)).toLocaleString('de-CH'):'Tutto ok';$('hsPayS').textContent=!d?(paS.none?'Collega la nuova app':'Apri per i dettagli'):l?l+' scadut'+(l>1?'e':'a'):G.now.length?G.now.length+' da pagare adesso':n+' aperte';
+  $('hsPay').classList.toggle('warn',l>0);$('tConti').textContent=!d?'Dalla nuova app':n?n+' aperte'+(G.now.length?' · '+G.now.length+' da pagare adesso':''):'Nessuna fattura aperta'}
+function paSit(L){const G=paG(true),M=paMail().new.length,rc=G.wait.filter(x=>x.rc&&days(x.rc)<=0),od=G.now.filter(x=>x.when&&days(x.when)<=0),p=(n,a,b)=>'<b>'+n+' '+(n===1?a:b)+'</b>';
+  if(od.length)L.push(['conti','🔴 '+p(od.length,'fattura','fatture')+' da pagare oggi o in ritardo, '+esc(chf(paTot(od)))]);
+  const nx=G.now.filter(x=>!od.includes(x));if(nx.length)L.push(['conti','🟡 '+p(nx.length,'fattura','fatture')+' da pagare entro '+PAGG+' giorni, '+esc(chf(paTot(nx)))]);
+  if(rc.length)L.push(['conti','📞 <b>Richiama</b> '+esc(rc.slice(0,2).map(x=>x.f).join(', '))+(rc.length>2?' e altre '+(rc.length-2):'')]);
+  if(M)L.push(['conti','📧 '+p(M,'fattura arrivata','fatture arrivate')+' per mail, da registrare nella nuova app']);
+  if(paS.old)L.push(['conti','⚠️ Pagamenti non aggiornati: '+esc(paS.err)])}
+const paHit=q=>{const K=plain(q).split(/\s+/).filter(Boolean);return (paS.d?paS.d.F:[]).filter(x=>{const t=plain([x.f,x.per,x.ogg,x.why,x.num.join(' '),x.amt===null?'':x.amt.toFixed(2)+' '+x.amt,paOf(x),x.due&&fmtD(x.due),x.when&&fmtD(x.when)].join(' | ')),c=norm([x.num.join(''),x.iban,x.ref].join('|'));return K.every(k=>t.includes(k)||(norm(k).length>3&&c.includes(norm(k))))})};
+const paSearch=L=>{const s=(t,A,ty)=>A.length?`<div class="lg"><h3>${t} (${A.length}) <small>${esc(chf(paTot(A)))}</small></h3><div class="lb">${A.map(x=>paRowH(x,ty)).join('')}</div></div>`:'',o=x=>!x.paid,n=x=>['NON_PAGARE','CONSERVA'].includes(x.dec);
+  return s('Da pagare',L.filter(x=>o(x)&&!n(x)&&x.dec!=='ASPETTA'),'pay')+s('In attesa',L.filter(x=>o(x)&&x.dec==='ASPETTA'),'wait')+s('Non pagare',L.filter(x=>o(x)&&n(x)),'no')+s('Pagate',L.filter(x=>x.paid),'pay')};
+const paAsk=L=>L.map(x=>({fornitore:x.f,per:x.per||undefined,importo:x.amt,paga:paOf(x),oggetto:x.ogg||undefined,numeri:x.num.length?x.num:undefined,scadenza:x.due||undefined,paga_il:x.when||undefined,decisione:x.dec||undefined,motivo:x.why||undefined,richiama_il:x.rc||undefined,pagata_il:x.pd||undefined}));
+function paCtx(o,P){const G=paG(true);o.fatture_da_pagare=paAsk([...G.now,...G.later]);o.fatture_in_attesa=paAsk(G.wait);o.fatture_da_non_pagare=paAsk(G.no);o.pagate_ultimi_60_giorni=paAsk(G.paid);o.automatiche_in_arrivo=[];if(o.budget){o.budget.scadute=[];o.budget.ricorrenti=[]}
+  o.incassi_previsti=G.inc.map(x=>({nome:x.f,importo:x.amt,data:x.when}));o.saldi=paS.d?paS.d.saldi.map(([,n,v,g])=>({di:n,importo:v===null?'non indicato':v,al:g})):[];
+  if(P)o.piano={limite_settimana:P.D.week,obiettivi_risparmio:P.D.goals,abitudini:(P.D.tips||[]).map(t=>t.t+': '+t.h)};
+  o.pagamenti='Le fatture arrivano in sola lettura dalla nuova app "Pagamenti di casa"'+(paS.d&&paS.d.at?', aggiornate il '+paS.d.at:'')+(paS.old||!paS.d?'. ATTENZIONE: dati non aggiornati, dillo':'')+'. Segui la decisione scritta su ogni fattura. Non proporre mai le azioni pagata o saldo: si cambiano solo nella nuova app.'}
+const paMsg='Le fatture si inseriscono nella nuova app.';
+/* interruttore */
+function paSetUi(){const on=paOn(),b=$('sPa');b.textContent='🔗 Pagamenti dalla nuova app: '+(on?'acceso':'spento');b.setAttribute('aria-checked',on);
+  const A=on?bills.filter(x=>x.st==='open'&&x.eventId&&!NOPAY.includes(x.kind)&&days(x.due)>=0).sort((a,c)=>String(a.due).localeCompare(String(c.due))):[];$('sPaA').hidden=!A.length;
+  $('sPaA').innerHTML=A.length?`<summary>Allarmi di ZHome ancora nel calendario (${A.length})</summary>`+A.map(x=>`<p class="hint">${esc(fmtD(x.due))} · ${esc(x.cred)}, ${esc(chf(x.amt))}</p>`).join(''):''}
+$('sPa').onclick=async()=>{const m=$('setMsg'),on=paOn(),save=async c=>{if(Date.now()-listAt>6e4)await load();await upsert(paRow({...paC(),...c}));paS={d:null,err:'',none:false,old:false};paSetUi();if(paOn()){paS.d=paCache();render();paLoad()}else load()};
+  const q=(t,y)=>{$('askTxt').innerHTML=t;$('askBtns').innerHTML='<button type="button" data-r="no">Annulla</button><button type="button" class="pri" data-r="si">'+y+'</button>';$('sAsk').classList.add('on');
+    $('askBtns').onclick=e=>{const a=e.target.closest('button')?.dataset.r;if(!a)return;$('sAsk').classList.remove('on');if(a==='si')save(on?{on:false}:{on:true,dal:new Date().toISOString(),reg:[]})}};
+  if(!cfg.url){m.textContent='Prima collega l\'app: Salva e prova.';return}
+  if(on)return q('Spegnere <b>Pagamenti dalla nuova app</b>? ZHome torna a mostrare e gestire le sue fatture, su tutti e due i telefoni.','Spegni');
+  m.textContent='Controllo il file della nuova app…';let r;try{r=await api('pagamenti');if(r.dati)paClean(r.dati)}catch(e){m.textContent=/sconosciuta/i.test(e.message)?'Non ancora: prima va aggiornato lo script Google (Nuova versione).':'Non ancora: '+e.message;return}m.textContent='';
+  const z=bills.filter(b=>['open','auto'].includes(b.st)&&!NOPAY.includes(b.kind)),zt=z.reduce((s,b)=>s+Number(b.amt||0),0),f=r.dati?paClean(r.dati).F.filter(x=>!x.paid):[];
+  q('Accendere <b>Pagamenti dalla nuova app</b>? Vale per tutti e due i telefoni. ZHome mostrerà le fatture in sola lettura; le sue restano salvate, solo nascoste.<br><br>'+(r.dati?`Nuova app: <b>${cont(f.length)}</b> aperte, ${esc(chf(paTot(f)))}<br>ZHome oggi: <b>${cont(z.length)}</b> aperte, ${esc(chf(zt))}<br><br>Se i numeri sono molto diversi, controlla prima che non manchi niente nella nuova app.`:'<b>Il file non c\'è ancora:</b> apri la nuova app e tocca Collega ZHome.'),'Accendi')};
+document.body.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.parow)return paToggle(t.dataset.parow);
+  if(t.dataset.pareg)(async()=>{const id=t.dataset.pareg;t.disabled=true;if(Date.now()-listAt>6e4)await load();const c=paC(),R=c.reg||[];upsert(paRow({...c,reg:R.includes(id)?R.filter(x=>x!==id):[...R,id].slice(-400)}))})()});
+
 /* ---------- "Da sapere": il punto della situazione nella pagina principale ---------- */
-function renderSit(){const O=bills.filter(b=>b.st==='open'&&!NOPAY.includes(b.kind)),L=[],pl=(n,a,b)=>n+' '+(n===1?a:b),sum=A=>chf(A.reduce((s,b)=>s+Number(b.amt||0),0));
+function renderSit(){const O=paOn()?[]:bills.filter(b=>b.st==='open'&&!NOPAY.includes(b.kind)),L=[],pl=(n,a,b)=>n+' '+(n===1?a:b),sum=A=>chf(A.reduce((s,b)=>s+Number(b.amt||0),0));
   const W=O.filter(b=>(payWarn(b)||{}).hard),ok=O.filter(b=>!W.includes(b)),R=ok.filter(b=>respiro(b).k===0),S=ok.filter(b=>respiro(b).k&&(remLvl(b)||days(b.due)<0)),N=ok.filter(b=>respiro(b).k&&!remLvl(b)&&days(b.due)>=0&&days(b.due)<=7);
+  if(paOn())paSit(L);
   if(W.length)L.push(['conti','🚫 <b>Non pagare</b> '+esc(W.slice(0,2).map(b=>b.cred).join(', '))+(W.length>2?' e altre '+(W.length-2):'')]);
   if(R.length)L.push(['conti','🔴 <b>'+pl(R.length,'fattura','fatture')+'</b> assolutamente da pagare, '+esc(sum(R))]);
   if(S.length)L.push(['conti','🟠 <b>'+pl(S.length,'scaduta o al 1° richiamo','scadute o al 1° richiamo')+'</b>, '+esc(sum(S))]);
@@ -3286,6 +3406,7 @@ const plWhen=d=>{const n=days(d),x=parseD(d).toLocaleDateString('it-CH',{weekday
 const plMon=d=>{const x=parseD(d).toLocaleDateString('it-CH',{month:'long',year:'numeric'});return x};
 const plBar=pc=>`<div class="plb" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div>`;
 function renderPlTile(){const t=$('plTile'),P=plState();t.hidden=!P;if(!P)return;
+  if(paOn()){t.innerHTML='<span class="r"><b>Il piano</b></span><small>Limite a settimana, abitudini e risparmio</small>';return}
   if(P.now<0){const g=plGoals(P.D);t.innerHTML=`<span class="r"><b>Siete a giorno</b><em>Fase 2</em></span>${g.sal===null?'<small>Scrivi il saldo per vedere a che punto è il risparmio</small>':g.nx?`<small>Prossimo obiettivo: CHF ${esc(plC(g.nx.amt))} entro ${esc(plMon(g.nx.d))}</small>`:'<small>Tutti gli obiettivi raggiunti</small>'}`;return}
   const s=P.S[P.now];t.innerHTML=`<span class="r"><b>Il piano</b><em>mancano CHF ${esc(plC(P.left))}</em></span>${plBar(P.pc)}<small><strong>Adesso:</strong> ${esc(s.t)}${s.left?', CHF '+esc(plC(s.left)):''} · ${esc(plWhen(s.d))}</small>`}
 function plGoals(D){const sal=D.sal&&D.sal.amt!==undefined&&D.sal.amt!==''?Number(D.sal.amt):null,G=(D.goals||[]).map(g=>({...g,ok:sal!==null&&sal>=Number(g.amt)}));return {sal,G,nx:G.find(g=>!g.ok)}}
@@ -3298,9 +3419,9 @@ const plTip=(x,i)=>`<details class="pls" data-i="t${i}"${x.open?' open':''}><sum
 const plRow=x=>`<div class="plr${x.ok?' k':''}"><span><span class="n">${esc(x.t)}</span>${x.s?`<small>${esc(x.s)}</small>`:''}${x.amt?`<small><b>CHF ${esc(Number(x.amt).toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2}))}</b></small>`:''}</span><button type="button" class="${x.ok?'':'pay'}" ${x.id?`data-plb="${esc(x.id)}"`:`data-plx="${esc(x.k)}"`} aria-label="${x.ok?'Annulla':x.amt?'Pagata':'Fatto'}: ${esc(x.t)}">${x.ok?'✓ Annulla':x.amt?'Pagata':'Fatto'}</button></div>`;
 const plHead=(s,i)=>`<div class="t"><b>${s.done?'✓ ':(i+1)+'. '}${esc(s.t)}</b><span>${s.tot?'CHF '+esc(plC(s.done?s.tot:s.left)):s.n?s.n+' da fare':''}</span></div><p class="d${!s.done&&days(s.d)<0?' late':''}">${s.done?'Fatto':'Entro: '+esc(plWhen(s.d))}</p>`;
 function renderPiano(){const P=plState();if(!P){$('plB').innerHTML='<h2>Il piano</h2><p>Nessun piano salvato.</p>';return}
-  const {D,S}=P,open=new Set([...$('plB').querySelectorAll('details[open]')].map(d=>d.dataset.i)),f1=P.now>=0,g=plGoals(D),end=S.length?S[S.length-1].d:'',more=S.map((s,i)=>[s,i]).filter(([s,i])=>i!==P.now);
+  const pa=paOn(),{D}=P,S=pa?[]:P.S,open=new Set([...$('plB').querySelectorAll('details[open]')].map(d=>d.dataset.i)),f1=!pa&&P.now>=0,g=plGoals(D),end=S.length?S[S.length-1].d:'',more=S.map((s,i)=>[s,i]).filter(([s,i])=>i!==P.now);
   const det=([s,i])=>`<details class="pls" data-i="${i}"${open.has(String(i))?' open':''}><summary>${plHead(s,i)}</summary>${s.src?`<p class="d">Con: ${esc(s.src)}</p>`:''}${s.note?`<p class="d">${esc(s.note)}</p>`:''}${s.R.map(plRow).join('')}</details>`;
-  let h=`<h2>Il piano</h2><div class="plf"><div class="${f1?'on':''}"><b>${f1?'1. A giorno':'✓ 1. A giorno'}</b>${end?'entro '+esc(plMon(end)):''}</div><div class="${f1?'':'on'}"><b>2. Risparmio</b>${f1?'comincia dopo':'in corso'}</div></div>`;
+  let h=pa?'<h2>Il piano</h2><p class="hint">Le tappe sui pagamenti sono nascoste: ora le fatture arrivano dalla nuova app. Limite, abitudini e risparmio restano qui.</p>':`<h2>Il piano</h2><div class="plf"><div class="${f1?'on':''}"><b>${f1?'1. A giorno':'✓ 1. A giorno'}</b>${end?'entro '+esc(plMon(end)):''}</div><div class="${f1?'':'on'}"><b>2. Risparmio</b>${f1?'comincia dopo':'in corso'}</div></div>`;
   const tp=plToday(D),tpH=tp?`<div class="plm"><b>Oggi: ${esc(tp.t)}</b>${esc(tp.h)}</div>`:'';if(!f1)h+=tpH;
   if(f1)h+=`<div class="plh">Mancano<div class="big">CHF ${esc(plC(P.left))}</div>${plBar(P.pc)}<div class="pld" role="img" aria-label="Tappa ${P.now+1} di ${S.length}">${S.map((s,i)=>`<i class="${s.done?'ok':i===P.now?'on':''}">${s.done?'✓':i+1}</i>`).join('')}</div><p><b>Siete alla tappa ${P.now+1} di ${S.length}.</b> Pagati CHF ${esc(plC(P.tot-P.left))} su ${esc(plC(P.tot))}</p></div>`+
     tpH+`<h3>Fai adesso</h3><div class="pls now">${plHead(S[P.now],P.now)}${S[P.now].src?`<p class="d">Con: ${esc(S[P.now].src)}</p>`:''}${S[P.now].note?`<p class="d">${esc(S[P.now].note)}</p>`:''}${S[P.now].R.map(plRow).join('')}</div>`;
@@ -3370,6 +3491,7 @@ function askCtx(ric,last){const P=plState(),open=bills.filter(b=>b.st==='open'&&
     note:notes().slice(0,25).map(b=>{const d=ntSafe(b);return {titolo:b.cred,testo:String(d.body||'').slice(0,300),voci:(d.items||[]).slice(0,15).map(i=>(i.done?'✓ ':'')+i.t)}}),
     spesa:spTodo().slice(0,60).map(b=>b.cred),menu:bills.filter(b=>b.kind==='pasto'&&b.st==='cat'&&b.cred&&b.id.slice(2,12)>=iso(n)).slice(0,30).map(b=>b.id.slice(2,12)+' '+({b:'colazione',p:'pranzo',c:'cena'}[b.id.slice(12)]||'')+': '+b.cred),
     energia:enData&&enData.now?enData.now:undefined};
+  if(paOn())paCtx(o,P);
   for(const k of ['menu','spesa','energia','note','documenti','pagate_ultimi_60_giorni','accrediti'])if(JSON.stringify(o).length>57000)delete o[k];
   return o}
 const ntSafe=b=>{try{return JSON.parse(b.txt)||{}}catch(e){return {}}};
@@ -3378,6 +3500,7 @@ async function askFind(q){const w=plain(String(q.testo||'')).split(/[^a-z0-9]+/)
     if(q.dove==='movimenti'){if(!mov.length)return {...base,errore:'movimenti dei conti non ancora caricati su questo dispositivo'};
       const L=mov.filter(m=>m[0]>=da&&m[0]<=a&&hit(m[2]+' '+m[3])).sort((x,y)=>y[0].localeCompare(x[0]));
       return {...base,trovati:L.length,totale_uscite:Math.round(-L.reduce((s,m)=>s+Math.min(0,m[1]),0)*100)/100,totale_entrate:Math.round(L.reduce((s,m)=>s+Math.max(0,m[1]),0)*100)/100,righe:L.slice(0,60).map(m=>[m[0],m[1],(m[2]+' '+m[3]).trim().slice(0,90),pName(m[4])||''].join(' | '))}}
+    if(q.dove==='fatture'&&paOn()){const L=(paS.d?paS.d.F:[]).filter(x=>(x.due||'0')>=da&&(x.due||'0')<=a&&hit([x.f,x.num.join(' '),x.ogg,x.why,x.per].join(' ')));return {...base,trovati:L.length,righe:paAsk(L.slice(0,50))}}
     if(q.dove==='fatture'){const L=bills.filter(b=>!NOPAY.includes(b.kind)&&b.st!=='del'&&String(b.due)>=da&&String(b.due)<=a&&hit([b.cred,b.no,b.txt].join(' '))).sort((x,y)=>String(y.due).localeCompare(String(x.due)));return {...base,trovati:L.length,righe:L.slice(0,50).map(askB)}}
     if(q.dove==='documenti'){const r=await api('ask',{question:String(q.testo||''),ids:[]});return {...base,risposta:String(r.text||'').slice(0,5000)}}
     if(q.dove==='calendario'){const f=/^\d{4}-/.test(da)?da:iso(today()),t=/^\d{4}-/.test(String(q.a||''))?q.a:plus(30),j=await api('calList',{from:f,to:askNext(t)});return {...base,eventi:j.events.filter(e=>hit(e.title+' '+(e.notes||''))).slice(0,60).map(e=>[e.sd,e.st,e.title,cName(e.who)||''].filter(Boolean).join(' '))}}
@@ -3515,6 +3638,7 @@ const AZH=/^#azioni=/;
 function azUnlink(){if(AZH.test(location.hash))try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}}
 async function azLink(){const h=location.hash;if(!AZH.test(h))return;
   await azFirst;while(azBusy)await new Promise(k=>setTimeout(k,300)); // prima i dati, e mai in mezzo a un salvataggio
+  if(paOn()){azUnlink();toast('<b>'+paMsg+'</b> «Incolla azioni» è spento finché usi i pagamenti dalla nuova app.','warn');return}
   if(location.hash!==h)return; // nel frattempo è arrivato un altro link
   if(!cfg.url){azUnlink();toast('Collega prima l\'app (Impostazioni), poi riapri il link.','warn');return}
   let t='',er='';try{t=decodeURIComponent(h.slice(8)).replace(/\r\n?/g,'\n')}catch(e){er='il testo è rovinato o tagliato'}
@@ -3563,7 +3687,7 @@ render();azFirst=load();azLink();
    L'app vera (script zMain) parte solo dopo lo sblocco. Libreria: @noble (MIT), perché crypto.subtle manca nelle pagine dentro un sito http. */
 (()=>{
 const LK='zhome.lock',PX='zhome.v:',IDLE=5*60e3,ITER=200000,
-  SENS=['contiDiCasa.cfg','contiDiCasa.cache','zhome.out','contiDiCasa.cal','contiDiCasa.energy','zhome.iban','zhome.casa'];
+  SENS=['contiDiCasa.cfg','contiDiCasa.cache','zhome.out','contiDiCasa.cal','contiDiCasa.energy','zhome.iban','zhome.casa','zhome.pag'];
 const S=Storage.prototype,G=S.getItem,P=S.setItem,D=S.removeItem,ls=localStorage;
 const get=k=>{try{return G.call(ls,k)}catch(e){return null}},put=(k,v)=>P.call(ls,k,v),del=k=>D.call(ls,k);
 const te=new TextEncoder(),td=new TextDecoder();

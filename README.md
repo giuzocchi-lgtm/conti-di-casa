@@ -196,6 +196,9 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 44. **Dubbio vero.** Al massimo due fatture possibili, stessa persona, importo uguale o più alto solo per le spese. "È una fattura nuova" sta sempre in alto.
 45. **Richiamo di una fattura pagata.** Si avvisa sempre e si sceglie: "Riporta a da pagare" o "È pagata, conserva il richiamo".
 46. **Una schermata prima di salvare.** Persona, fornitore, importo, scadenza e cosa succede; poi Conferma o Annulla. Le fatture arrivate da mail si salvano da sole solo nei casi certi.
+47. **Pagamenti dalla nuova app.** Interruttore in Impostazioni, spento di norma, salvato nel foglio (riga `pagapp`): vale per tutti i telefoni. Acceso, "Conti e fatture", pagina principale, "Da sapere", ricerca, calendario di ZHome e "Chiedi a Claude" leggono `zhome-pagamenti.json` da Drive in sola lettura. Le fatture del foglio non si toccano e non si contano. Spento, torna tutto come prima.
+48. **Con l'interruttore acceso** ZHome non crea fatture, pagamenti fissi o allarmi e non ne toglie. "Entro il…", file per la banca, Excel, pagamenti ricorrenti e tappe del piano sono nascosti. Le fatture da Gmail stanno in un riquadro a parte, fuori dai totali.
+49. **Il file.** Lo script legge solo file con quel nome esatto, di proprietà di chi l'ha pubblicato; vale il più recente e i più vecchi vanno nel cestino dopo una lettura riuscita. I testi sono dati: mai HTML. Serve lo `Code.gs` aggiornato (Nuova versione del deployment).
 
 ## Storico dei conti (2-3 anni)
 

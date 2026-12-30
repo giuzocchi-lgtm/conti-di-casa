@@ -59,7 +59,7 @@ function doPost(e) {
     // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
     if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { split: split_, wbCmd: wbCmd_, docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
+    const fn = { pagamenti: pagamenti_, split: split_, wbCmd: wbCmd_, docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -115,8 +115,53 @@ function saveOne_(b) {
   return b;
 }
 
+/* ---------- pagamenti dalla nuova app "Pagamenti di casa" ----------
+   Legge zhome-pagamenti.json da Drive: solo file con quel nome esatto, di proprietà di chi ha pubblicato lo script, non nel cestino.
+   Vale il più recente per data di creazione; dopo una lettura riuscita i più vecchi vanno nel cestino. Se il file è rovinato non si tocca niente. */
+const PAG_NAME = 'zhome-pagamenti.json';
+let PAGON_ = null;
+/* interruttore salvato dall'app nella riga 'pagapp' */
+function pagOn_() {
+  if (PAGON_ !== null) return PAGON_;
+  try {
+    const sh = sheet_(), n = sh.getLastRow() - 1, i = n > 0 ? sh.getRange(2, 1, n, 1).getValues().map(r => String(r[0])).indexOf('pagapp') : -1;
+    PAGON_ = i >= 0 && JSON.parse(rowToObj_(sh.getRange(i + 2, 1, 1, COLS.length).getValues()[0]).txt).on === true;
+  } catch (e) { PAGON_ = false; }
+  return PAGON_;
+}
+function pagFiles_() {
+  const it = DriveApp.searchFiles("title = '" + PAG_NAME + "' and trashed = false and 'me' in owners"), L = [];
+  while (it.hasNext()) {
+    const f = it.next(), m = String(f.getMimeType());
+    // mai i collegamenti (possono puntare a file di altri): solo file veri o un Documento Google
+    if (f.getName() === PAG_NAME && !f.isTrashed() && (m === 'application/vnd.google-apps.document' || m.indexOf('application/vnd.google-apps') !== 0)) L.push(f);
+  }
+  return L.sort((a, b) => b.getDateCreated().getTime() - a.getDateCreated().getTime() || b.getLastUpdated().getTime() - a.getLastUpdated().getTime());
+}
+function pagText_(f) {
+  if (f.getMimeType() === 'application/vnd.google-apps.document') {
+    const r = UrlFetchApp.fetch('https://docs.google.com/document/d/' + f.getId() + '/export?format=txt', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('Non riesco a leggere il file dei pagamenti (' + r.getResponseCode() + ')');
+    return r.getContentText('UTF-8');
+  }
+  if (f.getSize() > 2e6) throw new Error('Il file dei pagamenti è troppo grande');
+  return f.getBlob().getDataAsString('UTF-8');
+}
+function pagRead_(clean) {
+  const L = pagFiles_();
+  if (!L.length) return null;
+  let j = null;
+  const t = pagText_(L[0]).replace(/^\uFEFF/, '');
+  try { j = JSON.parse(t); } catch (e) { throw new Error('Il file dei pagamenti è rovinato: riapri la nuova app e tocca Collega ZHome'); }
+  if (!j || typeof j !== 'object' || j.formato !== 1) throw new Error('Il file dei pagamenti ha un formato che non conosco');
+  if (clean) L.slice(1).forEach(f => { try { f.setTrashed(true); } catch (e) { /* resta dov'è: vale comunque il più recente */ } });
+  return j;
+}
+function pagamenti_() { return { dati: pagRead_(true) }; }
+
 /* ---------- calendario: un evento per fattura aperta ---------- */
 function syncEvent_(b, old) {
+  if (pagOn_()) return (old && old.eventId) || b.eventId || ''; // pagamenti dalla nuova app: allarmi né creati né tolti
   const cal = CalendarApp.getCalendarById(P.getProperty('CAL_ID'));
   const evId = (old && old.eventId) || b.eventId || '';
   let ev = null;
@@ -982,7 +1027,14 @@ function riepilogoHtml_() {
   const comp = K('comp').filter(b => b.due <= z).map(b => '<b>' + he_(b.cred) + '</b> ' + itD_(b.due) + (nm(b.who) ? ', ' + he_(nm(b.who)) : ''));
   const mez = []; K('mezzo').forEach(b => (js(b).voci || []).forEach(v => { if (v.d && v.d <= day_(30)) mez.push('<b>' + he_(b.cred) + '</b>: ' + he_(v.n) + ' entro il ' + itD_(v.d)); }));
   const menu = K('pasto').filter(b => b.due > t && b.due <= z).sort((a, b) => String(a.due + 'bpc'.indexOf(a.id.slice(-1))).localeCompare(b.due + 'bpc'.indexOf(b.id.slice(-1)))).map(b => itD_(b.due).slice(0, 6) + ({ b: ' colazione: ', p: ' pranzo: ' }[b.id.slice(-1)] || ' cena: ') + he_(b.cred));
-  const body = mailBox_('🔴 Urgenti: 2° richiamo o ultimo avviso', urg.map(line)) + mailBox_('🟠 Scadute', late.map(line)) + mailBox_('Da pagare nei prossimi 7 giorni', week.map(line)) + mailBox_('Addebiti automatici', auto.map(line)) +
+  const pagBox = () => {
+    let j = null; try { j = pagRead_(false); } catch (e) {}
+    if (!j) return mailBox_('Pagamenti', ['Aprili in ZHome: qui non riesco a leggerli.']);
+    const A = (Array.isArray(j.fatture) ? j.fatture : []).filter(x => x && x.stato !== 'pagata'), l = (x, w) => '<b>' + he_(x.fornitore) + '</b> ' + (isFinite(x.importo) && x.importo !== null ? chf(x.importo) : '') + w + (x.paga ? ' (' + he_(x.paga) + ')' : '');
+    return mailBox_('Da pagare entro la settimana', A.filter(x => x.decisione === 'PAGA' && String(x.pagaIl || x.scadenza || '') <= z).map(x => l(x, x.pagaIl ? ', paga il ' + itD_(he_(x.pagaIl)) : ''))) +
+      mailBox_('Da richiamare', A.filter(x => x.decisione === 'ASPETTA' && x.ricontrolla && String(x.ricontrolla) <= z).map(x => l(x, ', il ' + itD_(he_(x.ricontrolla)))));
+  };
+  const body = (pagOn_() ? pagBox() : mailBox_('🔴 Urgenti: 2° richiamo o ultimo avviso', urg.map(line)) + mailBox_('🟠 Scadute', late.map(line)) + mailBox_('Da pagare nei prossimi 7 giorni', week.map(line)) + mailBox_('Addebiti automatici', auto.map(line))) +
     mailBox_('Impegni della settimana', ev) + mailBox_('Compiti di casa', comp) + mailBox_('Auto e casa', mez) + mailBox_('Documenti in scadenza', docs.map(b => '<b>' + he_(b.cred) + '</b> ' + itD_(b.due))) + mailBox_('Menu', menu);
   return body || '<p style="font:15px sans-serif">Niente in programma questa settimana.</p>';
 }
