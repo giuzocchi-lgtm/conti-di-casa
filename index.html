@@ -235,6 +235,11 @@ details.arc summary small{margin-left:auto;font:500 13px Inter,sans-serif;color:
 #undT{flex:1;min-width:0;overflow-wrap:anywhere}#undB{min-height:48px;padding:0 18px;font-size:16px;font-weight:700;background:#fff!important;color:#0a1a3d!important;box-shadow:none!important}#undB[hidden]{display:none}
 button.rh.rh.rh{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .rh small em{white-space:nowrap}.gh small em{font-style:normal;font-weight:700;color:var(--rd)}.nw .sb b{white-space:nowrap}.rb .rsp.k0{color:var(--rd)}.li.rw>.npw button{padding:11px 8px;border-radius:10px}
+/* in attesa e storia */
+.wt{grid-column:1/-1;display:block;margin-top:8px;padding:8px 10px;border-radius:12px;background:#dfe9ff;color:#10223a;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}.wt.r{background:#ffe2c4}.wt.wt b{display:block;font-size:14px;font-weight:700;color:#10223a!important}.wt span{display:block;color:#10223a}
+.nw .sb em{font-style:normal;font-weight:700;color:var(--rd)}
+.sto{margin-top:12px;border-top:1px solid var(--ln);padding-top:8px}.sto h4{margin:0 0 4px;font-size:15px}.sto p{margin:0;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.sto small{color:var(--mut)}
+.nta{width:100%;min-height:48px;margin-top:10px;font-size:15px}
 #fNoH{margin-top:6px}#fNoH button{min-height:40px;margin:6px 0 0;font-size:14px;padding:0 12px}#fNoH[hidden]{display:none}
 #sForm{z-index:7}#sPg,#sBt{z-index:8}#pgUna{width:100%;min-height:44px;margin-top:8px}#pgUna[hidden]{display:none}.btr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:10px 14px;margin-top:8px}.btr small{grid-column:1/-1;font-weight:400}.btr:disabled{opacity:.75}#pgAdd{width:100%;min-height:52px;margin-top:10px;font-size:17px}#pgAdd[hidden]{display:none}.pgl{display:flex;gap:10px;overflow-x:auto;padding:4px 0}.pgl figure{position:relative;margin:0;flex:none}.pgl img{height:150px;border-radius:10px;border:1px solid var(--ln);display:block}.pgl figcaption{position:absolute;left:6px;bottom:6px;background:#10223a;color:#fff;border-radius:8px;padding:1px 8px;font-weight:700}.pgl button{position:absolute;right:4px;top:4px;width:36px;min-height:36px;padding:0}#esPage{width:100%;min-height:44px;margin-top:10px}#esPage[hidden]{display:none}#sEs{z-index:8}#sAsk{z-index:9}#fMore:not([hidden]),#fRetry:not([hidden]){width:100%;min-height:44px;margin-top:8px}
 #esB p{margin:8px 0}#esW{font-weight:700;font-size:17px}.esmv{margin-top:14px}.esmv .btns{margin-top:6px}
@@ -652,7 +657,9 @@ html body .askb{background:#12306b!important;color:#fff!important}html[data-zt=s
     <details><summary>Come si scrivono le righe</summary><pre>ARCHIVIA | numero | importo
 PAGATA | numero | importo | data pagamento
 SCADENZA | numero | importo | nuova data
-NUOVA | fornitore | IBAN | importo | scadenza | numero | chi paga</pre><p class="hint">Date: GG.MM.AAAA. Importi: 1779.50 oppure 1'779.50.</p></details>
+NUOVA | fornitore | IBAN | importo | scadenza | numero | chi paga
+ATTESA | numero | importo | data contatto | ricontrolla il | nota
+RISPOSTA | numero | importo | data | nota</pre><p class="hint">Date: GG.MM.AAAA. Importi: 1779.50 oppure 1'779.50.</p></details>
     <div class="btns"><button type="button" class="pri" id="azC">Controlla</button></div></div>
   <div id="azO" aria-live="polite"></div>
   <div class="btns" id="azB" hidden></div>
@@ -910,22 +917,42 @@ let outBox={};try{outBox=JSON.parse(localStorage.getItem('zhome.out'))||{}}catch
 const outSave=()=>{try{localStorage.setItem('zhome.out',JSON.stringify(outBox))}catch(e){}};
 /* rimette le modifiche in attesa sopra i dati di Google: solo i campi cambiati qui, così non si perde ciò che ha fatto l'altra persona */
 function outMerge(){const L=[];Object.entries(outBox).forEach(([id,o])=>{const i=bills.findIndex(x=>x.id===id),srv=i>=0?bills[i]:null;let m=o.b;
-    if(srv&&o.base){m={...srv};Object.keys(o.b).forEach(k=>{if(!['created','updated','eventId'].includes(k)&&JSON.stringify(o.b[k]??'')!==JSON.stringify(o.base[k]??''))m[k]=o.b[k]})}
+    if(srv&&o.base){m={...srv};Object.keys(o.b).forEach(k=>{if(!['created','updated','eventId','att'].includes(k)&&JSON.stringify(o.b[k]??'')!==JSON.stringify(o.base[k]??''))m[k]=o.b[k]});
+      if(o.b.att||o.base.att||srv.att)m.att=attMerge(attOf(srv),attOf(o.base),attOf(o.b))}
     o.b=m;o.base=srv;if(i>=0)bills[i]=m;else bills.push(m);L.push(m)});return L}
 window.addEventListener('online',()=>{if(Object.keys(outBox).length)load()});
 async function load(){
   if(!cfg.url){openSet();note('Collega l\'app a Google in Impostazioni.');render();return}
   note('Aggiorno da Google…');
-  try{const j=await api('list');bills=j.bills.map(fix);const wait=outMerge();cache();render();if(wait.length&&await saveMany(wait))toast('<b>'+(wait.length>1?wait.length+' modifiche in attesa inviate':'Modifica in attesa inviata')+' a Google.</b>','');fixNames();processMail();processMailDocs();movLoad(j.movN);autoLoad(j.auto);processAuto();genRecurring();
+  try{const j=await api('list');bills=j.bills.map(fix);listAt=Date.now();const wait=outMerge();cache();render();if(wait.length&&await saveMany(wait))toast('<b>'+(wait.length>1?wait.length+' modifiche in attesa inviate':'Modifica in attesa inviata')+' a Google.</b>','');fixNames();processMail();processMailDocs();movLoad(j.movN);autoLoad(j.auto);processAuto();genRecurring();
     note('Sincronizzato con Google: '+bills.length+' fatture · '+new Date().toLocaleTimeString('it-CH',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){render();note('Non raggiungo Google ('+e.message+'). Mostro l\'ultima copia salvata sul telefono.')}
 }
-const fix=b=>({...b,id:String(b.id),amt:Number(b.amt)||0,docs:b.docs||[],hist:b.hist||[]});
+/* ---------- contatti e "In attesa" ----------
+   b.att = {w:'AAAA-MM-GG' da ricontrollare ('' = non in attesa), n:[{id,d,t,k,r,by}]}; k: a = attesa, r = risposta, n = nota a mano.
+   Viaggia con la fattura dentro il campo 'docs' come voce già archiviata (filed): lo script di Google la conserva e non la tratta da documento. */
+const attOf=b=>b.att&&Array.isArray(b.att.n)?b.att:{w:'',n:[]};
+const fix=b=>{const D=b.docs||[],x=D.find(d=>d&&d.att),o={...b,id:String(b.id),amt:Number(b.amt)||0,docs:D.filter(d=>d&&!d.att),hist:b.hist||[]};if(x)o.att={w:String(x.att.w||''),n:Array.isArray(x.att.n)?x.att.n:[]};else delete o.att;return o};
+const pack=b=>{const {att,...o}=b,a=attOf(b);return a.w||a.n.length?{...o,docs:[...(b.docs||[]),{id:'contatti',filed:true,label:'Contatti',at:'',url:'',att:a}]}:o};
+/* s = Google adesso, b = com'era qui prima, m = come deve diventare: le note dell'altra persona restano sempre */
+function attMerge(s,b,m){const B=new Set(b.n.map(x=>x.id)),M=new Set(m.n.map(x=>x.id)),S=new Set(s.n.map(x=>x.id));
+  return {w:m.w!==b.w?m.w:s.w,n:[...s.n.filter(x=>M.has(x.id)||!B.has(x.id)),...m.n.filter(x=>!B.has(x.id)&&!S.has(x.id))]}}
+const attAdd=(b,e,w)=>({...b,att:{w,n:[...attOf(b).n,e]}});
+const attNew=(d,t,k,r)=>({id:newId(),d,t:String(t).slice(0,400),k,...(r?{r}:{}),by:cfg.me||''});
+const attL=b=>attOf(b).n.map((x,i)=>[x,i]).sort((a,c)=>String(c[0].d).localeCompare(String(a[0].d))||c[1]-a[1]).map(x=>x[0]); // dalla più recente
+const waits=b=>b.st==='open'&&!!attOf(b).w,ricont=b=>waits(b)&&!(days(attOf(b).w)>0);
+let listAt=0; // ultima volta che si sono letti i dati da Google
 async function saveMany(list){
+  list=list.map(b=>b.st!=='open'&&attOf(b).w?{...b,att:{...attOf(b),w:''}}:b); // pagata, archiviata o sostituita: non aspetta più, la storia resta
   markMine(list);
   list.forEach(b=>{if(!outBox[b.id])outBox[b.id]={base:bills.find(x=>x.id===b.id)||null};outBox[b.id].b=b});outSave();
   list.forEach(b=>{const i=bills.findIndex(x=>x.id===b.id);if(i<0)bills.push(b);else bills[i]=b});cache();render();
-  try{const j=await api('save',{bills:list.map(b=>({...b,whoName:b.kind==='docu'?docWho(b.who):pName(whoOf(b))}))});list.forEach(b=>{if(outBox[b.id]&&outBox[b.id].b===b)delete outBox[b.id]});outSave();
+  try{if(Date.now()-listAt>6e4&&list.some(b=>!NOPAY.includes(b.kind)&&(outBox[b.id]||{}).base))try{ // dati qui più vecchi di un minuto: prima si uniscono le note scritte nel frattempo dall'altra persona
+      const S=new Map((await api('list')).bills.map(fix).map(b=>[b.id,b]));
+      list=list.map(b=>{const s=S.get(b.id),o=outBox[b.id];if(!s||!o||o.b!==b||!o.base||!(s.att||b.att||o.base.att))return b;
+        const a=attMerge(attOf(s),attOf(o.base),attOf(b));if(b.st!=='open')a.w='';if(JSON.stringify(a)===JSON.stringify(attOf(b)))return b;
+        const n={...b,att:a},i=bills.indexOf(b);o.b=n;if(i>=0)bills[i]=n;return n});outSave()}catch(e){}
+    const j=await api('save',{bills:list.map(b=>({...pack(b),whoName:b.kind==='docu'?docWho(b.who):pName(whoOf(b))}))});list.forEach(b=>{if(outBox[b.id]&&outBox[b.id].b===b)delete outBox[b.id]});outSave();
     j.bills.map(fix).forEach(b=>{if(outBox[b.id])return;const i=bills.findIndex(x=>x.id===b.id);if(i>=0)bills[i]=b});cache();render();return true}
   catch(e){toast('<b>Salvato solo su questo telefono</b> ('+esc(e.message)+'). Lo mando a Google da solo appena torna il collegamento: non rifarlo.','warn');return false}
 }
@@ -978,12 +1005,26 @@ const snCut=t=>{const k=t.split(/\s+[–—-]\s+|,\s*|:\s|\s+c\/o\s+/)[0].trim()
 let snMap=new Map();
 function snBuild(){snMap=new Map();bills.forEach(b=>{if(NOPAY.includes(b.kind))return;const t=snBase(b.cred),k=snCut(t);if(!snMap.has(k))snMap.set(k,new Set());snMap.get(k).add(norm(t))})}
 function shortName(c){const t=snBase(c),k=snCut(t);if((snMap.get(k)||{size:0}).size>1)return t||c;return (k.length>32?k.slice(0,33).replace(/\s+\S*$/,'')+'…':k)||c}
-const liOpen=new Set(),gpOpen=new Set(); // righe e gruppi aperti: restano aperti quando i dati si aggiornano
+const liOpen=new Set(),gpOpen=new Set(['wait']); // righe e gruppi aperti: restano aperti quando i dati si aggiornano
 const cont=n=>n===1?'1 fattura':n+' fatture';
 function rowWhen(b){const d=days(b.due);if(!b.due||isNaN(d))return 'senza scadenza';if(b.st==='auto')return 'addebito '+(d===0?'oggi':esc(giorno(b.due)));if(b.st!=='open')return 'scadenza '+esc(fmtD(b.due));
   return d<0?'<em>scaduta il '+esc(fmtD(b.due).slice(0,d<-300?10:5))+'</em>':d===0?'<em>scade oggi</em>':d===1?'scade domani':'scade '+esc(d>300?fmtD(b.due):giorno(b.due))}
 function rowHtml(b){const op=liOpen.has(b.id),l=remLvl(b);
-  return `<div class="li rw" data-li="${esc(b.id)}"><button type="button" class="rh" data-row="${esc(b.id)}" aria-expanded="${op}"><span><b>${esc(shortName(b.cred))}</b><small>${rowWhen(b)} · ${esc(pName(whoOf(b))||'Comune')}${l?' · <em>'+(l>=3?'richiamo, ultimo avviso':l+'° richiamo')+'</em>':b.kind==='rem'?' · <em>richiamo</em>':''}</small></span><span class="q">${esc(chf(b.amt))}</span><i class="cv" aria-hidden="true">›</i></button>${b.st==='open'?warnHtml(b):''}${op?rowBody(b):''}</div>`}
+  return `<div class="li rw" data-li="${esc(b.id)}"><button type="button" class="rh" data-row="${esc(b.id)}" aria-expanded="${op}"><span><b>${esc(shortName(b.cred))}</b><small>${rowWhen(b)} · ${esc(pName(whoOf(b))||'Comune')}${l?' · <em>'+(l>=3?'richiamo, ultimo avviso':l+'° richiamo')+'</em>':b.kind==='rem'?' · <em>richiamo</em>':''}</small></span><span class="q">${esc(chf(b.amt))}</span><i class="cv" aria-hidden="true">›</i>${waitHtml(b)}</button>${b.st==='open'?warnHtml(b):''}${op?rowBody(b):''}</div>`}
+/* l'attesa non è una proroga: se è scaduta lo dice sempre */
+function waitHtml(b){if(!waits(b))return '';const w=attOf(b).w,d=days(b.due),e=attL(b)[0],R=ricont(b);
+  return `<span class="wt${R?' r':''}">${R?'<b>📞 Nessuna risposta: ricontatta</b>':''}<b>⏳ In attesa${d<0?' · scaduta da '+(-d)+(d===-1?' giorno':' giorni'):''}</b>${e?`<span>${esc(fmtD(e.d).slice(0,5))}: ${esc(e.t.length>90?e.t.slice(0,88)+'…':e.t)}</span>`:''}<span>ricontrolla il ${esc(fmtD(w))}</span></span>`}
+const attIc={a:'⏳',r:'↩️',n:'📝'};
+const attHtml=b=>{const L=attL(b);return L.length?`<div class="sto"><h4>Storia (${L.length})</h4>`+L.map(e=>`<p><b>${attIc[e.k]||'📝'} ${esc(fmtD(e.d))}</b>${pName(e.by)?' · '+esc(pName(e.by)):''}${e.k==='r'?' · risposta':''}<br>${esc(e.t)}${e.r?`<br><small>da ricontrollare il ${esc(fmtD(e.r))}</small>`:''}</p>`).join('')+'</div>':''};
+/* nota a mano: sempre aggiunta, mai al posto di un'altra */
+function openNota(b){const a=attOf(b),op=b.st==='open',F=[['t','Cosa hai fatto o saputo','area',''],['d','Data','date',iso(today())]];
+  if(op)F.push(['r','Ricontrolla il (se aspetti una risposta)','date',a.w]);if(op&&a.w)F.push(['ok','Hanno risposto: togli "In attesa"','chk',false]);
+  famForm('Nota: '+shortName(b.cred),F,async v=>{if(!v.t)return 'Scrivi la nota.';if(!v.d)return 'Metti la data.';
+    const r=op&&!v.ok?v.r:'';if(r&&r<v.d)return 'La data per ricontrollare viene prima della nota.';
+    const id=newId();$('ffMsg').textContent='Salvo…';if(Date.now()-listAt>6e4)await load();
+    const c=bills.find(x=>x.id===b.id);if(!c)return 'La fattura non c\'è più.';const same=!op||attOf(c).w===a.w||v.ok||r!==a.w; // se non hai toccato la data vale quella messa nel frattempo
+    const w=c.st!=='open'?'':same?r:attOf(c).w,k=v.ok?'r':w&&w!==attOf(c).w?'a':'n';
+    upsert(attAdd(c,{...attNew(v.d,v.t,k,k==='a'?w:''),id},w)).then(ok=>ok&&toast('<b>Nota aggiunta.</b> '+esc(shortName(c.cred))+(w?': ricontrolla il '+esc(fmtD(w)):'')+'.',''))})}
 function rowBody(b){const d=days(b.due),live=b.st==='open'||b.st==='auto',id=esc(b.id),sx=b.st==='replaced'?last1(b):null;
   const cp=(v,w)=>` <button type="button" class="cp" data-copy="${esc(v)}" data-cw="${w}">Copia</button>`;
   const st=b.st==='auto'?'Parte da sola'+(d===0?' oggi':', tra '+d+' giorni'):b.st==='open'?(d<0?'Scaduta da '+(-d)+(d===-1?' giorno':' giorni'):d===0?'Scade oggi':'Tra '+d+(d===1?' giorno':' giorni')):b.st==='paid'?'✅ Pagata'+(b.paidAt?' il '+fmtD(b.paidAt):''):sx&&sx!==b?'Sostituita da un richiamo di '+chf(sx.amt)+', '+stWord(sx):b.st==='arch'?'Archiviata':'Sostituita da un richiamo';
@@ -991,7 +1032,7 @@ function rowBody(b){const d=days(b.due),live=b.st==='open'||b.st==='auto',id=esc
     ['N. fattura',b.no?esc(b.no):'<span style="color:var(--mut)">manca</span>'],['IBAN',b.iban?esc(b.iban)+cp(b.iban,'IBAN'):''],['Riferimento',b.ref?esc(b.ref)+cp(b.ref,'Riferimento'):''],
     ['Richiamo di',b.hist.length?b.hist.map(esc).join(' → '):''],['Spese',b.fee?'sollecito '+esc(chf(b.fee)):''],['Testo',b.txt?esc(b.txt):''],
     ['Chi paga',`<button type="button" class="chip wh" data-who="${id}" aria-label="Chi paga: cambia">${esc(pName(whoOf(b))||'Comune')} ⇄</button>`]];
-  return `<div class="rb"><dl>${R.filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${respHtml(b)}${docBtns(b)}<div class="ra">`+
+  return `<div class="rb"><dl>${R.filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${respHtml(b)}${docBtns(b)}${attHtml(b)}<button type="button" class="nta" data-nota="${id}">＋ Aggiungi nota</button><div class="ra">`+
     (live?(b.kind==='mailq'?`<button type="button" data-ok="${id}" style="flex-basis:100%">Dati giusti</button>`:'')+`<button type="button" class="pay" data-pay="${id}">Pagata</button><button type="button" data-edit="${id}">Modifica</button><button type="button" data-arc="${id}">Archivia</button>`
       :b.st==='paid'||b.st==='arch'?`<button type="button" data-edit="${id}">Modifica</button><button type="button" data-reopen="${id}">Rimetti da pagare</button>`:'')+'</div></div>'}
 function rowToggle(id){liOpen.has(id)?liOpen.delete(id):liOpen.add(id);const b=bills.find(x=>x.id===id),was=document.activeElement&&document.activeElement.closest('[data-li]');
@@ -1000,10 +1041,10 @@ function rowToggle(id){liOpen.has(id)?liOpen.delete(id):liOpen.add(id);const b=b
 let undo=null,undT=0;
 function undHide(){clearTimeout(undT);$('und').hidden=true;undo=null}
 function setSt(id,ch,msg){const b=bills.find(x=>x.id===id);if(!b)return;$('toast').classList.remove('on');liOpen.delete(id);
-  undo={id,st:b.st,paidAt:b.paidAt||'',to:ch.st,p:upsert({...b,...ch})};$('undT').innerHTML='<b>'+esc(shortName(b.cred))+'</b>: '+msg;$('undB').hidden=false;$('und').hidden=false;clearTimeout(undT);undT=setTimeout(undHide,8000)}
+  undo={id,st:b.st,paidAt:b.paidAt||'',w:attOf(b).w,to:ch.st,p:upsert({...b,...ch})};$('undT').innerHTML='<b>'+esc(shortName(b.cred))+'</b>: '+msg;$('undB').hidden=false;$('und').hidden=false;clearTimeout(undT);undT=setTimeout(undHide,8000)}
 $('undB').onclick=async()=>{const u=undo;if(!u)return;undo=null;clearTimeout(undT);$('undB').hidden=true;$('undT').textContent='Annullo…';
   await u.p; // prima deve finire il salvataggio in corso, poi parte quello che lo annulla
-  const b=bills.find(x=>x.id===u.id);const same=b&&b.st===u.to;if(same)upsert({...b,st:u.st,paidAt:u.paidAt});
+  const b=bills.find(x=>x.id===u.id);const same=b&&b.st===u.to;if(same)upsert({...b,st:u.st,paidAt:u.paidAt,...(u.w?{att:{...attOf(b),w:u.w}}:{})});
   if(undo)return;$('undT').textContent=same?'Annullato: è tornata com\'era.':'Già cambiata nel frattempo: non ho toccato nulla.';undT=setTimeout(undHide,3000)};
 function renderDocs(){
   const q=norm($('q').value);
@@ -1045,7 +1086,7 @@ const amtHit=(b,x)=>Number(b.amt||0).toFixed(2).startsWith(x);
 function searchHit(b,q){
   const full=asNum(q.replace(/chf|fr\./gi,''));if(full&&amtHit(b,full))return true;
   const mon=s=>s?[fmtD(s),meseAnno(s)]:[];
-  const txt=plain([b.cred,b.txt,b.no,b.orig,pName(whoOf(b))||'comune',...mon(b.due),...mon(b.paidAt)].join(' | '));
+  const txt=plain([b.cred,b.txt,waits(b)?'in attesa':'',...attOf(b).n.map(e=>e.t),b.no,b.orig,pName(whoOf(b))||'comune',...mon(b.due),...mon(b.paidAt)].join(' | '));
   const nums=[b.no,b.orig].map(norm),codes=[b.iban,b.ref].map(norm);
   return plain(q).split(/\s+/).filter(t=>t&&t!=='chf').every(t=>{const n=asNum(t),k=norm(t);
     if(txt.includes(t)||(n&&amtHit(b,n)))return true;
@@ -1112,16 +1153,19 @@ const giorno=s=>{const d=parseD(s);return d.toLocaleDateString('it-CH',{weekday:
 function renderTab(open){
   const R=tabRows(open),tot=a=>a.reduce((s,b)=>s+Number(b.amt||0),0),money=v=>esc(chf(v)),rows=L=>L.map(rowHtml).join('');
   const man=R.filter(b=>b.st==='open'),au=R.filter(b=>b.st==='auto').sort((a,b)=>String(a.due).localeCompare(String(b.due)));
-  const late=man.filter(b=>days(b.due)<0),week=man.filter(b=>days(b.due)>=0&&days(b.due)<=7),later=man.filter(b=>!(days(b.due)<=7)),now=[...late,...week];
+  const hold=man.filter(b=>waits(b)&&!ricont(b)),rc=man.filter(ricont),act=man.filter(b=>!waits(b)), // ogni fattura sta in un posto solo
+    late=act.filter(b=>days(b.due)<0),week=act.filter(b=>days(b.due)>=0&&days(b.due)<=7),later=act.filter(b=>!(days(b.due)<=7)),now=[...rc,...late,...week],hl=hold.filter(b=>days(b.due)<0);
   const W=new Map(man.map(b=>[b.id,payWarn(b)])),np=now.filter(b=>W.get(b.id)?.hard),far=later.filter(b=>W.get(b.id));
   const mine=b=>!NOPAY.includes(b.kind)&&(view==='all'||whoOf(b)===view),byD=(a,b)=>String(b.due).localeCompare(String(a.due));
   const paid=bills.filter(b=>b.st==='paid'&&mine(b)).sort(byD),arc=bills.filter(b=>!['open','auto','cat','del','paid'].includes(b.st)&&mine(b)).sort(byD),sost=arc.filter(b=>b.st==='replaced').length;
   const sub=(c,t,L,n)=>L.length?`<div class="lg ${c}"><h3>${t} <small>${n}</small></h3><div class="lb">${rows(L)}</div></div>`:'';
-  let h=`<div class="nw${late.length?' r':''}" id="nw"><h2>Da pagare adesso</h2>`+(now.length?`<p class="nwt"><span>${cont(now.length)}</span><b>${money(tot(now))}</b></p>`:`<p class="nwt"><span>Niente di scaduto e niente nei prossimi 7 giorni. 👍</span></p>`)+
+  let h=`<div class="nw${late.length||rc.length?' r':''}" id="nw"><h2>Da pagare adesso</h2>`+(now.length?`<p class="nwt"><span>${cont(now.length)}</span><b>${money(tot(now))}</b></p>`:`<p class="nwt"><span>${hold.length?'Nient\'altro di':'Niente di'} scaduto e niente nei prossimi 7 giorni. 👍</span></p>`)+
     (np.length?`<p class="sb">🚫 Di cui ${cont(np.length)} con avviso «Non pagare»: <b>${money(tot(np))}</b></p>`:'')+
+    (hold.length?`<p class="sb">⏳ Non contate qui: ${cont(hold.length)} in attesa di risposta, <b>${money(tot(hold))}</b>${hl.length?` · <em>${hl.length} già scadut${hl.length===1?'a':'e'}</em>`:''}</p>`:'')+
+    sub('g1','📞 Ricontatta ('+rc.length+')',rc,money(tot(rc)))+
     sub('g1','Scadute ('+late.length+')',late,money(tot(late)))+sub('g2','Prossimi 7 giorni ('+week.length+')',week,money(tot(week)))+
     sub('','Avvisi più avanti ('+far.length+')',far,'non nel totale')+'</div>';
-  const lr=later.filter(b=>remLvl(b)).length,G=[['later','Più avanti',later,tot(later),[lr?'<em>'+lr+' con richiamo</em>':'',later.length?'la prossima '+esc(giorno(later.reduce((m,b)=>b.due<m?b.due:m,later[0].due))):''].filter(Boolean).join(' · ')],
+  const lr=later.filter(b=>remLvl(b)).length,hw=hold.filter(b=>W.get(b.id)).length,G=[...(hold.length?[['wait','In attesa di risposta',hold,tot(hold),[hl.length?'<em>'+hl.length+(hl.length===1?' già scaduta':' già scadute')+'</em>':'',hw?'<em>'+hw+' con avviso</em>':'','prossimo ricontrollo '+esc(giorno(hold.reduce((m,b)=>attOf(b).w<m?attOf(b).w:m,attOf(hold[0]).w)))].filter(Boolean).join(' · ')]]:[]),['later','Più avanti',later,tot(later),[lr?'<em>'+lr+' con richiamo</em>':'',later.length?'la prossima '+esc(giorno(later.reduce((m,b)=>b.due<m?b.due:m,later[0].due))):''].filter(Boolean).join(' · ')],
     ['auto','Automatiche',au,tot(au),au.length?'partono da sole, la prossima '+esc(giorno(au[0].due)):'partono da sole'],['paid','Pagate',paid,tot(paid),''],
     ['arc','Archiviate',arc,tot(arc.filter(b=>b.st!=='replaced')),sost?sost+(sost===1?' sostituita':' sostituite')+' da un richiamo, non nel totale':'']];
   h+=G.map(([k,t,L,v,d])=>{const o=gpOpen.has(k);return `<button type="button" class="gh" data-grp="${k}" aria-expanded="${o}"><span><b>${t} (${L.length})</b>${d?`<small>${d}</small>`:''}</span><span class="q">${money(v)}</span><i class="cv" aria-hidden="true">›</i></button>${o?`<div class="gb" data-gb="${k}">${rows(L)||'<p class="empty" style="padding:10px 14px">Niente qui.</p>'}</div>`:''}`}).join('');
@@ -1131,8 +1175,8 @@ function renderTab(open){
 $('bCsv').onclick=()=>{
   const open=bills.filter(b=>(b.st==='open'||b.st==='auto')&&(view==='all'||whoOf(b)===view));
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Scadenza','Fornitore','Chi paga','Importo CHF','Stato','N. fattura','IBAN','Riferimento','Note']].concat(
-    tabRows(open).map(b=>[fmtD(b.due),b.cred,pName(whoOf(b))||'Comune',Number(b.amt||0).toFixed(2),stato(b)[1],b.no,b.iban,b.ref,b.txt]));
+  const rows=[['Scadenza','Fornitore','Chi paga','Importo CHF','Stato','N. fattura','IBAN','Riferimento','Note','In attesa','Ricontrolla il','Ultima nota']].concat(
+    tabRows(open).map(b=>[fmtD(b.due),b.cred,pName(whoOf(b))||'Comune',Number(b.amt||0).toFixed(2),stato(b)[1],b.no,b.iban,b.ref,b.txt,waits(b)?'Sì':'',waits(b)?fmtD(attOf(b).w):'',attL(b).slice(0,1).map(e=>fmtD(e.d)+' '+e.t)[0]||'']));
   const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ZHome - da pagare '+iso(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 
@@ -1168,7 +1212,7 @@ function entroRow(b,i,cls,why){
   const d=days(b.due),wn=pName(whoOf(b))||'Comune';
   const when=d<0?'scaduta da '+(-d)+' g':d===0?'oggi':'entro '+fmtD(b.due);
   return `<div class="erw ${cls}"><span class="n">${i}</span><b>${esc(b.cred)}</b><span class="a">${esc(chf(b.amt))}</span>
-    <span class="m${remLvl(b)>=2||(d<0&&b.kind==='rem')?' r':''}">${esc(when)} · ${esc(wn)}${b.kind==='rem'?' · '+esc(remTxt(b)):''}${b.st==='auto'?' · addebito automatico':''}${why?' · '+esc(why):b.st==='open'?' · '+RK[respiro(b).k]+' '+esc(respiro(b).t):''}</span>
+    <span class="m${remLvl(b)>=2||(d<0&&b.kind==='rem')?' r':''}">${esc(when)} · ${esc(wn)}${b.kind==='rem'?' · '+esc(remTxt(b)):''}${b.st==='auto'?' · addebito automatico':''}${waits(b)?' · ⏳ in attesa, ricontrolla il '+esc(fmtD(attOf(b).w)):''}${why?' · '+esc(why):b.st==='open'?' · '+RK[respiro(b).k]+' '+esc(respiro(b).t):''}</span>
     ${b.st==='open'&&cls!=='wait'?`<button class="pay" data-pay="${esc(b.id)}">Pagata</button>`:''}</div>`}
 function renderEntro(){
   const lim=$('eDate').value;if(!lim){$('eOut').innerHTML='';return}
@@ -1232,7 +1276,7 @@ function processMail(){
       msg.push(esc(m.cred)+': doppione, archiviato');
     }else if(r.t==='rem'){
       const old=r.b,fee=Math.round((m.amt-old.amt)*100)/100;
-      const n={...m,who:m.who||old.who||'',kind:'rem',lvl:Math.min(3,Math.max(Number(m.lvl)||0,remLvl(old)+1)),hist:[...(old.hist||[]),remKey(old)+(old.st==='paid'?' (già pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')],docs:[...(old.docs||[]),...m.docs]};
+      const n={...m,who:m.who||old.who||'',kind:'rem',lvl:Math.min(3,Math.max(Number(m.lvl)||0,remLvl(old)+1)),hist:[...(old.hist||[]),remKey(old)+(old.st==='paid'?' (già pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')],docs:[...(old.docs||[]),...m.docs],...(old.att?{att:attOf(old)}:{})};
       if(fee>0)n.fee=fee;
       if(old.st!=='paid')out.push({...old,st:'replaced'});
       out.push(n);
@@ -1645,7 +1689,7 @@ function applyRem(n,old){
   n.hist=[...(old.hist||[]),remKey(old)+(old.st==='paid'?' (già pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')];
   n.lvl=Math.min(3,Math.max(Number(n.lvl)||0,Math.min(3,remLvl(old)+1)));
   if(!n.who&&old.who)n.who=old.who;
-  n.docs=[...(old.docs||[]),...(n.docs||[])];
+  n.docs=[...(old.docs||[]),...(n.docs||[])];if(old.att)n.att=attOf(old); // storia e attesa passano al richiamo
   const fee=Math.round((n.amt-old.amt)*100)/100;if(fee>0)n.fee=fee;
   if(old.st==='paid'){upsert(n);
     toast(`<b>Attenzione: richiamo per una fattura già segnata come pagata.</b> ${esc(old.cred)} ${esc(old.no||'')}. Controlla l'estratto conto prima di pagare di nuovo.`,'warn');return}
@@ -1965,6 +2009,7 @@ document.body.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const {pay:p,arc:a,v}=t.dataset;
   if(t.dataset.row)return rowToggle(t.dataset.row);
+  if(t.dataset.nota){const b=bills.find(x=>x.id===t.dataset.nota);if(b)openNota(b);return}
   if(t.dataset.grp){const g=t.dataset.grp;gpOpen.has(g)?gpOpen.delete(g):gpOpen.add(g);render();document.querySelector('[data-grp="'+g+'"]')?.focus({preventScroll:true});return}
   if(p)setSt(p,{st:'paid',paidAt:iso(new Date())},'segnata come pagata.');
   if(a)setSt(a,{st:'arch'},'archiviata.');
@@ -3125,6 +3170,7 @@ function renderSit(){const O=bills.filter(b=>b.st==='open'&&!NOPAY.includes(b.ki
   if(W.length)L.push(['conti','🚫 <b>Non pagare</b> '+esc(W.slice(0,2).map(b=>b.cred).join(', '))+(W.length>2?' e altre '+(W.length-2):'')]);
   if(R.length)L.push(['conti','🔴 <b>'+pl(R.length,'fattura','fatture')+'</b> assolutamente da pagare, '+esc(sum(R))]);
   if(S.length)L.push(['conti','🟠 <b>'+pl(S.length,'scaduta o al 1° richiamo','scadute o al 1° richiamo')+'</b>, '+esc(sum(S))]);
+  const RC=O.filter(ricont);if(RC.length)L.push(['conti','📞 <b>Ricontatta</b> '+esc(RC.slice(0,2).map(b=>shortName(b.cred)).join(', '))+(RC.length>2?' e altre '+(RC.length-2):'')+': nessuna risposta']);
   if(N.length)L.push(['conti','🟡 <b>'+pl(N.length,'fattura','fatture')+'</b> entro 7 giorni, '+esc(sum(N))]);
   bills.filter(b=>b.kind==='docu'&&b.st==='doc').forEach(b=>{const s=docState(b);if(s==='exp'||s==='warn')L.push(['docu','🗂️ <b>'+esc(b.cred)+'</b> '+(s==='exp'?'scaduto il ':'scade il ')+esc(fmtD(b.due))]);
     if((dcData(b).az||[]).length&&!dcData(b).mail)L.push(['az:'+b.id,'📅 <b>'+esc(b.cred)+'</b>: date da confermare'])});
@@ -3183,8 +3229,9 @@ function renderPiano(){const P=plState();if(!P){$('plB').innerHTML='<h2>Il piano
 function openPiano(){renderPiano();$('sPia').classList.add('on');$('plP').scrollTop=0}
 $('plAsk').onclick=()=>openAsk();
 $('plX').onclick=()=>$('sPia').classList.remove('on');
+const plW={}; // "In attesa" da rimettere se si annulla un Pagata toccato per sbaglio nel piano
 $('sPia').addEventListener('click',e=>{const t=e.target;if(t.id==='sPia')return $('sPia').classList.remove('on');
-  if(t.dataset.plb){const b=bills.find(x=>x.id===t.dataset.plb);if(!b)return;upsert(plOk(b)?{...b,st:'open',paidAt:''}:{...b,st:'paid',paidAt:iso(new Date())});return renderPiano()}
+  if(t.dataset.plb){const b=bills.find(x=>x.id===t.dataset.plb);if(!b)return;const k=plOk(b);if(!k)plW[b.id]=attOf(b).w;upsert(k?{...b,st:'open',paidAt:'',...(plW[b.id]?{att:{...attOf(b),w:plW[b.id]}}:{})}:{...b,st:'paid',paidAt:iso(new Date())});return renderPiano()}
   if(t.dataset.plx){const b=plan(),D=plD(b);(D.steps||[]).forEach(s=>(s.ex||[]).forEach(x=>{if(x.k===t.dataset.plx)x.done=!x.done}));upsert({...b,txt:JSON.stringify(D)});return renderPiano()}
   if(t.dataset.plgo&&PLGO[t.dataset.plgo])return PLGO[t.dataset.plgo][1]();
   if(t.id==='plS')plSaldo()});
@@ -3217,7 +3264,7 @@ const sapB=()=>bills.find(b=>b.kind==='sapere'&&b.st==='cat');
 const sapL=()=>{try{return JSON.parse(sapB().txt).righe||[]}catch(e){return []}};
 const sapRow=L=>({hist:[],docs:[],who:'',due:'',...(sapB()||{id:'sapere'}),kind:'sapere',st:'cat',cred:'Cosa deve sapere Claude',amt:0,txt:JSON.stringify({righe:[...new Set(L.map(x=>String(x).trim()).filter(Boolean))].slice(-150)})});
 const ASKQ=['Cosa pago adesso?','A che punto siamo?','Ho 500 franchi, dove li metto?','Quanto possiamo spendere questa settimana?','Scrivimi una mail per chiedere più tempo'];
-const askB=b=>({id:b.id,fornitore:b.cred,importo:Number(b.amt),scadenza:b.due,chi:pName(whoOf(b))||'Comune',numero:b.no||undefined,stato:b.st,richiamo:remLvl(b)||undefined,pagata_il:b.paidAt?String(b.paidAt).slice(0,10):undefined,nota:String(b.txt||'').slice(0,140)||undefined});
+const askB=b=>({id:b.id,fornitore:b.cred,importo:Number(b.amt),scadenza:b.due,chi:pName(whoOf(b))||'Comune',numero:b.no||undefined,stato:b.st,richiamo:remLvl(b)||undefined,pagata_il:b.paidAt?String(b.paidAt).slice(0,10):undefined,nota:String(b.txt||'').slice(0,140)||undefined,in_attesa_ricontrolla_il:waits(b)?attOf(b).w:undefined,contatti:attOf(b).n.length?attL(b).slice(0,3).map(e=>e.d+': '+e.t.slice(0,160)):undefined});
 const ASKRULES="Questa chat è l'assistente di tutta l'app ZHome, non solo del budget. Rispondi a qualsiasi domanda della famiglia, anche fuori dai soldi (lettere, assicurazioni, casa, energia, menu, mail da scrivere, spiegazioni). "+
 "Stile: prima la risposta, poi al massimo pochi punti; frasi corte, parole semplici, cifre esatte, alla fine un solo prossimo passo. Se serve un testo da inviare, scrivilo pronto da copiare. "+
 "Ordine della famiglia: prima essere a giorno, poi risparmiare. Per una spesa extra guarda limite settimanale, tappa in corso e saldo, e di' chiaramente sì, no o aspetta e perché. Se una scelta è sbagliata o rischiosa, dillo. "+
@@ -3261,10 +3308,10 @@ $('aSug').onclick=e=>{const b=e.target.closest('button');if(b&&!$('aGo').disable
 $('aSap').onclick=()=>famForm('Cosa deve sapere Claude',[['r','Una cosa per riga: accordi, decisioni, abitudini. Niente password.','area',sapL().join('\n')]],async v=>{upsert(sapRow(String(v.r).split('\n')))});
 
 /* ---------- "Incolla azioni": una riga di testo = una modifica, solo dopo conferma ----------
-   Il testo incollato è solo un dato: si riconoscono 4 parole (ARCHIVIA, PAGATA, SCADENZA, NUOVA), tutto il resto si salta.
+   Il testo incollato è solo un dato: si riconoscono 6 parole (ARCHIVIA, PAGATA, SCADENZA, NUOVA, ATTESA, RISPOSTA), tutto il resto si salta.
    Si salva una riga alla volta con upsert(): così si sa quale non è riuscita e si aggiornano Google e calendario. */
 let azOps=[],azSkip=[],azRun=null,azBusy=false;
-const AZN={ARCHIVIA:3,PAGATA:4,SCADENZA:4,NUOVA:7};
+const AZN={ARCHIVIA:3,PAGATA:4,SCADENZA:4,NUOVA:7,ATTESA:6,RISPOSTA:5};
 const azCent=v=>Math.round((Number(v)||0)*100);
 /* importo rigoroso: 1779.50 o 1'779.50. Tutto il resto è un errore, non un numero indovinato */
 function azAmt(v){const t=String(v).replace(/^CHF\s*/i,'').replace(/[’‘ʼ′`´]/g,"'").trim();
@@ -3286,6 +3333,7 @@ function azParse(txt){const ops=[],skip=[],used=new Set();
   String(txt).split(/\r?\n/).forEach((raw,i)=>{if(!raw.trim())return;
     const c=raw.split('|').map(x=>x.trim()),a=c[0].toUpperCase(),no=e=>skip.push({n:i+1,raw:raw.trim().slice(0,160),e});
     if(!Object.prototype.hasOwnProperty.call(AZN,a))return no('azione non riconosciuta');
+    if((a==='ATTESA'||a==='RISPOSTA')&&c.length>AZN[a])c.push(c.splice(AZN[a]-1).join(' | ')); // la nota può contenere "|"
     if(c.length!==AZN[a])return no('servono '+AZN[a]+' campi, qui sono '+c.length);
     if(a==='NUOVA'){const [,cred,ib,am,du,nr,wh]=c,amt=azAmt(am),due=azDate(du),iban=ib.replace(/\s/g,'').toUpperCase(),who=azWho(wh),k=norm(nr);
       if(!cred)return no('manca il fornitore');if(!k)return no('manca il numero');if(!ibanOk(iban))return no('IBAN mancante o sbagliato');
@@ -3306,11 +3354,16 @@ function azParse(txt){const ops=[],skip=[],used=new Set();
     if(a==='SCADENZA'&&b.due===d)return no('la scadenza è già il '+fmtD(d));
     if(a==='PAGATA'&&days(d)>0)w.push('La data di pagamento è nel futuro.');
     if(a==='SCADENZA'&&days(d)<0)w.push('La nuova scadenza è già passata.');
-    used.add(b.id);ops.push({a,n:i+1,id:b.id,w,old:{cred:b.cred,no:b.no,amt:b.amt,st:b.st,due:b.due,paidAt:b.paidAt||''},set:a==='ARCHIVIA'?{st:'arch'}:a==='PAGATA'?{st:'paid',paidAt:d}:{due:d}})});
+    let e=null,wt='';
+    if(a==='ATTESA'){wt=azDate(c[4]);if(!wt)return no('data per ricontrollare non valida: '+(c[4]||'vuota'));if(!c[5])return no('manca la nota');if(wt<d)return no('la data per ricontrollare viene prima del contatto');
+      if(days(wt)<=0)w.push('La data per ricontrollare è già arrivata: va subito in "Ricontatta".');if(waits(b))w.push('È già in attesa fino al '+fmtD(attOf(b).w)+': vale la data nuova.')}
+    if(a==='RISPOSTA'){if(!c[4])return no('manca la nota');if(!waits(b))w.push('Non era in attesa: aggiungo solo la nota.')}
+    if(a==='ATTESA'||a==='RISPOSTA'){if(days(d)>0)w.push('La data del contatto è nel futuro.');e=attNew(d,a==='ATTESA'?c[5]:c[4],a==='ATTESA'?'a':'r',wt);if(a==='ATTESA'&&days(b.due)<0)w.push('È già scaduta: l\'attesa non è una proroga.')}
+    used.add(b.id);ops.push({a,n:i+1,id:b.id,w,e,wt,old:{cred:b.cred,no:b.no,amt:b.amt,st:b.st,due:b.due,paidAt:b.paidAt||''},set:a==='ARCHIVIA'?{st:'arch'}:a==='PAGATA'?{st:'paid',paidAt:d}:e?{}:{due:d}})});
   return {ops,skip}}
 function azDup(nr,amt,not){const k=norm(nr);return bills.find(b=>b.id!==not&&azSaved(b)&&azSame(b,k)&&azCent(b.amt)===azCent(amt))}
 const azX=o=>o.nb||o.old;
-const azWhat=o=>o.a==='ARCHIVIA'?'Va in archivio':o.a==='PAGATA'?'Segnata pagata il '+fmtD(o.set.paidAt):o.a==='SCADENZA'?'Scadenza: '+fmtD(o.old.due)+' → '+fmtD(o.set.due):'Fattura nuova, scade il '+fmtD(o.nb.due)+', paga '+(pName(whoOf(o.nb))||'Comune');
+const azWhat=o=>o.a==='ARCHIVIA'?'Va in archivio':o.a==='PAGATA'?'Segnata pagata il '+fmtD(o.set.paidAt):o.a==='SCADENZA'?'Scadenza: '+fmtD(o.old.due)+' → '+fmtD(o.set.due):o.a==='ATTESA'?'In attesa: contatto del '+fmtD(o.e.d)+', ricontrolla il '+fmtD(o.wt)+'. «'+o.e.t+'»':o.a==='RISPOSTA'?'Risposta del '+fmtD(o.e.d)+': «'+o.e.t+'». Non è più in attesa':'Fattura nuova, scade il '+fmtD(o.nb.due)+', paga '+(pName(whoOf(o.nb))||'Comune');
 const azRow=(o,cls,extra)=>`<div class="azr ${cls||''}"><div class="t"><b>${esc(azX(o).cred)}</b><b>${esc(chf(azX(o).amt))}</b></div><small>N. ${esc(azX(o).no||'senza numero')}${o.nb?' · IBAN '+esc(o.nb.iban):''}</small><div class="c">${esc(extra||azWhat(o))}</div>${!cls&&o.w.length?o.w.map(t=>`<div class="w">⚠️ ${esc(t)}</div>`).join(''):''}</div>`;
 const azSkipH=()=>azSkip.length?`<h3>Righe saltate: ${azSkip.length}</h3>`+azSkip.map(x=>`<div class="azr no"><small>Riga ${x.n}: ${esc(x.raw)}</small><div class="c">${esc(esc0(x.e))}</div></div>`).join(''):'';
 const azBtn=L=>{$('azB').hidden=!L.length;$('azB').innerHTML=L.map(([k,t,p])=>`<button type="button" data-az="${k}"${p?' class="pri"':''}>${esc(t)}</button>`).join('')};
@@ -3322,7 +3375,7 @@ function azCheck(){const t=$('azT').value;azRun=null;if(!t.trim()){azClear();$('
   azBtn(azOps.length?[['no','Annulla'],['si','Conferma',1]]:[]);$('azT').blur();$('azO').scrollIntoView({block:'start'})}
 /* prima di salvare si guarda di nuovo: nel frattempo l'altra persona può aver cambiato la fattura */
 function azNow(o){if(o.nb)return azDup(o.nb.no,o.nb.amt,o.nb.id)?{e:'nel frattempo è già stata aggiunta'}:{b:o.nb};
-  const b=bills.find(x=>x.id===o.id);return !b||b.st!=='open'||azCent(b.amt)!==azCent(o.old.amt)||norm(b.no)!==norm(o.old.no)||b.due!==o.old.due?{e:'cambiata nel frattempo: controlla di nuovo'}:{b:{...b,...o.set}}}
+  const b=bills.find(x=>x.id===o.id);return !b||b.st!=='open'||azCent(b.amt)!==azCent(o.old.amt)||norm(b.no)!==norm(o.old.no)||b.due!==o.old.due?{e:'cambiata nel frattempo: controlla di nuovo'}:(o.old.w=attOf(b).w,{b:o.e?attAdd(b,o.e,o.wt):{...b,...o.set}})}
 async function azGo(){if(azBusy||!azOps.length)return;azBusy=true;$('azIn').hidden=true;azBtn([]);const done=[],bad=[];
   $('azO').innerHTML='<p class="hint busy">Prendo gli ultimi dati da Google…</p>';await load(); // senza rete resta la copia del telefono
   for(const [i,o] of azOps.entries()){$('azO').innerHTML=`<p class="hint busy">Salvo ${i+1} di ${azOps.length}…</p>`;const x=azNow(o);if(x.e){bad.push([o,x.e]);continue}
@@ -3336,8 +3389,8 @@ function azShow(){const {done,bad,undo}=azRun,ok=done.filter(o=>o.sent),wait=don
 /* annulla: rimette solo i campi toccati, così le altre modifiche fatte nel frattempo restano. Le fatture nuove spariscono dalla lista (st 'del', come gli altri "annulla") */
 async function azUndo(){if(azBusy||!azRun||azRun.undo)return;azBusy=true;azBtn([]);const D=[...azRun.done].reverse(),back=[],bad=[];
   for(const [i,o] of D.entries()){$('azO').innerHTML=`<p class="hint busy">Annullo ${i+1} di ${D.length}…</p>`;const b=bills.find(x=>x.id===(o.nb?o.nb.id:o.id)),set=o.nb?{st:'open'}:o.set;
-    if(!b||Object.keys(set).some(k=>String(b[k]??'')!==String(set[k]))){bad.push([o,'cambiata dopo la conferma: non la tocco']);continue}
-    const r=o.nb?{...b,st:'del'}:{...b,...Object.fromEntries(Object.keys(set).map(k=>[k,o.old[k]]))};back.push(o);o.usent=await upsert(r)}
+    if(!b||Object.keys(set).some(k=>String(b[k]??'')!==String(set[k]))||o.e&&(b.st!=='open'||attOf(b).w!==o.wt||!attOf(b).n.some(x=>x.id===o.e.id))){bad.push([o,'cambiata dopo la conferma: non la tocco']);continue}
+    const r=o.nb?{...b,st:'del'}:{...b,...Object.fromEntries(Object.keys(set).map(k=>[k,o.old[k]])),...(o.e||set.st&&o.old.w?{att:{w:o.old.w,n:attOf(b).n.filter(x=>!o.e||x.id!==o.e.id)}}:{})};back.push(o);o.usent=await upsert(r)}
   azRun.undo={back,bad};azBusy=false;azShow()}
 $('bAz').onclick=()=>{$('sAz').classList.add('on');if(azRun)azShow();else{$('azIn').hidden=false;if(!azOps.length)$('azT').focus()}};
 const azClose=()=>{if(!azBusy)$('sAz').classList.remove('on')};

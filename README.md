@@ -179,13 +179,15 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 27. **Menu.** Ricette e proposte le scrive Claude tenendo conto delle allergie segnate in Emergenze; si confermano prima di salvarle e vanno sempre controllate.
 28. **Ricettario.** Una base mediterranea per 4 persone più i vostri piatti salvati. La settimana proposta alterna legumi, pesce, pasta, carne bianca e uova; salta i piatti usati da poco e quelli che toccano un'allergia segnata.
 29. **Crea la mia settimana.** Riempie colazioni, pranzi e cene liberi, non sovrascrive quelli già scelti, somma gli ingredienti in una lista sola e toglie ciò che è già in casa. Si salva solo dopo la conferma.
-30. **Incolla azioni.** Una riga di testo per modifica (ARCHIVIA, PAGATA, SCADENZA, NUOVA). Numero e importo devono indicare una sola fattura aperta, altrimenti la riga si salta e si dice perché. Si salva solo dopo "Conferma"; "Annulla tutto" rimette le fatture com'erano. Mai eliminazioni, mai altro testo eseguito.
+30. **Incolla azioni.** Una riga di testo per modifica (ARCHIVIA, PAGATA, SCADENZA, NUOVA, ATTESA, RISPOSTA). Numero e importo devono indicare una sola fattura aperta, altrimenti la riga si salta e si dice perché. Si salva solo dopo "Conferma"; "Annulla tutto" rimette le fatture com'erano. Mai eliminazioni, mai altro testo eseguito.
 31. **Conti e fatture, un elenco solo.** In alto "Da pagare adesso": scadute e prossimi 7 giorni, con numero e totale. Gli avvisi "Non pagare" e "Controlla prima" restano sempre visibili, anche per le fatture più avanti (fuori dal totale). Più avanti, Automatiche, Pagate e Archiviate sono chiuse, ognuna col suo totale; le sostituite da un richiamo non si contano.
 32. **Righe corte.** Chiusa: nome breve, importo, scadenza, chi paga, richiamo. Toccandola si apre con tutti i dati e i pulsanti, uguali anche nella ricerca. Il nome breve è solo a schermo: il fornitore salvato non cambia.
 33. **Annulla.** Dopo Pagata o Archivia resta per 8 secondi; rimette solo stato e data di pagamento.
 34. **+ Aggiungi.** Un pulsante solo: Foto / PDF, A mano, Ricorrente, Incolla azioni.
 35. **QR nei PDF.** Le pagine si leggono sul telefono con pdf.js (cartella `lib`, licenza Apache 2.0). Se non riesce, il PDF si legge come prima.
 36. **Numero di fattura mancante.** Prima di salvare l'app avvisa, ma lascia salvare. Un numero trovato nelle informazioni aggiuntive del QR si propone e va confermato.
+37. **In attesa.** Con "Incolla azioni" (ATTESA, RISPOSTA) o "Aggiungi nota" la fattura tiene la storia dei contatti e la data per ricontrollare. Resta aperta: importo e scadenza non cambiano, e se è scaduta si vede. Fino a quella data sta in "In attesa di risposta", poi torna in alto in "Da pagare adesso" con "Nessuna risposta: ricontatta". Si conta una volta sola.
+38. **Storia dei contatti.** Le note si aggiungono e non si sovrascrivono, anche se scrivono due telefoni. Pagata e Archivia tolgono l'attesa e tengono la storia; un richiamo la eredita. È salvata con la fattura, nel campo `docs`, voce `contatti`: lo script di Google non cambia.
 
 ## Storico dei conti (2-3 anni)
 
