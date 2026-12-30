@@ -245,6 +245,7 @@ body.srch main>.sec,body.srch main>details,body.srch main>.mode,body.srch main>.
   <div id="srBox" aria-live="polite" hidden></div>
   <div class="who" id="whoBar" role="tablist" aria-label="Di chi"></div>
   <div class="mode" role="tablist" aria-label="Vista"><button role="tab" data-mode="tab">Lista semplice</button><button role="tab" data-mode="card">Schede dettagliate</button></div>
+  <button type="button" id="bAz">Incolla azioni</button>
   <div class="toast" id="toast" role="status"></div>
   <section class="sec" id="tabBox" hidden><h2 hidden><small id="nTab"></small></h2><div id="tab"></div>
     <div class="btns"><button id="bCsv">Scarica per Excel</button></div></section>
@@ -620,6 +621,28 @@ html body .askb{background:#12306b!important;color:#fff!important}html[data-zt=s
 .sos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.sos a{display:grid;place-items:center;padding:10px 4px;border-radius:14px;background:#c8102e;color:#fff;text-decoration:none;font-size:13px;min-height:44px}.sos b{font-size:22px}
 .fv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--ln)}.fv b{display:block;font-weight:600;overflow-wrap:anywhere}.fv small{font-size:13px;color:var(--mut)}.fv button{min-height:44px;min-width:44px;padding:0 10px;font-size:14px}
 .fmn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;align-items:stretch;margin-bottom:10px}.fmn>span{grid-column:1/-1;font-size:13px;font-weight:600}.fmn button{min-height:56px;padding:6px 7px;text-align:left;font-size:13px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}.fmn small{display:block;font-size:11px;font-weight:400;color:var(--mut)}.fmn i{font-style:normal;opacity:.5}.fmn.tod button{box-shadow:inset 0 0 0 2px #2b66c9!important}#rcQ{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--ln);padding:8px 12px;font-size:16px;margin-bottom:8px}.rct{flex-wrap:wrap;gap:6px}.rct button{min-height:40px;font-size:13px;padding:0 10px}.rct button[aria-pressed=true]{background:#2b66c9!important;color:#fff!important}.rc summary{cursor:pointer;list-style:none;min-height:44px}.rc summary::-webkit-details-marker{display:none}.rc summary small{display:block;font-size:13px;color:var(--mut);margin-top:2px}.rc h4{margin:10px 0 2px;font-size:14px}.rc p{white-space:pre-line}.rc .exp{color:var(--red);font-weight:700}.wks{font-size:15px;line-height:1.6;margin:4px 0}.fv span small{display:block}.fck{margin:6px 0;font-size:15px}.ffm{display:grid;grid-template-columns:1fr 1fr}.ffm .chk{margin-top:6px}</style>
+<style>
+#bAz{display:block;width:100%;min-height:46px;margin-top:10px}body.srch #bAz{display:none}
+#azP{background:#f4f7ff!important;color:#0f1f3d}html[data-zt=scuro] #azP{background:#0f2350!important;color:#eaf2ff}
+#azT{min-height:170px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+#azP details{margin:8px 0 0;font-size:14px}#azP summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+#azP pre{margin:0;padding:10px 12px;border-radius:12px;background:rgba(43,102,201,.1);font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#azP h3{font-size:17px;margin:18px 0 6px}#azP [hidden]{display:none!important}
+.azr{border:1px solid rgba(120,130,170,.4);border-left:5px solid #2b66c9;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.azr .t{display:flex;justify-content:space-between;gap:10px}.azr .t b:last-child{white-space:nowrap}.azr small{display:block;font-size:13px}.azr .c{font-weight:700;margin-top:4px}
+.azr .w{margin-top:6px;padding:6px 10px;border-radius:10px;background:#fff1d6;color:#5c3700;font-size:14px}.azr.no{border-left-color:#c63d2f}.azr.ok{border-left-color:#1e7a4b}.azr.no .c{color:#a32016}html[data-zt=scuro] .azr.no .c{color:#ffb4ab}
+</style>
+<div class="sheet" id="sAz"><div class="panel" id="azP"><div class="bnav"><h2>Incolla azioni</h2><button type="button" id="azX" aria-label="Chiudi">✕</button></div>
+  <div id="azIn"><label for="azT">Una riga per azione</label>
+    <textarea id="azT" rows="7" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <details><summary>Come si scrivono le righe</summary><pre>ARCHIVIA | numero | importo
+PAGATA | numero | importo | data pagamento
+SCADENZA | numero | importo | nuova data
+NUOVA | fornitore | IBAN | importo | scadenza | numero | chi paga</pre><p class="hint">Date: GG.MM.AAAA. Importi: 1779.50 oppure 1'779.50.</p></details>
+    <div class="btns"><button type="button" class="pri" id="azC">Controlla</button></div></div>
+  <div id="azO" aria-live="polite"></div>
+  <div class="btns" id="azB" hidden></div>
+</div></div>
 <div class="sheet" id="sPf"><div class="panel"><div class="bnav"><h2>File per la banca</h2><button id="pfClose" aria-label="Chiudi">✕</button></div>
   <p class="hint">Un solo file con tutti i pagamenti. Lo carichi in e-finance dal browser, controlli e confermi tu: l'app non può muovere soldi.</p>
   <div class="row"><div><label for="pfWho">Conto di</label><select id="pfWho"></select></div><div><label for="pfWhen">Quando pagare</label><select id="pfWhen"><option value="due">Alla scadenza (2° richiami subito)</option><option value="now">Prima possibile</option></select></div></div>
@@ -3192,6 +3215,91 @@ async function askLoop(hist,question){let ric=[],t='';
 function openAsk(q){$('sAdv').classList.add('on');$('aSug').innerHTML=ASKQ.map(x=>`<button type="button">${esc(x)}</button>`).join('');renderChat();if(q)askAdvice(q)}
 $('aSug').onclick=e=>{const b=e.target.closest('button');if(b&&!$('aGo').disabled)askAdvice(b.textContent)};
 $('aSap').onclick=()=>famForm('Cosa deve sapere Claude',[['r','Una cosa per riga: accordi, decisioni, abitudini. Niente password.','area',sapL().join('\n')]],async v=>{upsert(sapRow(String(v.r).split('\n')))});
+
+/* ---------- "Incolla azioni": una riga di testo = una modifica, solo dopo conferma ----------
+   Il testo incollato è solo un dato: si riconoscono 4 parole (ARCHIVIA, PAGATA, SCADENZA, NUOVA), tutto il resto si salta.
+   Si salva una riga alla volta con upsert(): così si sa quale non è riuscita e si aggiornano Google e calendario. */
+let azOps=[],azSkip=[],azRun=null,azBusy=false;
+const AZN={ARCHIVIA:3,PAGATA:4,SCADENZA:4,NUOVA:7};
+const azCent=v=>Math.round((Number(v)||0)*100);
+/* importo rigoroso: 1779.50 o 1'779.50. Tutto il resto è un errore, non un numero indovinato */
+function azAmt(v){const t=String(v).replace(/^CHF\s*/i,'').replace(/[’‘ʼ′`´]/g,"'").trim();
+  if(!/^(\d+|\d{1,3}('\d{3})+)(\.\d{1,2})?$/.test(t))return null;const n=Number(t.replace(/'/g,''));return n>0?n:null}
+function azDate(v){const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(v).trim());if(!m)return null;
+  const d=new Date(+m[3],m[2]-1,+m[1]);return d.getDate()===+m[1]&&d.getMonth()===m[2]-1&&+m[3]>=2000&&+m[3]<2100?iso(d):null}
+const azSaved=b=>!NOPAY.includes(b.kind)&&['open','auto','paid','arch','replaced'].includes(b.st);
+/* il numero può essere un pezzo del campo "N. fattura"; sotto i 4 caratteri deve essere uguale */
+const azNo=(b,k)=>{const n=norm(b.no);return !!n&&(n===k||k.length>=4&&n.includes(k))};
+const azSame=(b,k)=>azNo(b,k)||(n=>n.length>=4&&k.includes(n))(norm(b.no));
+function azFind(no,amt){const k=norm(no);if(!k)return {e:'manca il numero'};
+  const N=bills.filter(b=>azSaved(b)&&azNo(b,k)),L=N.filter(b=>b.st==='open'&&azCent(b.amt)===azCent(amt));
+  if(L.length===1)return {b:L[0]};
+  if(L.length>1)return {e:'corrisponde a '+L.length+' fatture aperte: scrivi il numero più completo'};
+  const o=N.filter(b=>b.st==='open');if(o.length)return {e:'il numero c\'è, ma nell\'app l\'importo è '+o.slice(0,3).map(b=>chf(b.amt)).join(', ')};
+  const x=N.find(b=>azCent(b.amt)===azCent(amt));return {e:x?'non è tra le aperte: risulta '+stWord(x):'nessuna fattura aperta con questo numero e importo'}}
+function azWho(v){const t=norm(v);if(!t)return '';if(t==='comune'||t==='comuni')return '-';return whoId(v)||null}
+function azParse(txt){const ops=[],skip=[],used=new Set();
+  String(txt).split(/\r?\n/).forEach((raw,i)=>{if(!raw.trim())return;
+    const c=raw.split('|').map(x=>x.trim()),a=c[0].toUpperCase(),no=e=>skip.push({n:i+1,raw:raw.trim().slice(0,160),e});
+    if(!Object.prototype.hasOwnProperty.call(AZN,a))return no('azione non riconosciuta');
+    if(c.length!==AZN[a])return no('servono '+AZN[a]+' campi, qui sono '+c.length);
+    if(a==='NUOVA'){const [,cred,ib,am,du,nr,wh]=c,amt=azAmt(am),due=azDate(du),iban=ib.replace(/\s/g,'').toUpperCase(),who=azWho(wh),k=norm(nr);
+      if(!cred)return no('manca il fornitore');if(!k)return no('manca il numero');if(!ibanOk(iban))return no('IBAN mancante o sbagliato');
+      if(amt===null)return no('importo non valido: '+(am||'vuoto'));if(!due)return no('data non valida: '+(du||'vuota'));
+      if(who===null)return no('"'+wh+'" non esiste: scrivi '+people().map(p=>p.cred).join(', ')+' o Comune');
+      const d=azDup(nr,amt);if(d)return no('doppione: c\'è già '+d.cred+', '+stWord(d));
+      if(ops.some(o=>o.a==='NUOVA'&&azSame(o.nb,k)&&azCent(o.nb.amt)===azCent(amt)))return no('doppione di una riga sopra');
+      const nb={id:newId(),cred:cred.slice(0,140),iban,amt,due,ref:'',no:nr.slice(0,140),orig:'',kind:'',lvl:'',txt:'',st:'open',who,hist:[],docs:[]},w=[];
+      const pw=payWarn(nb);if(pw)w.push(esc0(String(pw.t)));
+      if(bills.some(b=>azSaved(b)&&azSame(b,k)))w.push('Lo stesso numero c\'è già con un altro importo: può essere un richiamo.');
+      if(isQrIban(iban))w.push('È un IBAN per QR: per pagarla servirà anche il riferimento.');
+      if(days(due)<0)w.push('La scadenza è già passata.');
+      return ops.push({a,n:i+1,nb,w})}
+    const amt=azAmt(c[2]);if(amt===null)return no('importo non valido: '+(c[2]||'vuoto'));
+    const d=a==='ARCHIVIA'?'':azDate(c[3]);if(d===null)return no('data non valida: '+(c[3]||'vuota'));
+    const f=azFind(c[1],amt);if(f.e)return no(f.e);const b=f.b,w=[];
+    if(used.has(b.id))return no('questa fattura è già in una riga sopra');
+    if(a==='SCADENZA'&&b.due===d)return no('la scadenza è già il '+fmtD(d));
+    if(a==='PAGATA'&&days(d)>0)w.push('La data di pagamento è nel futuro.');
+    if(a==='SCADENZA'&&days(d)<0)w.push('La nuova scadenza è già passata.');
+    used.add(b.id);ops.push({a,n:i+1,id:b.id,w,old:{cred:b.cred,no:b.no,amt:b.amt,st:b.st,due:b.due,paidAt:b.paidAt||''},set:a==='ARCHIVIA'?{st:'arch'}:a==='PAGATA'?{st:'paid',paidAt:d}:{due:d}})});
+  return {ops,skip}}
+function azDup(nr,amt,not){const k=norm(nr);return bills.find(b=>b.id!==not&&azSaved(b)&&azSame(b,k)&&azCent(b.amt)===azCent(amt))}
+const azX=o=>o.nb||o.old;
+const azWhat=o=>o.a==='ARCHIVIA'?'Va in archivio':o.a==='PAGATA'?'Segnata pagata il '+fmtD(o.set.paidAt):o.a==='SCADENZA'?'Scadenza: '+fmtD(o.old.due)+' → '+fmtD(o.set.due):'Fattura nuova, scade il '+fmtD(o.nb.due)+', paga '+(pName(whoOf(o.nb))||'Comune');
+const azRow=(o,cls,extra)=>`<div class="azr ${cls||''}"><div class="t"><b>${esc(azX(o).cred)}</b><b>${esc(chf(azX(o).amt))}</b></div><small>N. ${esc(azX(o).no||'senza numero')}${o.nb?' · IBAN '+esc(o.nb.iban):''}</small><div class="c">${esc(extra||azWhat(o))}</div>${!cls&&o.w.length?o.w.map(t=>`<div class="w">⚠️ ${esc(t)}</div>`).join(''):''}</div>`;
+const azSkipH=()=>azSkip.length?`<h3>Righe saltate: ${azSkip.length}</h3>`+azSkip.map(x=>`<div class="azr no"><small>Riga ${x.n}: ${esc(x.raw)}</small><div class="c">${esc(esc0(x.e))}</div></div>`).join(''):'';
+const azBtn=L=>{$('azB').hidden=!L.length;$('azB').innerHTML=L.map(([k,t,p])=>`<button type="button" data-az="${k}"${p?' class="pri"':''}>${esc(t)}</button>`).join('')};
+const azN=(n,a,b)=>n+' '+(n===1?a:b);
+function azClear(){azOps=[];azSkip=[];$('azO').innerHTML='';azBtn([])}
+function azCheck(){const t=$('azT').value;azRun=null;if(!t.trim()){azClear();$('azO').innerHTML='<p class="hint">Incolla prima il testo.</p>';return}
+  const R=azParse(t);azOps=R.ops;azSkip=R.skip;
+  $('azO').innerHTML=(azOps.length?`<h3>Da modificare: ${azOps.length}</h3>`+azOps.map(o=>azRow(o)).join(''):'<h3>Niente da modificare</h3>')+azSkipH();
+  azBtn(azOps.length?[['no','Annulla'],['si','Conferma',1]]:[]);$('azT').blur();$('azO').scrollIntoView({block:'start'})}
+/* prima di salvare si guarda di nuovo: nel frattempo l'altra persona può aver cambiato la fattura */
+function azNow(o){if(o.nb)return azDup(o.nb.no,o.nb.amt,o.nb.id)?{e:'nel frattempo è già stata aggiunta'}:{b:o.nb};
+  const b=bills.find(x=>x.id===o.id);return !b||b.st!=='open'||azCent(b.amt)!==azCent(o.old.amt)||norm(b.no)!==norm(o.old.no)||b.due!==o.old.due?{e:'cambiata nel frattempo: controlla di nuovo'}:{b:{...b,...o.set}}}
+async function azGo(){if(azBusy||!azOps.length)return;azBusy=true;$('azIn').hidden=true;azBtn([]);const done=[],bad=[];
+  $('azO').innerHTML='<p class="hint busy">Prendo gli ultimi dati da Google…</p>';await load(); // senza rete resta la copia del telefono
+  for(const [i,o] of azOps.entries()){$('azO').innerHTML=`<p class="hint busy">Salvo ${i+1} di ${azOps.length}…</p>`;const x=azNow(o);if(x.e){bad.push([o,x.e]);continue}
+    done.push(o);o.sent=await upsert(x.b)}
+  azRun={done,bad};azOps=[];azBusy=false;$('azT').value='';azShow()}
+function azShow(){const {done,bad,undo}=azRun,ok=done.filter(o=>o.sent),wait=done.filter(o=>!o.sent);
+  const W='Non arrivata a Google: per ora è solo su questo telefono e parte da sola quando torna la rete. Non rifarla.';
+  $('azIn').hidden=true;$('azO').innerHTML=undo?`<h3>${undo.back.length?(undo.back.length===1?'Annullata 1 modifica':'Annullate '+undo.back.length+' modifiche'):'Nessuna modifica annullata'}</h3>${undo.back.length?'<p class="hint">Le fatture sono tornate com\'erano.</p>':''}`+undo.back.filter(o=>!o.usent).map(o=>azRow(o,'no',W)).join('')+undo.bad.map(([o,e])=>azRow(o,'no',esc0(e))).join('')
+    :`<h3>${esc(azN(ok.length,'modifica riuscita','modifiche riuscite'))} su ${done.length+bad.length}</h3>`+ok.map(o=>azRow(o,'ok')).join('')+(wait.length+bad.length?`<h3>Non riuscite: ${wait.length+bad.length}</h3>`+wait.map(o=>azRow(o,'no',W)).join('')+bad.map(([o,e])=>azRow(o,'no',esc0(e))).join(''):'')+azSkipH();
+  azBtn([...(done.length&&!undo?[['undo','Annulla tutto']]:[]),['new','Incolla altre azioni'],['x','Chiudi',1]]);$('azP').scrollTop=0}
+/* annulla: rimette solo i campi toccati, così le altre modifiche fatte nel frattempo restano. Le fatture nuove spariscono dalla lista (st 'del', come gli altri "annulla") */
+async function azUndo(){if(azBusy||!azRun||azRun.undo)return;azBusy=true;azBtn([]);const D=[...azRun.done].reverse(),back=[],bad=[];
+  for(const [i,o] of D.entries()){$('azO').innerHTML=`<p class="hint busy">Annullo ${i+1} di ${D.length}…</p>`;const b=bills.find(x=>x.id===(o.nb?o.nb.id:o.id)),set=o.nb?{st:'open'}:o.set;
+    if(!b||Object.keys(set).some(k=>String(b[k]??'')!==String(set[k]))){bad.push([o,'cambiata dopo la conferma: non la tocco']);continue}
+    const r=o.nb?{...b,st:'del'}:{...b,...Object.fromEntries(Object.keys(set).map(k=>[k,o.old[k]]))};back.push(o);o.usent=await upsert(r)}
+  azRun.undo={back,bad};azBusy=false;azShow()}
+$('bAz').onclick=()=>{$('sAz').classList.add('on');if(azRun)azShow();else{$('azIn').hidden=false;if(!azOps.length)$('azT').focus()}};
+const azClose=()=>{if(!azBusy)$('sAz').classList.remove('on')};
+$('azX').onclick=azClose;$('azC').onclick=azCheck;
+$('azT').oninput=()=>{if(azOps.length||azSkip.length||$('azO').innerHTML)azClear()}; // testo cambiato: il controllo di prima non vale più
+$('azB').onclick=e=>{const k=e.target.closest('button')?.dataset.az;if(k==='si')azGo();else if(k==='no'){azClear();$('azP').scrollTop=0}else if(k==='undo')azUndo();else if(k==='x')azClose();else if(k==='new'){azRun=null;azClear();$('azIn').hidden=false;$('azT').focus()}};
 
 /* ---------- importazione una tantum da link (#importa=<base64 JSON>): i dati stanno solo nel link, mai nel codice ---------- */
 function importFromLink(){

@@ -179,6 +179,7 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 27. **Menu.** Ricette e proposte le scrive Claude tenendo conto delle allergie segnate in Emergenze; si confermano prima di salvarle e vanno sempre controllate.
 28. **Ricettario.** Una base mediterranea per 4 persone più i vostri piatti salvati. La settimana proposta alterna legumi, pesce, pasta, carne bianca e uova; salta i piatti usati da poco e quelli che toccano un'allergia segnata.
 29. **Crea la mia settimana.** Riempie colazioni, pranzi e cene liberi, non sovrascrive quelli già scelti, somma gli ingredienti in una lista sola e toglie ciò che è già in casa. Si salva solo dopo la conferma.
+30. **Incolla azioni.** Una riga di testo per modifica (ARCHIVIA, PAGATA, SCADENZA, NUOVA). Numero e importo devono indicare una sola fattura aperta, altrimenti la riga si salta e si dice perché. Si salva solo dopo "Conferma"; "Annulla tutto" rimette le fatture com'erano. Mai eliminazioni, mai altro testo eseguito.
 
 ## Storico dei conti (2-3 anni)
 
