@@ -188,6 +188,9 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 36. **Numero di fattura mancante.** Prima di salvare l'app avvisa, ma lascia salvare. Un numero trovato nelle informazioni aggiuntive del QR si propone e va confermato.
 37. **In attesa.** Con "Incolla azioni" (ATTESA, RISPOSTA) o "Aggiungi nota" la fattura tiene la storia dei contatti e la data per ricontrollare. Resta aperta: importo e scadenza non cambiano, e se è scaduta si vede. Fino a quella data sta in "In attesa di risposta", poi torna in alto in "Da pagare adesso" con "Nessuna risposta: ricontatta". Si conta una volta sola.
 38. **Storia dei contatti.** Le note si aggiungono e non si sovrascrivono, anche se scrivono due telefoni. Pagata e Archivia tolgono l'attesa e tengono la storia; un richiamo la eredita. È salvata con la fattura, nel campo `docs`, voce `contatti`: lo script di Google non cambia.
+39. **Link con azioni.** `#azioni=` seguito dal testo codificato con encodeURIComponent apre "Incolla azioni" con l'anteprima, dopo PIN e caricamento dei dati, anche se ZHome è già aperta. È solo testo e non salva mai da solo. Dopo Conferma, Annulla o Chiudi l'indirizzo si pulisce.
+40. **NUOVA: doppioni e riferimento.** Stesso numero e stesso importo di una fattura già presente: possibile doppione, si inserisce solo spuntando la sua casella e poi Conferma. In fondo si può aggiungere il riferimento QR: deve essere valido per quell'IBAN.
+41. **NUOVA: allegato.** Nell'anteprima ogni riga NUOVA ha "Allega foto o PDF", facoltativo, un file per riga. Dopo Conferma va su Drive nella cartella del fornitore, senza essere letto: i dati restano quelli scritti. Se il file non arriva la fattura si salva lo stesso e si può riprovare. "Annulla tutto" lo mette nel cestino di Drive.
 
 ## Storico dei conti (2-3 anni)
 
