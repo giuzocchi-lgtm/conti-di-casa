@@ -191,6 +191,11 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 39. **Link con azioni.** `#azioni=` seguito dal testo codificato con encodeURIComponent apre "Incolla azioni" con l'anteprima, dopo PIN e caricamento dei dati, anche se ZHome è già aperta. È solo testo e non salva mai da solo. Dopo Conferma, Annulla o Chiudi l'indirizzo si pulisce.
 40. **NUOVA: doppioni e riferimento.** Stesso numero e stesso importo di una fattura già presente: possibile doppione, si inserisce solo spuntando la sua casella e poi Conferma. In fondo si può aggiungere il riferimento QR: deve essere valido per quell'IBAN.
 41. **NUOVA: allegato.** Nell'anteprima ogni riga NUOVA ha "Allega foto o PDF", facoltativo, un file per riga. Dopo Conferma va su Drive nella cartella del fornitore, senza essere letto: i dati restano quelli scritti. Se il file non arriva la fattura si salva lo stesso e si può riprovare. "Annulla tutto" lo mette nel cestino di Drive.
+42. **Di chi è la fattura.** Prima il numero cliente nel riferimento QR di 27 cifre, poi "Pagabile da" del QR, poi il nome letto. I numeri cliente stanno nel foglio Google (azione CLIENTE), mai nel codice. Si confronta solo con le fatture della stessa persona.
+43. **Richiami.** Se il numero originale c'è già, il richiamo aggiorna la stessa fattura: una riga sola, i due numeri restano e la ricerca trova con entrambi. Se non c'è, è una fattura nuova con la nota "richiamo, originale non presente". Stesso fornitore e stesso importo non bastano mai per unire.
+44. **Dubbio vero.** Al massimo due fatture possibili, stessa persona, importo uguale o più alto solo per le spese. "È una fattura nuova" sta sempre in alto.
+45. **Richiamo di una fattura pagata.** Si avvisa sempre e si sceglie: "Riporta a da pagare" o "È pagata, conserva il richiamo".
+46. **Una schermata prima di salvare.** Persona, fornitore, importo, scadenza e cosa succede; poi Conferma o Annulla. Le fatture arrivate da mail si salvano da sole solo nei casi certi.
 
 ## Storico dei conti (2-3 anni)
 

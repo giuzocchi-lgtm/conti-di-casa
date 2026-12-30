@@ -240,6 +240,13 @@ button.rh.rh.rh{background:transparent!important;box-shadow:none!important;backd
 .nw .sb em{font-style:normal;font-weight:700;color:var(--rd)}
 .sto{margin-top:12px;border-top:1px solid var(--ln);padding-top:8px}.sto h4{margin:0 0 4px;font-size:15px}.sto p{margin:0;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}.sto small{color:var(--mut)}
 .nta{width:100%;min-height:48px;margin-top:10px;font-size:15px}
+/* schermata unica prima di salvare */
+#sOk{z-index:8}#okP{background:#f4f7ff!important}html[data-zt=scuro] #okP{background:#0f2350!important}
+#okB dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 12px;font-size:16px}#okB dt{color:var(--mut)}#okB dd{margin:0;overflow-wrap:anywhere}#okB dd small{color:var(--mut);font-size:13.5px}#okB h3{font-size:17px;margin:14px 0 6px}
+.okr{display:flex!important;gap:12px;align-items:center;min-height:56px;padding:10px 14px;margin:8px 0 0!important;border:2px solid var(--ln);border-radius:16px;font-size:16px;cursor:pointer}.okr.on{border-color:var(--sky);background:var(--soft)}#okP .okr input{width:24px!important;height:24px!important;min-height:0!important;flex:none;margin:0;padding:0;accent-color:var(--sky)}.okr span{min-width:0;overflow-wrap:anywhere}.okr b{display:block;font-weight:600;font-size:16px}.okr small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:2px}
+.okw{margin-top:10px;padding:10px 14px;border-radius:14px;background:#fff1d6;color:#5c3700;font-size:15px;overflow-wrap:anywhere}.okw.r{background:#ffe2c4}#okP .okw b{color:#4a2600}.okw button{min-height:46px;margin-top:8px}
+.okt{margin-top:14px;padding:12px 14px;border-radius:16px;background:#dfe9ff;color:#10223a;font-size:15.5px;overflow-wrap:anywhere}#okP .okt b{color:#10223a}.okt>b:first-child{display:block;font-size:17px;margin-bottom:2px}
+.okc{width:100%;min-height:46px;margin-top:10px}#okSi:disabled{opacity:.5}
 #fNoH{margin-top:6px}#fNoH button{min-height:40px;margin:6px 0 0;font-size:14px;padding:0 12px}#fNoH[hidden]{display:none}
 #sForm{z-index:7}#sPg,#sBt{z-index:8}#pgUna{width:100%;min-height:44px;margin-top:8px}#pgUna[hidden]{display:none}.btr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:10px 14px;margin-top:8px}.btr small{grid-column:1/-1;font-weight:400}.btr:disabled{opacity:.75}#pgAdd{width:100%;min-height:52px;margin-top:10px;font-size:17px}#pgAdd[hidden]{display:none}.pgl{display:flex;gap:10px;overflow-x:auto;padding:4px 0}.pgl figure{position:relative;margin:0;flex:none}.pgl img{height:150px;border-radius:10px;border:1px solid var(--ln);display:block}.pgl figcaption{position:absolute;left:6px;bottom:6px;background:#10223a;color:#fff;border-radius:8px;padding:1px 8px;font-weight:700}.pgl button{position:absolute;right:4px;top:4px;width:36px;min-height:36px;padding:0}#esPage{width:100%;min-height:44px;margin-top:10px}#esPage[hidden]{display:none}#sEs{z-index:8}#sAsk{z-index:9}#fMore:not([hidden]),#fRetry:not([hidden]){width:100%;min-height:44px;margin-top:8px}
 #esB p{margin:8px 0}#esW{font-weight:700;font-size:17px}.esmv{margin-top:14px}.esmv .btns{margin-top:6px}
@@ -492,6 +499,9 @@ html body .askb{background:#12306b!important;color:#fff!important}html[data-zt=s
   <div class="btns" id="askBtns"></div>
 </div></div>
 
+<div class="sheet" id="sOk"><div class="panel" id="okP" role="dialog" aria-labelledby="okT"><h2 id="okT">Controlla e conferma</h2><div id="okB"></div>
+  <div class="btns"><button type="button" id="okNo">Annulla</button><button type="button" class="pri" id="okSi">Conferma</button></div></div></div>
+
 <div class="sheet" id="sCal"><div class="panel calp">
   <div class="bnav"><button id="cPrev" aria-label="Mese precedente">‹</button><h2 id="cMonth">Calendario</h2><button id="cNext" aria-label="Mese successivo">›</button><button id="cClose" aria-label="Chiudi">✕</button></div>
   <div class="who cwho" id="cWho" role="tablist" aria-label="Di chi"></div>
@@ -663,7 +673,8 @@ SCADENZA | numero | importo | nuova data
 NUOVA | fornitore | IBAN | importo | scadenza | numero | chi paga
    (in fondo, se c'è: | riferimento QR)
 ATTESA | numero | importo | data contatto | ricontrolla il | nota
-RISPOSTA | numero | importo | data | nota</pre><p class="hint">Date: GG.MM.AAAA. Importi: 1779.50 oppure 1'779.50.</p></details>
+RISPOSTA | numero | importo | data | nota
+CLIENTE | fornitore | numero cliente | persona</pre><p class="hint">Date: GG.MM.AAAA. Importi: 1779.50 oppure 1'779.50.</p></details>
     <div class="btns"><button type="button" class="pri" id="azC">Controlla</button></div></div>
   <div id="azO" aria-live="polite"></div>
   <div class="btns" id="azB" hidden></div>
@@ -1091,7 +1102,7 @@ function searchHit(b,q){
   const full=asNum(q.replace(/chf|fr\./gi,''));if(full&&amtHit(b,full))return true;
   const mon=s=>s?[fmtD(s),meseAnno(s)]:[];
   const txt=plain([b.cred,b.txt,waits(b)?'in attesa':'',...attOf(b).n.map(e=>e.t),b.no,b.orig,pName(whoOf(b))||'comune',...mon(b.due),...mon(b.paidAt)].join(' | '));
-  const nums=[b.no,b.orig].map(norm),codes=[b.iban,b.ref].map(norm);
+  const nums=[b.no,b.orig].map(norm).concat(numsOf(b)),codes=[b.iban,b.ref].map(norm);
   return plain(q).split(/\s+/).filter(t=>t&&t!=='chf').every(t=>{const n=asNum(t),k=norm(t);
     if(txt.includes(t)||(n&&amtHit(b,n)))return true;
     if(!k)return false;
@@ -1273,11 +1284,14 @@ function processMail(){
     const m={...m0,kind:''};
     const keep=bills;bills=bills.filter(b=>b.id!==m.id&&b.kind!=='mail');
     m.kind=/^Richiamo/.test(m.txt)?'richiamo':'fattura';if(/scadenza non trovata/.test(m.txt))m.noDue=true;
-    const r=m.amt>0?classify(m):{t:'ask0'};delete m.noDue;if(r.t==='rem')r.b=last1(r.b);
+    const mp=perRef(m.ref,m.cred);if(mp){m.p=mp;m.who=mp}
+    const r=m.amt>0?classify(m):{t:'ask0'};delete m.noDue;delete m.p;if(r.t==='rem')r.b=last1(r.b);
     bills=keep;
     if(r.t==='dup'){
       out.push({...r.b,docs:[...r.b.docs,...m.docs.map(d=>({...d,label:'Copia da mail'}))]},{...m,st:'arch',kind:''});
       msg.push(esc(m.cred)+': doppione, archiviato');
+    }else if(r.t==='rem'&&r.b.st!=='paid'&&r.b.kind!=='rata'){ // numero trovato: si aggiorna la stessa fattura, le foto passano a lei
+      out.push(updOf({...m,p:mp},r.b),{...m,st:'del',kind:'',docs:[],due:''});msg.push(esc(m.cred)+': richiamo, aggiorna '+esc(r.b.no||'la fattura che c\'era'));
     }else if(r.t==='rem'){
       const old=r.b,fee=Math.round((m.amt-old.amt)*100)/100;
       const n={...m,who:m.who||old.who||'',kind:'rem',lvl:Math.min(3,Math.max(Number(m.lvl)||0,remLvl(old)+1)),hist:[...(old.hist||[]),remKey(old)+(old.st==='paid'?' (già pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')],docs:[...(old.docs||[]),...m.docs],...(old.att?{att:attOf(old)}:{})};
@@ -1286,7 +1300,7 @@ function processMail(){
       out.push(n);
       msg.push(esc(m.cred)+(old.st==='paid'?': <b>richiamo di una fattura già pagata</b>, controlla':': richiamo, sostituisce '+esc(old.no||'la fattura precedente')));
     }else if(r.t==='new'){
-      out.push({...m,kind:m.kind==='richiamo'?'rem':''});msg.push(esc(m.cred)+' '+esc(chf(m.amt)));
+      out.push(m.kind==='richiamo'?{...m,kind:'rem',lvl:Math.max(1,Number(m.lvl)||0),txt:[m.txt,KWN].filter(Boolean).join(' · ')}:{...m,kind:''});msg.push(esc(m.cred)+' '+esc(chf(m.amt)));
     }else{
       out.push({...m,kind:'mailq'});msg.push(esc(m.cred)+': da controllare');
     }
@@ -1609,44 +1623,74 @@ $('aOut').addEventListener('click',e=>{const b=e.target.closest('[data-apply]');
 $('aClose').onclick=()=>$('sAdv').classList.remove('on');
 
 /* ---------- riconoscimento doppioni / richiami ---------- */
-const NOPAY=['accr','modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip','piano','sapere'];
+const NOPAY=['accr','modello','cat','entrata','storico','chat','obiettivo','docu','spesa','nota','emer','comp','mezzo','pasto','skip','piano','sapere','clienti'];
 const cwM=new Map(),coreWords=s=>{let r=cwM.get(s);if(!r){r=coreW0(s);if(cwM.size>5000)cwM.clear();cwM.set(s,r)}return r.slice()};
 const coreW0=s=>plain(s).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!/^(ag|sa|gmbh|sagl|srl|sarl|spa|ltd|inc)$/.test(w));
 /* stesso nome anche se uno è più corto: "CSS" = "CSS Assicurazione SA" */
 const sameName=(a,b)=>{let x=coreWords(a),y=coreWords(b);if(!x.length||!y.length)return false;if(x.join('')===y.join(''))return true;
   if(x.length>y.length)[x,y]=[y,x];return x.join('').length>=3&&x.every((w,i)=>w===y[i])};
-/* Confronta un documento con TUTTE le fatture (da pagare, pagate, archiviate).
-   dup = già presente · rem = richiamo di b · ask = somiglia, decide l'utente · new = mai vista */
+/* ---------- di chi è: numero cliente nel riferimento, poi "Pagabile da" del QR, poi nome letto ----------
+   I numeri cliente stanno nel foglio Google (riga id 'clienti', txt = {L:[{f:fornitore,n:numero,p:persona}]}), mai nel codice. Si aggiungono con CLIENTE in "Incolla azioni". */
+const cliB=()=>bills.find(b=>b.id==='clienti'&&b.st==='cat'),cliL=()=>{try{return JSON.parse(cliB().txt).L||[]}catch(e){return []}};
+const cliRow=L=>({hist:[],docs:[],who:'',due:'',...(cliB()||{id:'clienti'}),kind:'clienti',st:'cat',cred:'Numeri cliente',amt:0,txt:JSON.stringify({L})});
+const cliFor=(f,cred)=>!f||!cred||sameName(f,cred)||coreWords(cred).includes(coreWords(f)[0]);
+const one=L=>{const S=new Set(L);return S.size===1?[...S][0]:''};
+const perRef=(ref,cred)=>{const k=norm(ref);return /^\d{27}$/.test(k)?one(cliL().filter(x=>k.includes(x.n)&&cliFor(x.f,cred)).map(x=>x.p)):''};
+/* "Giuly" = "Giuliano", "Iza" = "Izabela": stesse lettere iniziali, almeno 3 */
+const perName=t=>{const W=plain(t).split(/[^a-z]+/).filter(w=>w.length>2);return one(people().filter(p=>{const k=plain(p.cred);return W.some(w=>{let i=0;while(i<k.length&&k[i]===w[i])i++;return i>=3&&k.length-i<=1})}).map(p=>p.id))};
+const perOf=d=>{let p=perRef(d.ref,d.cred);if(p)return {p,by:'dal numero cliente'};p=perName(d.deb);if(p)return {p,by:'da «Pagabile da»'};p=perName(d.persona);return {p,by:p?'dal nome sul foglio':''}};
+const billP=b=>perRef(b.ref,b.cred)||whoOf(b);
+/* mese del premio scritto nel testo: solo se è uno solo e non fa parte di una data */
+const MES=[/genn|januar|janvier/,/febbr|februar|fevrier/,/marzo|marz|mars/,/april|avril/,/maggio|\bmai\b/,/giugno|juni|juin/,/luglio|juli|juillet/,/agosto|august|aout/,/settembre|september|septembre/,/ottobre|oktober|octobre/,/novembre|november/,/dicembre|dezember|decembre/];
+function perM(t){t=plain(t);const S=new Map();
+  for(const m of t.matchAll(/(\d{1,2}\.?\s+)?\b([a-z]{3,9})\b(?:\s+(20\d\d))?/g)){const i=m[1]?-1:MES.findIndex(x=>x.test(m[2]));if(i>=0)S.set(i+1,m[3]||S.get(i+1)||'')}
+  for(const m of t.matchAll(/(^|[^\d.\/])(0[1-9]|1[0-2])[.\/](20\d\d)\b/g))S.set(+m[2],m[3]);
+  return S.size===1?{m:[...S.keys()][0],y:[...S.values()][0]}:null}
+const perDiff=(a,b)=>!!a&&!!b&&(a.m!==b.m||(!!a.y&&!!b.y&&a.y!==b.y));
+const billM=b=>perM((b.kind==='ric'?b.no:'')+' '+(b.txt||''));
+/* tutti i numeri di una fattura: attuale, originale, richiami precedenti, richiami conservati nella storia */
+const numsOf=b=>b.kind==='ric'?[]:[b.no,b.orig,...(b.hist||[]).map(h=>String(h).split(' del ')[0]),...attOf(b).n.map(e=>e.no)].map(norm).filter(k=>k&&k!=='fattura'&&/\d/.test(k));
+const FEEMAX=60; // spese di richiamo plausibili quando il foglio non le scrive
+/* il numero dopo "N° conteggio di premi / prestazioni" */
+const origIn=t=>{const m=/conteggio\s+(?:di\s+|dei\s+|delle\s+)?(?:premi|prestazioni)/i.exec(String(t||''));if(!m)return '';const k=/(?:^|\D)(\d{7,12})(?!\d)/.exec(t.slice(m.index,m.index+200));return k?k[1]:''};
+/* Confronta un documento con TUTTE le fatture (da pagare, pagate, archiviate), solo della stessa persona se si sa di chi è.
+   dup = già presente · rem = richiamo di b (numero trovato) · ask = dubbio vero, al massimo 2 fatture · new = mai vista.
+   Fornitore e importo uguali da soli non bastano mai. note = cosa segnalare. */
 function classify(n){
   const all=bills.filter(b=>!NOPAY.includes(b.kind)&&['open','auto','paid','arch','replaced'].includes(b.st));
   const sameCred=b=>(n.iban&&norm(b.iban)===norm(n.iban))||sameName(b.cred,n.cred);
   // le parole "sollecito/richiamo" nel testo contano solo se il tipo non è stato letto: molte fatture normali citano le spese di sollecito
   const kw=n.kind==='richiamo'||n.kind==='rem'||(!n.kind&&REM.test(n.txt));
-  const noOf=b=>b.kind==='ric'?'':norm(b.no),nNo=norm(n.no),nRef=norm(n.ref),nTxt=norm(n.txt);
+  const noOf=b=>b.kind==='ric'?'':norm(b.no),nNo=norm(n.no),nRef=norm(n.ref),nTxt=norm(n.txt),P=n.p||'';
+  const nOr=[norm(n.orig),...String(n.orig||'').split(/[,;\s]+/).map(norm).filter(k=>k.length>=5)].filter(k=>/\d/.test(k)&&(k!==nNo||kw));
+  const okP=b=>{const q=billP(b);return !P||!q||q===P},nM=perM(n.txt),okM=b=>!perDiff(nM,billM(b));
   const eqAmt=b=>Math.abs(Number(b.amt)-n.amt)<0.01;
-  const sameNo=b=>!!nNo&&noOf(b)===nNo,diffNo=b=>!!nNo&&!!noOf(b)&&noOf(b)!==nNo;
+  const sameNo=b=>!!nNo&&numsOf(b).includes(nNo),diffNo=b=>!!nNo&&!!noOf(b)&&!sameNo(b);
   const sameRef=b=>!!nRef&&norm(b.ref)===nRef,diffRef=b=>!!nRef&&!!norm(b.ref)&&norm(b.ref)!==nRef;
   const far=(b,g)=>!n.noDue&&n.due&&b.due&&Math.abs(days(b.due)-days(n.due))>g;
   const rank={open:0,auto:0,paid:1,arch:2,replaced:3},byS=(a,b)=>rank[a.st]-rank[b.st]||String(b.due).localeCompare(String(a.due));
-  const hit=b=>(sameRef(b)&&(nRef.length>=10||sameCred(b)))||(sameCred(b)&&((n.orig&&noOf(b)===norm(n.orig))||sameNo(b)||(noOf(b).length>=4&&nTxt.includes(noOf(b)))));
-  const H=all.filter(hit).sort(byS);
-  const dup=H.find(b=>eqAmt(b)&&(kw?b.kind==='rem'&&!n.noDue&&!far(b,3):sameNo(b)||(sameRef(b)&&!diffNo(b)&&!far(b,10))));
-  if(dup)return {t:'dup',b:dup};
-  const rt=!kw&&all.find(b=>b.kind==='rata'&&sameCred(b)&&eqAmt(b)&&!n.noDue&&!far(b,5));if(rt)return {t:'dup',b:rt};
-  if(H.length){
-    if(kw)return {t:'rem',b:H[0]};
-    const live=H.filter(b=>!diffNo(b)||(n.orig&&noOf(b)===norm(n.orig)));
-    if(live.length&&n.amt>Number(live[0].amt)+0.01&&!far(live[0],120))return {t:'rem',b:live[0]};
-    if(live.length)return {t:'ask',list:live.slice(0,6)};
-    return {t:'new'};
-  }
-  const C=all.filter(b=>sameCred(b)&&b.st!=='replaced').sort(byS),op=C.filter(b=>b.st==='open');
+  const orHit=b=>{const K=numsOf(b);return nOr.some(k=>K.includes(k)&&(k.length>=8||sameCred(b)))};
+  const noHit=b=>orHit(b)||(sameNo(b)&&(nNo.length>=8||sameCred(b)))||(sameCred(b)&&noOf(b).length>=4&&nTxt.includes(noOf(b)));
+  const refHit=b=>sameRef(b)&&(nRef.length>=10||sameCred(b))&&okM(b);
+  const N=all.filter(noHit),bad=N.find(b=>!okP(b)),note=bad?'Il numero è già nell\'app, ma nella fattura di '+(pName(billP(bad))||'Comune')+' ('+billName(bad)+'). Quella non la tocco.':'';
+  const H=N.filter(okP).concat(all.filter(b=>!noHit(b)&&refHit(b)&&okP(b)&&!(nOr.length&&noOf(b)))).sort((a,b)=>noHit(b)-noHit(a)||byS(a,b));
+  const amtOk=b=>{const d=Math.round((n.amt-Number(b.amt))*100)/100;return Math.abs(d)<0.01||(d>0&&(n.fe>0?Math.abs(d-n.fe)<0.01:d<=FEEMAX))};
+  const w=P||n.who||'',mineP=b=>{const q=billP(b);return !q||q===w};
+  const two=L=>L.sort((a,b)=>eqAmt(b)-eqAmt(a)||byS(a,b)).slice(0,2);
   if(kw){
-    if(op.length===1&&n.amt>=Number(op[0].amt)-0.01)return {t:'rem',b:op[0]};
-    const L=C.filter(b=>days(b.due)>-400);return L.length?{t:'ask',list:L.slice(0,6)}:{t:'new'}}
-  // stesso fornitore ma nessun numero in comune: chiede solo se può davvero essere la stessa
-  const L=C.filter(b=>!diffNo(b)&&!diffRef(b)&&((eqAmt(b)&&!far(b,10))||(b.st==='open'&&!nNo&&!nRef)));
-  return L.length?{t:'ask',list:L.slice(0,6)}:{t:'new'};
+    const dup=H.find(b=>b.kind==='rem'&&eqAmt(b)&&noOf(b)===nNo&&!n.noDue&&!far(b,3))||H.find(b=>nNo&&attOf(b).n.some(e=>norm(e.no)===nNo));if(dup)return {t:'dup',b:dup,note};
+    if(H.length&&(noHit(H[0])||H.length===1))return {t:'rem',b:H[0],note};
+    const L=two((H.length?H:all.filter(b=>sameCred(b)&&b.st!=='replaced'&&(!nOr.length||!noOf(b)))).filter(b=>mineP(b)&&okM(b)&&amtOk(b)&&days(b.due)>-400&&(n.noDue||String(b.due)<=String(n.due))));
+    return L.length?{t:'ask',list:L,note}:{t:'new',kw:1,note}}
+  const dup=H.find(b=>eqAmt(b)&&(sameNo(b)||(sameRef(b)&&!diffNo(b)&&!far(b,10))));if(dup)return {t:'dup',b:dup,note};
+  const later=H.find(b=>b.kind==='rem'&&sameNo(b)&&noOf(b)!==nNo&&n.amt<=Number(b.amt)+0.01);if(later)return {t:'dup',b:later,add:1,note}; // arriva l'originale quando c'è già il richiamo
+  const rt=all.find(b=>b.kind==='rata'&&sameCred(b)&&okP(b)&&eqAmt(b)&&!n.noDue&&!far(b,5));if(rt)return {t:'dup',b:rt,note};
+  const live=H.filter(b=>!diffNo(b));
+  if(live.length&&n.amt>Number(live[0].amt)+0.01&&!far(live[0],120))return {t:'rem',b:live[0],note};
+  if(live.length){const L=two(live.filter(b=>amtOk(b)&&mineP(b)));return L.length?{t:'ask',list:L,note}:{t:'new',note:note||'Lo stesso numero c\'è già con un altro importo: '+billName(live[0])+', '+stWord(live[0])+'.'}}
+  // nessun numero in comune: chiede solo se manca il numero da una delle due parti e persona, mese, importo e data vanno d'accordo
+  const L=two(all.filter(b=>sameCred(b)&&b.st!=='replaced'&&mineP(b)&&okM(b)&&!diffNo(b)&&!diffRef(b)&&eqAmt(b)&&!far(b,10)));
+  return L.length?{t:'ask',list:L,note}:{t:'new',note};
 }
 /* storia: la fattura sostituita da un richiamo rimanda al richiamo che l'ha sostituita */
 const remKey=b=>(b.no||'fattura')+' del '+fmtD(b.due);
@@ -1666,27 +1710,39 @@ function renderVerdict(){
     t=paid?'✅ Già pagata':b.st==='arch'?'Già presente, archiviata':b.st==='auto'?'Già presente: parte da sola':'⏳ Già in lista, da pagare';
     d=billName(b)+': '+stWord(b)+'.';btn=pending.docs.length&&!c.b.docs.length?'Collega la foto':'Chiudi, c\'è già'}
   else if(c.t==='rem'){const b=last1(c.b),l=Math.min(3,Math.max(remLvl(b)+1,n.lvl||0));cls='rem';
-    t=b.st==='paid'?'⚠️ Richiamo di una fattura già pagata':b.st==='open'?'🔁 '+lvTxt(l)+': fattura non ancora pagata':b.st==='auto'?'🔁 '+lvTxt(l)+': fattura in addebito automatico':'🔁 '+lvTxt(l)+' di una fattura archiviata';
-    d=billName(b)+': '+stWord(b)+'.'+(b.st==='paid'?' Controlla l\'estratto conto prima di pagare di nuovo.':n.amt>b.amt?' Spese aggiunte: '+chf(n.amt-b.amt)+'.':'');btn='Salva come richiamo'}
-  else if(c.t==='ask'&&payWarn({...n,st:'open'})?.hard){cls='rem';t='🚫 Non pagare';d=esc0(payWarn({...n,st:'open'}).t);btn='Avanti'}
-  else if(c.t==='ask'){t='❓ Somiglia a una fattura che hai già';d=c.list.slice(0,3).map(b=>billName(b)+': '+stWord(b)).join(' · ')+'. Te lo chiedo quando salvi.';btn='Avanti'}
+    t=b.st==='paid'?'⚠️ Risulta pagata, ma è arrivato un richiamo':b.st==='open'?'🔁 '+lvTxt(l)+': fattura non ancora pagata':b.st==='auto'?'🔁 '+lvTxt(l)+': fattura in addebito automatico':'🔁 '+lvTxt(l)+' di una fattura archiviata';
+    d=billName(b)+': '+stWord(b)+'.'+(b.st==='paid'?' Controlla l\'estratto conto prima di pagare di nuovo.':n.amt>b.amt?' Spese aggiunte: '+chf(n.amt-b.amt)+'.':'');btn='Avanti'}
+  else if(c.t==='ask'){t='❓ Può essere una fattura che hai già';d=c.list.map(b=>billName(b)+': '+stWord(b)).join(' · ')+'. Scegli nel prossimo passo.';btn='Avanti'}
   else if(payWarn({...n,st:'open'})){const w=payWarn({...n,st:'open'});cls=w.hard?'rem':'open';t=w.hard?'🚫 Non pagare':'⚠️ Controlla prima di pagare';d=w.t.charAt(0).toUpperCase()+w.t.slice(1)+'.';btn=w.hard&&w.paid?'Archivia come pagata':'Salva lo stesso'}
   else if(n.lvl){cls='rem';t='🔁 '+lvTxt(n.lvl)+' di una fattura che non hai nell\'app';d='Non risulta pagata'+(mov.length?', nemmeno sui conti':'')+'. '+esc0(respiro({...n,kind:'rem',st:'open',hist:[]}).t);btn='Salva come richiamo'}
   else{t='🆕 Fattura nuova';d='Non risulta né da pagare né pagata'+(mov.length?', nemmeno sui conti':'')+'.';btn='Salva fattura'}
-  v.className='ver '+cls;v.innerHTML='<b>'+esc(t)+'</b>'+esc(d)+storia(n);v.hidden=false;$('fSave').textContent=btn}
+  v.className='ver '+cls;v.innerHTML='<b>'+esc(t)+'</b>'+esc([d,c.note].filter(Boolean).join(' '))+storia(n);v.hidden=false;$('fSave').textContent='Avanti'}
 const esc0=t=>t.charAt(0).toUpperCase()+t.slice(1)+'.';
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function addNew(n){const w=payWarn({...n,st:'open'});n.id=newId();n.st='open';n.hist=[];if(n.kind==='richiamo')n.kind='rem';
+const KWN='richiamo, originale non presente';
+function addNew(n){if(n.kind==='richiamo'){n.lvl=Math.max(1,Number(n.lvl)||0);n.txt=[n.txt,KWN].filter(Boolean).join(' · ')}
+  const w=payWarn({...n,st:'open'});n.id=newId();n.st='open';n.hist=[];if(n.kind==='richiamo')n.kind='rem';
   if(w&&w.hard&&w.paid){n.st='paid';n.paidAt=w.paid;upsert(n);toast(`<b>Archiviata come già pagata.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}: ${esc(w.t)}.`,'dup');return}
   upsert(n);
   toast(`<b>Nuova fattura salvata.</b> ${esc(n.cred)}, ${esc(chf(n.amt))}, scadenza ${esc(fmtD(n.due))}. Allarme messo nel calendario.`,'')}
 /* foto non usate: via da Drive (nel cestino, recuperabili 30 giorni). Lo script accetta solo file ancora nella cartella "_In arrivo" */
 function discard(docs){(docs||[]).filter(d=>d&&d.id&&!d.filed).forEach(d=>api('discard',{id:d.id}).catch(()=>{}))}
-function applyDup(n,b){
-  const add=n.docs.length&&!b.docs.length; // la copia si tiene solo se quella fattura non ha ancora un documento
-  if(add)upsert({...b,docs:n.docs});else discard(n.docs);
+function applyDup(n,b,also){
+  const add=n.docs.length&&(also||!b.docs.length); // la copia si tiene solo se quella fattura non ha ancora un documento, o se è l'originale di un richiamo
+  if(add)upsert({...b,docs:[...b.docs,...n.docs]});else discard(n.docs);
   const c=last1(b);
   toast(`<b>Non aggiunta: c'è già.</b> ${esc(billName(c))}: <b>${esc(stWord(c))}</b>.${add?' Ho collegato la foto, che mancava.':''}`,'dup')}
+/* il richiamo aggiorna la stessa fattura: importo, scadenza, riferimento, foto. Restano il numero originale (orig), quello del richiamo (no) e la storia */
+function updOf(n,old){const paid=old.st==='paid',fee=Math.round((n.amt-Number(old.amt))*100)/100,no=n.no||old.no;
+  const u={...old,st:'open',paidAt:'',kind:'rem',amt:n.amt,due:n.due,iban:n.iban||old.iban,ref:n.ref||(n.iban&&norm(n.iban)!==norm(old.iban)?'':old.ref),no,orig:old.kind==='rem'&&old.orig?old.orig:old.no||n.orig||'',npay:n.npay||'',
+    hist:[...(old.hist||[]),remKey(old)+(paid?' (era segnata pagata'+(old.paidAt?' il '+fmtD(old.paidAt):'')+')':'')],lvl:Math.min(3,Math.max(Number(n.lvl)||0,remLvl(old)+1)),
+    docs:[...(old.docs||[]),...(n.docs||[])],txt:[...new Set([old.txt,n.txt].filter(Boolean))].join(' · ').slice(0,900)};
+  if(!old.who&&n.p)u.who=n.p;if(n.tax&&!old.tax)u.tax=n.tax;if(fee>0)u.fee=fee;return u}
+function applyUpd(n,old){old=last1(old);if(old.kind==='rata')return applyRem(n,old);const u=updOf(n,old);upsert(u);
+  toast(`<b>Richiamo collegato.</b> ${esc(old.cred)}, n. ${esc(old.no||'senza numero')}: ora ${esc(chf(u.amt))}, scadenza ${esc(fmtD(u.due))}. Una fattura sola, i due numeri restano.${u.fee&&u.amt>Number(old.amt)?' Spese aggiunte: '+esc(chf(u.amt-Number(old.amt)))+'.':''}`,'rem')}
+/* era davvero pagata: la fattura resta pagata, il richiamo va nella sua storia con la foto */
+function keepRem(n,b){upsert({...attAdd(b,{...attNew(iso(today()),'Arrivato richiamo'+(n.no?' n. '+n.no:'')+', '+chf(n.amt)+', scadenza '+fmtD(n.due)+'. Confermato: era già pagata.','n'),no:n.no||''},attOf(b).w),docs:[...b.docs,...n.docs.map(d=>({...d,label:'Richiamo'}))]});
+  toast(`<b>Resta pagata.</b> ${esc(b.cred)}: il richiamo è conservato nella sua storia. Scrivi al fornitore che è già pagata.`,'')}
 function applyRem(n,old){
   old=last1(old);
   n.id=newId();n.st='open';n.kind='rem';
@@ -1710,20 +1766,50 @@ function addPlan(n){
   saveMany(list);
   toast(`<b>Piano di pagamento salvato:</b> ${list.length} rate di ${esc(n.cred)}, ultima il ${esc(fmtD(list[list.length-1].due))}. Ogni rata ha il suo allarme.${src.length?' La fattura originale è in archivio, così non la paghi due volte.':''}`,'');
 }
-function process(n){
-  if(n.kind==='piano_pagamento'&&n.rate&&n.rate.length>1) return addPlan(n);
-  delete n.rate;
-  const r=classify(n);delete n.noDue;
-  if(r.t==='new') return addNew(n);
-  if(r.t==='dup') return applyDup(n,r.b);
-  if(r.t==='rem') return applyRem(n,r.b);
-  $('askTxt').innerHTML=`Da <b>${esc(n.cred)}</b> c'è già qualcosa di simile. Questo documento (${esc(chf(n.amt))}) che cos'è?`;
-  const same=b=>Math.abs(Number(b.amt)-n.amt)<0.01&&n.kind!=='richiamo';
-  $('askBtns').innerHTML=r.list.map(b=>`<button data-r="${esc(b.id)}">${same(b)?'È la stessa':'È un richiamo'} di ${esc(b.no||fmtD(b.due))}, ${esc(chf(b.amt))}: ${esc(stWord(b))}</button>`).join('')+'<button class="pri" data-r="new">È una fattura nuova</button>';
-  $('sAsk').classList.add('on');
-  $('askBtns').onclick=e=>{const v=e.target.closest('button')?.dataset.r;if(!v)return;$('sAsk').classList.remove('on');
-    if(v==='new')addNew(n);else{const b=bills.find(b=>b.id===v);same(b)?applyDup(n,b):applyRem(n,b)}esShow()};
-}
+/* ---------- prima di salvare: una schermata sola ----------
+   okS = {n, c: verdetto, pick: id scelto o 'new', paid: 'open'|'keep'}. Non si salva niente prima di Conferma. */
+let okS=null;
+const okTgt=()=>{const S=okS,b=S.c.t==='rem'?S.c.b:S.pick&&S.pick!=='new'?bills.find(x=>x.id===S.pick):null;return b?last1(b):null};
+const okSame=b=>Math.abs(Number(b.amt)-okS.n.amt)<0.01&&okS.n.kind!=='richiamo';
+function openOk(n){const plan=n.kind==='piano_pagamento'&&pending.rate&&pending.rate.length>1;
+  okS={n,c:plan?{t:'plan'}:classify(n),pick:'',paid:''};okPaint();$('sOk').classList.add('on');$('okP').scrollTop=0}
+function okPaint(){const S=okS,{n,c}=S,tgt=okTgt(),who=pName(n.who)||'Comune',row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`,rad=(g,v,on,t,d)=>`<label class="okr${on?' on':''}"><input type="radio" name="${g}" value="${esc(v)}"${on?' checked':''}><span><b>${t}</b>${d?`<small>${d}</small>`:''}</span></label>`;
+  let h='<dl>'+row('Persona','<b>'+esc(who)+'</b>'+(pending.pBy?` <small>${esc(pending.pBy)}</small>`:n.p?'':' <small>⚠️ non la riconosco dal foglio: controlla</small>'))+row('Fornitore',esc(n.cred))+
+    (c.t==='plan'?row('Rate',pending.rate.length+', in tutto '+esc(chf(pending.rate.reduce((s,x)=>s+x.amt,0)))):row('Importo','<b>'+esc(chf(n.amt))+'</b>')+row('Scadenza',esc(fmtD(n.due))+(n.noDue||/scadenza non scritta/.test(n.txt)?' <small>⚠️ non scritta sul foglio: messi 30 giorni</small>':'')))+
+    (n.no?row('Numero',esc(n.no)):'')+(n.orig&&norm(n.orig)!==norm(n.no)?row('Originale',esc(n.orig)):'')+'</dl>';
+  if(!n.no&&!['dup','plan'].includes(c.t))h+=`<div class="okw">⚠️ <b>Manca il numero di fattura.</b> Puoi salvare lo stesso.${pending.noP?` Nel QR c'è scritto <b>${esc(pending.noP)}</b>.<br><button type="button" data-okn="${esc(pending.noP)}">Usa ${esc(pending.noP)}</button>`:''}</div>`;
+  const oldD=b=>`${esc(b.cred)}, ${b.no?'n. '+esc(b.no):'senza numero'}`,upd=b=>`Aggiorno la fattura <b>${oldD(b)}</b>: ${esc(chf(b.amt))} → <b>${esc(chf(n.amt))}</b>, scadenza ${esc(fmtD(b.due))} → <b>${esc(fmtD(n.due))}</b>. Non ne creo una seconda.`;
+  let ok=true,T='',D='';
+  if(c.t==='ask'){const M=b=>{const m=billM(b);return m?new Date(2026,m.m-1,1).toLocaleDateString('it-CH',{month:'long'})+(m.y?' '+m.y:''):'non scritto'};
+    h+='<h3>Quale fattura è?</h3>'+rad('okP',"new",S.pick==='new','🆕 È una fattura nuova','')+c.list.map(b=>rad('okP',b.id,S.pick===b.id,(okSame(b)?'È la stessa di: ':'È un richiamo di: ')+oldD(b),`${esc(pName(billP(b))||'Comune')} · periodo ${esc(M(b))} · ${esc(chf(b.amt))} · scadenza ${esc(fmtD(b.due))}${b.st==='open'?'':' · '+esc(stWord(last1(b)))}`)).join('');ok=!!S.pick}
+  const isDup=c.t==='dup'||(tgt&&c.t==='ask'&&okSame(tgt));
+  if(c.t==='plan'){T='🆕 Piano di pagamento';D='Creo le rate che mancano, ognuna con il suo allarme.'}
+  else if(isDup){const b=c.t==='dup'?last1(c.b):tgt;T='☑️ C\'è già: non aggiungo niente';D=`${esc(billName(b))}: ${esc(stWord(b))}.`+(pending.docs.length&&(c.add||!(c.t==='dup'?c.b:tgt).docs.length)?' Collego la foto.':'')}
+  else if(tgt&&tgt.st==='paid'){h+=`<div class="okw r"><b>⚠️ Risulta pagata, ma è arrivato un richiamo.</b><br>${esc(billName(tgt))}: ${esc(stWord(tgt))}. Guarda l'estratto conto, poi scegli.</div>`+rad('okD','open',S.paid==='open','Riporta a da pagare','La aggiorno con importo e scadenza del richiamo')+rad('okD','keep',S.paid==='keep','È pagata, conserva il richiamo','Resta pagata, il richiamo va nella sua storia');
+    ok=ok&&!!S.paid;if(S.paid==='open'){T='🔁 Riporto a da pagare';D=upd(tgt)}else if(S.paid==='keep'){T='✅ Resta pagata';D='Conservo solo il richiamo, con la foto.'}}
+  else if(tgt){T='🔁 Aggiorno la fattura che c\'è già';D=tgt.kind==='rata'?'È una rata del piano: metto il richiamo al suo posto.':upd(tgt)+(tgt.st==='arch'?' Era archiviata: torna da pagare.':'')}
+  else if(c.t==='new'||S.pick==='new'){const w=payWarn({...n,st:'open'});T='🆕 Fattura nuova';D=n.kind==='richiamo'?`La inserisco con la nota «${KWN}».`:'La metto tra quelle da pagare, con l\'allarme.';
+    if(w){h+=`<div class="okw${w.hard?' r':''}"><b>${w.hard?'🚫 Attenzione':'⚠️ Controlla prima di pagare'}:</b> ${esc(w.t)}.</div>`;if(w.hard&&w.paid){T='✅ Archivio come già pagata';D='Risulta dai movimenti del conto.'}}}
+  if(c.note)h+=`<div class="okw">⚠️ ${esc(c.note)}</div>`;
+  h+=T?`<div class="okt"><b>${T}</b>${D}</div>`:'<div class="okt"><b>Scegli qui sopra</b>Poi ti dico cosa farò.</div>';
+  $('okB').innerHTML=h+'<button type="button" class="okc" data-okc="1">✏️ Correggi i dati</button>';$('okSi').disabled=!ok}
+$('okB').addEventListener('change',e=>{const t=e.target;if(t.name==='okP'){okS.pick=t.value;okS.paid=''}else if(t.name==='okD')okS.paid=t.value;else return;okPaint()});
+$('okB').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.okn){$('fNo').value=t.dataset.okn;okS.n.no=t.dataset.okn;okS.c=classify(okS.n);okS.pick=okS.paid='';okPaint()}
+  if(t.dataset.okc){$('sOk').classList.remove('on');okS=null}}); // sotto c'è il modulo con gli stessi dati
+$('okNo').onclick=()=>{$('sOk').classList.remove('on');okS=null;esCur=null;$('fCancel').click()};
+$('okSi').onclick=()=>{const S=okS,{n,c}=S;if(!S||$('okSi').disabled)return;const tgt=okTgt();okS=null;$('sOk').classList.remove('on');
+  if(esCur&&!esCur.done)esCur.S=new Map(bills.map(b=>[b.id,b])); // fotografia di adesso: mentre guardavi i dati possono essersi aggiornati
+  n.docs=pending.docs;n.rate=pending.rate;todoSave('fTodo',n.who,n.cred,n.docs);docText(n.docs);pending={docs:[],rate:[]};$('sForm').classList.remove('on');
+  if(c.t==='plan')addPlan(clean0(n));
+  else{const p=n.p;clean0(n);delete n.rate;
+    if(c.t==='dup')applyDup(n,bills.find(b=>b.id===c.b.id)||c.b,c.add);
+    else if(!tgt)addNew(n);
+    else if(c.t==='ask'&&Math.abs(Number(tgt.amt)-n.amt)<0.01&&n.kind!=='richiamo')applyDup(n,tgt);
+    else if(tgt.st==='paid'&&S.paid==='keep')keepRem(n,tgt);
+    else{n.docs=n.docs.map(d=>({...d,label:'Richiamo'}));applyUpd({...n,p},tgt)}}
+  esShow()};
+const clean0=n=>{delete n.noDue;delete n.p;delete n.fe;return n};
 
 /* "+ Aggiungi": i quattro modi di inserire, in un pannello solo */
 $('bAdd').onclick=()=>$('sAdd').classList.add('on');
@@ -1742,12 +1828,13 @@ function saveEdit(n){let b=bills.find(x=>x.id===editId);b=b&&{...b};formMode(nul
   if(n.who!==whoOf(b))u.who=n.who||'-';
   if(b.kind==='mailq')u.kind=''; // dati da mail: salvandoli li hai controllati
   toast(`<b>Fattura modificata.</b> ${esc(u.cred)}, ${esc(chf(u.amt))}, scadenza ${esc(fmtD(u.due))}.`,'');upsert(u)}
-function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fRetry').hidden=true;$('fToDoc').hidden=true;todoShow('fTodo');$('fLvl').value=String(id?remLvl(d):d.kind==='richiamo'?Math.min(3,Math.max(1,Number(d.lvl)||0)):0);$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));noOk=false;$('sForm').classList.add('on');renderVerdict();noHint()}
+function openForm(d={},id){formMode(id);$('fMore').hidden=true;$('fRetry').hidden=true;$('fToDoc').hidden=true;todoShow('fTodo');$('fLvl').value=String(id?remLvl(d):d.kind==='richiamo'?Math.min(3,Math.max(1,Number(d.lvl)||0)):0);$('fWho').innerHTML=whoOpts(d.who!==undefined?d.who:(cfg.me||''));F.forEach(k=>$('f'+k).value=d[k.toLowerCase()]??'');if(!d.due){$('fDue').value=plus(30);if(!pending.noDue)pending.noDue=plus(30)}F.forEach(k=>$('f'+k).classList.remove('chk1'));$('sForm').classList.add('on');renderVerdict();noHint()}
 const readForm=()=>{const n={};F.forEach(k=>n[k.toLowerCase()]=$('f'+k).value.trim());n.amt=parseFloat(cleanAmt(n.amt))||0;n.iban=n.iban.replace(/\s/g,'');
-  if(pending.noDue&&n.due===pending.noDue)n.noDue=true;if(pending.npay)n.npay=pending.npay;if(pending.tax)n.tax=pending.tax;n.lvl=Number($('fLvl').value)||0;if(n.kind!=='piano_pagamento'){if(n.lvl)n.kind='richiamo';else if(n.kind==='richiamo')n.kind='fattura'}return n};
-$('form').addEventListener('input',e=>{e.target.classList.remove('chk1');renderVerdict();noHint()});
+  if(pending.noDue&&n.due===pending.noDue)n.noDue=true;if(pending.npay)n.npay=pending.npay;if(pending.tax)n.tax=pending.tax;n.lvl=Number($('fLvl').value)||0;if(n.kind!=='piano_pagamento'){if(n.lvl)n.kind='richiamo';else if(n.kind==='richiamo')n.kind='fattura'}n.who=$('fWho').value||'';if(pending.p)n.p=pending.p;if(pending.fe)n.fe=pending.fe;return n};
+/* di chi è: messo da solo, si può sempre cambiare */
+function setPer(d){const x=perOf(d);if(x.p){pending.p=x.p;pending.pBy=x.by}return x.p}
+$('form').addEventListener('input',e=>{e.target.classList.remove('chk1');if(e.target.id==='fWho'){pending.p=e.target.value;pending.pBy=e.target.value?'scelta da te':''}renderVerdict();noHint()});
 /* numero di fattura mancante: avviso nel modulo e una domanda prima di salvare. Se le informazioni aggiuntive del QR ne contengono uno lo propongo, mai inserito da solo */
-let noOk=false;
 function numIn(t){t=String(t||'');const clean=x=>x.replace(/[.\/_-]+$/,'');
   const bad=x=>!/\d{3}/.test(x.replace(/[^0-9]/g,''))||/^(19|20)\d\d$/.test(x)||/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}$/.test(x)||/^\d{1,2}[.\/-](19|20)\d\d$/.test(x)||/^\d{4}-\d\d-\d\d$/.test(x)||/^\d+[.,]\d\d$/.test(x)||/^(CH|LI)\d{2}/i.test(x)||/^\d{20,}$/.test(x)||/^(0|0041|41)\d{9}$/.test(x);
   const other=i=>/(client\w*|kunde\w*|contratt\w*|vertrag\w*|polizz\w*|police\w*|tel\w*|telefon\w*)[\s.:-]*(n\.?|nr\.?|no\.?|n°|numero|nummer)?[\s.:-]*$/i.test(t.slice(Math.max(0,i-28),i));
@@ -1757,12 +1844,6 @@ function numIn(t){t=String(t||'');const clean=x=>x.replace(/[.\/_-]+$/,'');
 function noHint(){const n=!editId&&!$('fNo').value.trim()&&($('fCred').value.trim()||$('fAmt').value.trim())&&!(pending.rate&&pending.rate.length>1),h=$('fNoH');h.hidden=!n;
   if(n)h.innerHTML='⚠️ Manca il numero di fattura.'+(pending.noP?` Nel QR c'è scritto <b>${esc(pending.noP)}</b>.<br><button type="button" id="fNoU">Usa ${esc(pending.noP)}</button>`:'')}
 $('fNoH').onclick=e=>{if(e.target.closest('#fNoU')&&pending.noP){$('fNo').value=pending.noP;renderVerdict();noHint()}};
-function askNo(){const p=pending.noP;$('askTxt').innerHTML='<b>Manca il numero di fattura.</b> '+(p?`Nelle informazioni del QR c'è scritto <b>${esc(p)}</b>. È il numero di fattura?`:'Senza numero riconosco meno bene doppioni e richiami.');
-  $('askBtns').innerHTML=(p?`<button type="button" class="pri" data-r="use">Sì, usa ${esc(p)}</button>`:'')+`<button type="button" data-r="edit">Scrivo io il numero</button><button type="button"${p?'':' class="pri"'} data-r="go">Salva senza numero</button>`;
-  $('sAsk').classList.add('on');
-  $('askBtns').onclick=e=>{const v=e.target.closest('button')?.dataset.r;if(!v)return;$('sAsk').classList.remove('on');
-    if(v==='edit'){esCur=null;$('fNo').focus();return}
-    if(v==='use')$('fNo').value=p;noOk=true;$('form').requestSubmit();esShow()}}
 const info=(t,busy)=>{const h=$('qrInfo');h.textContent=t;h.classList.toggle('busy',!!busy)};
 $('bMan').onclick=()=>{scanRun++;scanBusy=false;pending={docs:[],rate:[]};info("Inserisci i dati. L'app decide da sola se è nuova, doppione o richiamo.");openForm()};
 $('fCancel').onclick=()=>{scanRun++;scanBusy=false;$('sForm').classList.remove('on');formMode(null);discard(pending.docs);if(pending.docs.length)toast('Annullato: non ho salvato nulla.','');pending={docs:[],rate:[]}};
@@ -1770,17 +1851,14 @@ $('form').onsubmit=e=>{e.preventDefault();
   if(scanBusy){info('Aspetta un attimo: sto ancora leggendo il documento…',true);return}
   const n=readForm();if(!(n.amt>0)){$('fAmt').focus();return}
   n.who=$('fWho').value||'';if(editId)return saveEdit(n);
-  if(!n.no&&!noOk&&!(n.kind==='piano_pagamento'&&pending.rate&&pending.rate.length>1)&&classify({...n}).t!=='dup')return askNo();
-  noOk=false;
-  n.docs=pending.docs;n.rate=pending.rate;todoSave('fTodo',n.who,n.cred,n.docs);docText(n.docs);pending={docs:[],rate:[]};
-  $('sForm').classList.remove('on');process(n)};
+  delete n.rate;openOk(n)};
 
 /* ---------- foto / PDF: Drive + Claude ---------- */
 async function toCanvas(f,max){const img=await createImageBitmap(f);const k=Math.min(1,max/Math.max(img.width,img.height));
   const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
 /* QR svizzero: prova il lettore del telefono sulla foto intera, poi jsQR su foto intera e su ritagli a piena risoluzione (il QR è piccolo e in basso) */
 function parseQR(t){if(!/^SPC\r?\n/.test(t||''))return null;const L=t.split(/\r?\n/),bill=L[31]||'';
-  const d={cred:L[5]||'',iban:(L[3]||'').replace(/\s/g,''),amt:cleanAmt(L[18]),ref:(L[28]||'').replace(/\s/g,''),txt:L[29]||'',no:'',due:'',msg:[L[29],bill.startsWith('//')?'':bill].filter(Boolean).join(' ')};
+  const d={cred:L[5]||'',iban:(L[3]||'').replace(/\s/g,''),amt:cleanAmt(L[18]),ref:(L[28]||'').replace(/\s/g,''),txt:L[29]||'',no:'',due:'',deb:L[21]||'',msg:[L[29],bill.startsWith('//')?'':bill].filter(Boolean).join(' ')};
   if(bill.startsWith('//S1/')){const P=bill.slice(5).replace(/\\\//g,'\u0001').split('/').map(x=>x.replace(/\u0001/g,'/')),S={};for(let i=0;i+1<P.length;i+=2)S[P[i]]=P[i+1];
     d.no=S[10]||'';const m=/^(\d\d)(\d\d)(\d\d)$/.exec(S[11]||''),g=/(?:^|;)0:(\d+)/.exec(S[40]||'');
     if(m&&g){const x=new Date(2000+ +m[1],m[2]-1,+m[3]+ +g[1]);if(!isNaN(x))d.due=iso(x)}}
@@ -1799,13 +1877,14 @@ async function readQRs(f,zone){
   return out}
 /* QR dentro i PDF: le pagine si disegnano sul telefono (pdf.js, copia nel sito, caricata solo quando serve) e si leggono come una foto.
    Se il PDF è protetto o la libreria non parte si va avanti come prima, senza QR. */
-let pdfLib=null;
-async function pdfQRs(f,go){const P=[],u=n=>new URL('lib/'+n,document.baseURI).href;let task=null,stop=false,to=0;
+let pdfLib=null,pdfTx=''; // pdfTx: testo scritto nel PDF, se c'è
+async function pdfQRs(f,go){pdfTx='';const P=[],u=n=>new URL('lib/'+n,document.baseURI).href;let task=null,stop=false,to=0;
   const job=(async()=>{
     pdfLib=pdfLib||import(u('pdf.min.mjs')).catch(e=>{pdfLib=null;throw e});const L=await pdfLib;L.GlobalWorkerOptions.workerSrc=u('pdf.worker.min.mjs');
     if(stop)return;task=L.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false});const doc=await task.promise,n=doc.numPages;
     const N=Array.from({length:n},(_,i)=>n-i).filter(i=>n<=12||i>n-8||i<=4); // la polizza è quasi sempre in fondo
-    for(const i of N){if(stop||!go())return;const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(5,2200/Math.max(v0.width,v0.height))}),c=document.createElement('canvas');
+    for(const i of N){if(stop||!go())return;const pg=await doc.getPage(i);try{pdfTx+=' '+(await pg.getTextContent()).items.map(x=>x.str).join(' ')}catch(e){}
+      const v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(5,2200/Math.max(v0.width,v0.height))}),c=document.createElement('canvas');
       c.width=Math.round(v.width);c.height=Math.round(v.height);await pg.render({canvasContext:c.getContext('2d'),viewport:v,background:'#ffffff'}).promise;
       const q=await readQRs(c,[[0,0,1,1,1600],[0,.55,.7,.45,1500],[0,0,1,1,2200]]);if(q.length)P.push([i,q]);c.width=c.height=1;pg.cleanup()}})();
   await Promise.race([job.catch(()=>{}),new Promise(k=>{to=setTimeout(k,25000)})]);clearTimeout(to);stop=true;try{task&&task.destroy()}catch(e){}
@@ -1857,7 +1936,7 @@ async function pgSplit(){
   if(G.length===1){scanPg=G[0].map(i=>P[i]);pgOne=true;scanGo();return}
   $('sPg').classList.remove('on');batch={Q:G.map(g=>g.map(i=>P[i])),i:0,out:[],who:scanWho};batchStep()}
 let batch=null,btOut=null;
-const SHEETS=['sPg','sForm','sDocEd','sAsk','sFf','sEs','sView','sBt'],idle=()=>!scanBusy&&!SHEETS.some(i=>$(i).classList.contains('on'));
+const SHEETS=['sPg','sForm','sDocEd','sAsk','sFf','sEs','sView','sBt','sOk'],idle=()=>!scanBusy&&!SHEETS.some(i=>$(i).classList.contains('on'));
 function batchStep(){
   if(batch.i>=batch.Q.length){btOut=batch.out;batch=null;btShow();return}
   const B=batch;scanPg=B.Q[B.i];pgOne=true;scanWho=B.who;B.S=new Map(bills.map(b=>[b.id,b]));B.hit=false;scanGo();
@@ -1876,7 +1955,7 @@ $('pgX').onclick=()=>{pgStop();scanRun++;$('sPg').classList.remove('on');if(!$('
 $('pgL').addEventListener('click',e=>{const t=e.target.closest('[data-pgx]');if(!t)return;pgStop();scanPg.splice(+t.dataset.pgx,1);pgShow()});
 /* legge insieme tutte le pagine raccolte (o il PDF): un solo documento, una sola copia */
 async function scanGo(pdf){
-  pgStop();$('sPg').classList.remove('on');
+  pgStop();$('sPg').classList.remove('on');pdfTx='';
   const run=++scanRun,mine1=()=>run===scanRun,who0=scanWho;scanBusy=true;
   discard(pending.docs); // il documento completo sostituisce quello di prima
   pending={docs:[],rate:[]};openForm({who:who0});const lab=batch?'Lettera '+(batch.i+1)+' di '+batch.Q.length+': ':'';info(lab+(scanPg.length>1?'leggo '+scanPg.length+' pagine insieme…':'leggo il documento…'),true);
@@ -1886,7 +1965,7 @@ async function scanGo(pdf){
     if(pdf){if(pdf.size>9e6)return fail('PDF troppo grande (max 9 MB).');data=await b64(pdf);if(!mine1())return;info(lab+'cerco il QR nel PDF…',true);(await pdfQRs(pdf,mine1)).forEach(addQ)}
     else if(scanPg.length>1){isPdf=true;data=await b64(makePdf(scanPg))}else data=scanPg[0].url.split(',')[1];
     if(!mine1())return;
-    if(Q.length){qr=Q[0];pending.noP=qr.no?'':numIn(qr.msg);openForm({...qr,who:who0});info(lab+'QR letto. Leggo il resto con Claude…',true)} // il verdetto compare subito
+    if(Q.length){qr=Q[0];pending.noP=qr.no?'':numIn(qr.msg);const pw=setPer(qr);openForm({...qr,who:pw||who0});info(lab+'QR letto. Leggo il resto con Claude…',true)} // il verdetto compare subito
   }catch(e){return fail('File non leggibile: riprova la foto o inserisci i dati a mano.')}
   await scanRead(data,isPdf,who0,Q,qr,run)}
 let scanReq=null;
@@ -1902,6 +1981,7 @@ async function scanRead(data,isPdf,who0,Q,qr,run){
   const d=j?{cred:j.fornitore||'',iban:String(j.iban||'').replace(/\s/g,''),amt:cleanAmt(j.importo),due:validD(j.scadenza),ref:String(j.riferimento||'').replace(/\s/g,''),
     no:String(j.numero_fattura||''),orig:String(j.fattura_originale||''),kind:j.tipo||'',lvl:Number(j.livello_richiamo)||0,
     txt:[j.descrizione,j.testo,Number(cleanAmt(j.spese_sollecito))?('spese di sollecito '+j.spese_sollecito):''].filter(Boolean).join(' · ')}:{};
+  if(j&&j.tipo==='richiamo')d.orig=origIn(pdfTx)||origIn([j.testo,j.descrizione].join(' '))||d.orig;
   scanLast={j,doc:res.doc,d};
   const auto=f=>{const S=new Map(bills.map(b=>[b.id,b]));esCur={S,doc:res.doc,j,d};f();esShow()};
   if(j&&!qr&&sure&&j.tipo==='eliminare'&&!(Number(d.amt)>0)&&!d.due&&!todoOk(j.azioni).length){esTrash(res.doc,j,d);return}
@@ -1916,13 +1996,15 @@ async function scanRead(data,isPdf,who0,Q,qr,run){
   if(!d.cred)chk.push(['Cred','fornitore']);if(!(Number(d.amt)>0))chk.push(['Amt','importo']);if(!d.due)chk.push(['Due','scadenza (messa a +30 giorni)']);
   const lab=d.kind==='richiamo'?'Richiamo':d.kind==='piano_pagamento'?'Piano pagamento':'Fattura';
   pending={docs:[{...res.doc,label:lab}],rate:[]};if(qr&&!d.no)pending.noP=numIn(qr.msg);
+  if(j&&Number(cleanAmt(j.spese_sollecito))>0)pending.fe=Number(cleanAmt(j.spese_sollecito));
+  const pw=setPer({ref:d.ref,cred:d.cred,deb:qr&&qr.deb,persona:j&&j.persona});
   if(j&&Array.isArray(j.rate))pending.rate=j.rate.map(r=>({due:validD(r.scadenza),amt:parseFloat(cleanAmt(r.importo))})).filter(r=>r.due&&r.amt>0);
   if(j&&String(j.non_pagare||'').trim())pending.npay=String(j.non_pagare).trim().slice(0,200);
   if(j&&TAX[j.imposte])pending.tax=j.imposte;
-  scanLast.d=d;openForm({...d,who:$('fWho').value});todoShow('fTodo',j&&j.azioni);$('fMore').hidden=!scanPg.length;$('fToDoc').hidden=false;
+  scanLast.d=d;openForm({...d,who:pw||$('fWho').value});todoShow('fTodo',j&&j.azioni);$('fMore').hidden=!scanPg.length;$('fToDoc').hidden=false;
   if(!j)retry();
   const bad=chk.filter(([k])=>k!=='Due');
-  if(sure&&!bad.length&&['fattura','richiamo','piano_pagamento'].includes(j.tipo)){if(!d.due)$('fTxt').value=[$('fTxt').value,'scadenza non scritta (+30 giorni)'].filter(Boolean).join(' · ');auto(()=>$('form').requestSubmit());if(!$('sForm').classList.contains('on'))return}
+  if(sure&&!bad.length&&['fattura','richiamo','piano_pagamento'].includes(j.tipo)){if(!d.due)$('fTxt').value=[$('fTxt').value,'scadenza non scritta (+30 giorni)'].filter(Boolean).join(' · ');auto(()=>$('form').requestSubmit());if($('sOk').classList.contains('on')){info('Dati letti'+(qr?' e confermati dal QR.':'.'));return}if(!$('sForm').classList.contains('on'))return}
   chk.forEach(([k])=>$('f'+k).classList.add('chk1'));
   info((j?(qr?'Dati letti e confermati dal QR.':'Dati letti, senza QR.'+(scanPg.length?' Se il QR è su un\'altra pagina, aggiungila qui sotto.':'')):qr?'Letto solo il QR ('+(res.error||'errore')+').':'Non sono riuscito a leggere i dati ('+(res.error||'errore')+'). '+(/chiave|credito|modello|occupato/i.test(res.error||'')?'La foto va bene: il problema è il collegamento con Claude. Sistemalo e tocca Riprova.':'Tocca Riprova, oppure annulla e rifai la foto più vicina e dritta.')+' Se annulli non resta salvato nulla.')+
     (j&&/^s/i.test(j.pagine_mancanti||'')?' Sembra che manchi una pagina: aggiungila qui sotto.':'')+(j&&j.dubbio&&!sure?' Dubbio: '+j.dubbio+'.':'')+(scanPg.length>1?' Pagine: '+scanPg.length+'.':'')+(pending.rate.length>1?' Piano con '+pending.rate.length+' rate: verranno create tutte.':'')+(chk.length&&(j||qr)?' Da controllare: '+chk.map(x=>x[1]).join(', ')+'.':''));
@@ -2639,7 +2721,7 @@ function scanToDoc(){const L=scanLast;if(!L)return;pending={docs:[],rate:[]};for
 $('fToDoc').onclick=scanToDoc;
 $('dcToBill').onclick=()=>{const L=scanLast;if(!L)return;dcNewDocs=null;$('sDocEd').classList.remove('on');pending={docs:[{...L.doc,label:'Fattura'}],rate:[]};
   if(L.j&&String(L.j.non_pagare||'').trim())pending.npay=String(L.j.non_pagare).trim().slice(0,200);
-  openForm({...L.d,kind:['richiamo','piano_pagamento'].includes(L.d.kind)?L.d.kind:'fattura',due:L.d.due||'',who:cfg.me||''});todoShow('fTodo',L.j&&L.j.azioni);if(L.j&&Array.isArray(L.j.rate))pending.rate=L.j.rate.map(r=>({due:validD(r.scadenza),amt:parseFloat(cleanAmt(r.importo))})).filter(r=>r.due&&r.amt>0);
+  openForm({...L.d,kind:['richiamo','piano_pagamento'].includes(L.d.kind)?L.d.kind:'fattura',due:L.d.due||'',who:setPer({ref:L.d.ref,cred:L.d.cred,persona:L.j&&L.j.persona})||cfg.me||''});todoShow('fTodo',L.j&&L.j.azioni);if(L.j&&Array.isArray(L.j.rate))pending.rate=L.j.rate.map(r=>({due:validD(r.scadenza),amt:parseFloat(cleanAmt(r.importo))})).filter(r=>r.due&&r.amt>0);
   $('fToDoc').hidden=false;info('Segnata come fattura da pagare: controlla importo e scadenza.')};
 function openDocEd(b){
   dcCur=b||null;dcNewDocs=null;const d=b?dcData(b):{};
@@ -3312,10 +3394,10 @@ $('aSug').onclick=e=>{const b=e.target.closest('button');if(b&&!$('aGo').disable
 $('aSap').onclick=()=>famForm('Cosa deve sapere Claude',[['r','Una cosa per riga: accordi, decisioni, abitudini. Niente password.','area',sapL().join('\n')]],async v=>{upsert(sapRow(String(v.r).split('\n')))});
 
 /* ---------- "Incolla azioni": una riga di testo = una modifica, solo dopo conferma ----------
-   Il testo incollato è solo un dato: si riconoscono 6 parole (ARCHIVIA, PAGATA, SCADENZA, NUOVA, ATTESA, RISPOSTA), tutto il resto si salta.
+   Il testo incollato è solo un dato: si riconoscono 7 parole (ARCHIVIA, PAGATA, SCADENZA, NUOVA, ATTESA, RISPOSTA, CLIENTE), tutto il resto si salta.
    Si salva una riga alla volta con upsert(): così si sa quale non è riuscita e si aggiornano Google e calendario. */
 let azOps=[],azSkip=[],azRun=null,azBusy=false,azFirst=null; // azFirst: primo caricamento dei dati
-const AZN={ARCHIVIA:3,PAGATA:4,SCADENZA:4,NUOVA:7,ATTESA:6,RISPOSTA:5};
+const AZN={ARCHIVIA:3,PAGATA:4,SCADENZA:4,NUOVA:7,ATTESA:6,RISPOSTA:5,CLIENTE:4};
 const azCent=v=>Math.round((Number(v)||0)*100);
 /* importo rigoroso: 1779.50 o 1'779.50. Tutto il resto è un errore, non un numero indovinato */
 function azAmt(v){const t=String(v).replace(/^CHF\s*/i,'').replace(/[’‘ʼ′`´]/g,"'").trim();
@@ -3353,6 +3435,9 @@ function azParse(txt){const ops=[],skip=[],used=new Set();
       if(isQrIban(iban)&&!ref)w.push('È un IBAN per QR: per pagarla servirà anche il riferimento.');
       if(days(due)<0)w.push('La scadenza è già passata.');
       return ops.push({a,n:i+1,nb,w,dup:d?'C\'è già '+d.cred+', '+chf(d.amt)+', '+stWord(d)+', con lo stesso numero e importo.':'',dupOk:false})}
+    if(a==='CLIENTE'){const n=c[2].replace(/\s/g,''),p=azWho(c[3]);if(!c[1])return no('manca il fornitore');if(!/^\d{5,20}$/.test(n))return no('numero cliente non valido');if(!p||p==='-')return no('"'+c[3]+'" non esiste: scrivi '+people().map(x=>x.cred).join(' o '));
+      const ex=cliL().find(x=>x.n===n);if(ex&&ex.p===p)return no('c\'è già');if(ops.some(o=>o.cl&&o.cl.n===n))return no('è già in una riga sopra');
+      return ops.push({a,n:i+1,cl:{f:c[1].slice(0,60),n,p},w:ex?['Prima era di '+pName(ex.p)+'.']:[],old:{cred:c[1],no:n}})}
     const amt=azAmt(c[2]);if(amt===null)return no('importo non valido: '+(c[2]||'vuoto'));
     const d=a==='ARCHIVIA'?'':azDate(c[3]);if(d===null)return no('data non valida: '+(c[3]||'vuota'));
     const f=azFind(c[1],amt);if(f.e)return no(f.e);const b=f.b,w=[];
@@ -3378,8 +3463,8 @@ async function azFile(f){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.
   let c;try{c=await toCanvas(f,2200)}catch(e){throw new Error('Non riesco ad aprire questo file: scegli una foto o un PDF')}
   return {name:f.name||'foto.jpg',mime:'image/jpeg',data:c.toDataURL('image/jpeg',.86).split(',')[1]}}
 async function azSend(o){try{o.doc={...(await api('docRead',{data:o.file.data,mime:o.file.mime,noRead:true})).doc,label:'Fattura'};o.fErr=''}catch(e){o.doc=null;o.fErr=e.message}return o.doc}
-const azWhat=o=>o.a==='ARCHIVIA'?'Va in archivio':o.a==='PAGATA'?'Segnata pagata il '+fmtD(o.set.paidAt):o.a==='SCADENZA'?'Scadenza: '+fmtD(o.old.due)+' → '+fmtD(o.set.due):o.a==='ATTESA'?'In attesa: contatto del '+fmtD(o.e.d)+', ricontrolla il '+fmtD(o.wt)+'. «'+o.e.t+'»':o.a==='RISPOSTA'?'Risposta del '+fmtD(o.e.d)+': «'+o.e.t+'». Non è più in attesa':'Fattura nuova, scade il '+fmtD(o.nb.due)+', paga '+(pName(whoOf(o.nb))||'Comune');
-const azRow=(o,cls,extra)=>`<div class="azr ${cls||''}"><div class="t"><b>${esc(azX(o).cred)}</b><b>${esc(chf(azX(o).amt))}</b></div><small>N. ${esc(azX(o).no||'senza numero')}${o.nb?' · IBAN '+esc(o.nb.iban)+(o.nb.ref?' · Rif. '+esc(o.nb.ref):''):''}</small><div class="c">${esc(extra||azWhat(o))}</div>${!cls&&o.w.length?o.w.map(t=>`<div class="w">⚠️ ${esc(t)}</div>`).join(''):''}${o.nb?`<div class="azf" data-azr="${o.n}">${azFH(o,cls)}</div>`:''}</div>`;
+const azWhat=o=>o.cl?'Numero cliente di '+pName(o.cl.p):o.a==='ARCHIVIA'?'Va in archivio':o.a==='PAGATA'?'Segnata pagata il '+fmtD(o.set.paidAt):o.a==='SCADENZA'?'Scadenza: '+fmtD(o.old.due)+' → '+fmtD(o.set.due):o.a==='ATTESA'?'In attesa: contatto del '+fmtD(o.e.d)+', ricontrolla il '+fmtD(o.wt)+'. «'+o.e.t+'»':o.a==='RISPOSTA'?'Risposta del '+fmtD(o.e.d)+': «'+o.e.t+'». Non è più in attesa':'Fattura nuova, scade il '+fmtD(o.nb.due)+', paga '+(pName(whoOf(o.nb))||'Comune');
+const azRow=(o,cls,extra)=>`<div class="azr ${cls||''}"><div class="t"><b>${esc(azX(o).cred)}</b><b>${o.cl?'':esc(chf(azX(o).amt))}</b></div><small>N. ${esc(azX(o).no||'senza numero')}${o.nb?' · IBAN '+esc(o.nb.iban)+(o.nb.ref?' · Rif. '+esc(o.nb.ref):''):''}</small><div class="c">${esc(extra||azWhat(o))}</div>${!cls&&o.w.length?o.w.map(t=>`<div class="w">⚠️ ${esc(t)}</div>`).join(''):''}${o.nb?`<div class="azf" data-azr="${o.n}">${azFH(o,cls)}</div>`:''}</div>`;
 const azSkipH=()=>azSkip.length?`<h3>Righe saltate: ${azSkip.length}</h3>`+azSkip.map(x=>`<div class="azr no"><small>Riga ${x.n}: ${esc(x.raw)}</small><div class="c">${esc(esc0(x.e))}</div></div>`).join(''):'';
 const azBtn=L=>{$('azB').hidden=!L.length;$('azB').innerHTML=L.map(([k,t,p])=>`<button type="button" data-az="${k}"${p?' class="pri"':''}>${esc(t)}</button>`).join('')};
 const azN=(n,a,b)=>n+' '+(n===1?a:b);
@@ -3391,7 +3476,8 @@ function azCheck(){const t=$('azT').value;azRun=null;if(!t.trim()){azClear();$('
     (D.length?`<h3>Possibili doppioni: ${D.length}</h3>`+D.map(o=>azRow(o)+`<div class="azd"><b>⚠️ Possibile doppione.</b> ${esc(o.dup)}<label><input type="checkbox" data-dup="${o.n}"> <span>Non è un doppione: inseriscila lo stesso</span></label></div>`).join(''):'')+azSkipH();
   azBtn(azOps.length?[['no','Annulla'],['si','Conferma',1]]:[]);$('azO').insertAdjacentHTML('beforeend','<p class="hint" id="azM" role="alert"></p>');$('azT').blur();$('azO').scrollIntoView({block:'start'})}
 /* prima di salvare si guarda di nuovo: nel frattempo l'altra persona può aver cambiato la fattura */
-function azNow(o){if(o.nb)return !o.dupOk&&azDup(o.nb.no,o.nb.amt,o.nb.id)?{e:'nel frattempo è già stata aggiunta'}:{b:o.nb};
+function azNow(o){if(o.cl)return {b:cliRow([...cliL().filter(x=>x.n!==o.cl.n),o.cl]),p:o.clP=cliL().find(x=>x.n===o.cl.n)||null};
+  if(o.nb)return !o.dupOk&&azDup(o.nb.no,o.nb.amt,o.nb.id)?{e:'nel frattempo è già stata aggiunta'}:{b:o.nb};
   const b=bills.find(x=>x.id===o.id);return !b||b.st!=='open'||azCent(b.amt)!==azCent(o.old.amt)||norm(b.no)!==norm(o.old.no)||b.due!==o.old.due?{e:'cambiata nel frattempo: controlla di nuovo'}:(o.old.w=attOf(b).w,{b:o.e?attAdd(b,o.e,o.wt):{...b,...o.set}})}
 async function azGo(){if(azBusy||!azOps.length)return;
   if(!azOps.some(o=>!o.dup||o.dupOk)){$('azM').textContent='Niente da salvare: spunta la fattura se non è un doppione.';return}
@@ -3408,7 +3494,8 @@ function azShow(){const {done,bad,undo}=azRun,ok=done.filter(o=>o.sent),wait=don
   azBtn([...(done.length&&!undo?[['undo','Annulla tutto']]:[]),['new','Incolla altre azioni'],['x','Chiudi',1]]);$('azP').scrollTop=0}
 /* annulla: rimette solo i campi toccati, così le altre modifiche fatte nel frattempo restano. Le fatture nuove spariscono dalla lista (st 'del', come gli altri "annulla") */
 async function azUndo(){if(azBusy||!azRun||azRun.undo)return;azBusy=true;azBtn([]);const D=[...azRun.done].reverse(),back=[],bad=[];
-  for(const [i,o] of D.entries()){$('azO').innerHTML=`<p class="hint busy">Annullo ${i+1} di ${D.length}…</p>`;const b=bills.find(x=>x.id===(o.nb?o.nb.id:o.id)),set=o.nb?{st:'open'}:o.set;
+  for(const [i,o] of D.entries()){$('azO').innerHTML=`<p class="hint busy">Annullo ${i+1} di ${D.length}…</p>`;if(o.cl){const L=cliL().filter(x=>x.n!==o.cl.n);back.push(o);o.usent=await upsert(cliRow(o.clP?[...L,o.clP]:L));continue}
+    const b=bills.find(x=>x.id===(o.nb?o.nb.id:o.id)),set=o.nb?{st:'open'}:o.set;
     if(!b||Object.keys(set).some(k=>String(b[k]??'')!==String(set[k]))||o.e&&(b.st!=='open'||attOf(b).w!==o.wt||!attOf(b).n.some(x=>x.id===o.e.id))){bad.push([o,'cambiata dopo la conferma: non la tocco']);continue}
     const mine=o.nb&&o.doc,r=o.nb?{...b,st:'del',...(mine?{docs:b.docs.filter(d=>d.id!==o.doc.id)}:{})}:{...b,...Object.fromEntries(Object.keys(set).map(k=>[k,o.old[k]])),...(o.e||set.st&&o.old.w?{att:{w:o.old.w,n:attOf(b).n.filter(x=>!o.e||x.id!==o.e.id)}}:{})};back.push(o);o.usent=await upsert(r);if(mine&&o.usent)api('discard',{id:o.doc.id,undo:true}).catch(()=>{})}
   azRun.undo={back,bad};azBusy=false;azShow()}
