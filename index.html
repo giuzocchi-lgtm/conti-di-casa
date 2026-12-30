@@ -128,10 +128,11 @@ html[data-zt=scuro] .plt small,html[data-zt=scuro] .plt em{color:#cfe0ff}html[da
       <button class="glass" id="hsSp"><span>Spesa</span><b id="hsSpV">–</b><small id="hsSpS"></small></button>
     </div>
     <button class="plt glass" id="plTile" data-go="piano" hidden></button>
-    <button class="askb" data-go="chiedi">💬 Chiedi a Claude</button>
+    <a class="askb" data-zca target="_blank" rel="noopener noreferrer" hidden>💬 Chiedi a Claude</a>
+    <button class="askb" data-zcb data-go="chiedi">💬 Chiedi a Claude</button>
     <section class="sit" id="hSit" aria-label="Da sapere" hidden></section>
 <div class="hnew glass" id="hNew" hidden><div class="hnh"><b id="hNewT">Novità</b><button id="hNewOk">Ok, visto</button></div><div id="hNewL"></div></div>
-    <a class="hscan" id="hChat" target="_blank" rel="noopener noreferrer" hidden><i>＋</i><span>Aggiungi una lettera<small>Manda la foto a Claude, al resto pensa lui</small></span></a>
+    <a class="hscan" id="hChat" target="_blank" rel="noopener noreferrer" hidden><i>＋</i><span>Interagisci con l'agente<small>Manda una foto o fai una domanda</small></span></a>
     <button class="hscan" id="hScan"><i>＋</i><span>Aggiungi una lettera<small>Fattura, polizza, convocazione: leggo tutto e metto in ordine</small></span></button>
     <p class="hh">La tua casa</p>
     <div class="tiles">
@@ -391,7 +392,8 @@ body.srch main>.sec,body.srch main>details,body.srch main>.who{display:none!impo
 
 <div class="sheet" id="sPia"><div class="panel" id="plP">
   <div id="plB"></div>
-  <button type="button" class="askb" id="plAsk">💬 Chiedi a Claude</button>
+  <a class="askb" data-zca target="_blank" rel="noopener noreferrer" hidden>💬 Chiedi a Claude</a>
+  <button type="button" class="askb" data-zcb id="plAsk">💬 Chiedi a Claude</button>
   <div class="btns"><button type="button" id="plX">Chiudi</button></div>
 </div></div>
 
@@ -452,8 +454,8 @@ body.srch main>.sec,body.srch main>details,body.srch main>.who{display:none!impo
 .msg{max-width:88%;border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.45}.msg.u{align-self:flex-end;background:var(--sky);color:#fff}.msg.a{align-self:flex-start;background:var(--soft)}
 #sAdv .panel{background:#f4f7ff!important;color:#0f1f3d}html[data-zt=scuro] #sAdv .panel{background:#0f2350!important;color:#eaf2ff}
 .aqs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px}.aqs button{flex:none;min-height:42px;padding:0 14px;border-radius:99px;font-size:14px;white-space:nowrap}
-.askb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin-top:10px;border-radius:16px;background:#12306b;color:#fff;font:700 16px Inter,sans-serif}.askb:focus-visible{outline:3px solid #2b6bff}
-html body .askb{background:#12306b!important;color:#fff!important}html[data-zt=scuro] body .askb{background:#1f5fe0!important}
+.askb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin-top:10px;border-radius:16px;background:#12306b;color:#fff;font:700 16px Inter,sans-serif}.askb[hidden]{display:none}.askb:focus-visible{outline:3px solid #2b6bff}
+html body .askb{background:#12306b!important;color:#fff!important}html[data-zt=scuro] body .askb{background:#1f5fe0!important}html[data-zt] body a.askb{box-shadow:var(--lqs)!important;backdrop-filter:var(--lqb)!important;-webkit-backdrop-filter:var(--lqb)!important}html[data-zt=chiaro] body a.askb{background:var(--lq)!important;color:#0a1a3d!important}html[data-zt=scuro] body a.askb{color:#eaf2ff!important}
 .msg small{display:block;font-size:11px;opacity:.7;margin-bottom:2px}
 .acts2{align-self:flex-start;border:1px solid var(--sky);border-radius:12px;padding:10px 12px;font-size:14px;max-width:92%}.acts2 button{margin-top:8px;min-height:38px}
 .cin{display:flex;gap:6px;margin-top:8px}.cin input{flex:1;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}.cin button{flex:none}
@@ -3377,7 +3379,8 @@ document.body.addEventListener('click',e=>{const t=e.target.closest('button');if
    Solo con "Pagamenti dalla nuova app" acceso. Il link della chat sta solo su questo telefono, mai nel codice e mai nel foglio. */
 const ZCK='zhome.chat',zcUrl=v=>{const t=String(v||'').trim().replace(/^@+/,'');try{const u=new URL(t);return /^https:\/\/claude\.ai\//i.test(t)&&u.protocol==='https:'&&u.host==='claude.ai'&&!u.username&&!u.password&&u.pathname.length>1?u.href:''}catch(e){return ''}};
 const zcGet=()=>{try{return zcUrl(localStorage.getItem(ZCK))}catch(e){return ''}};
-function zcPaint(){const h=paOn()?zcGet():'';$('hScan').hidden=!!h;$('hChat').hidden=!h;if(h)$('hChat').href=h;else $('hChat').removeAttribute('href')}
+function zcPaint(){const h=paOn()?zcGet():'';$('hScan').hidden=!!h;$('hChat').hidden=!h;if(h)$('hChat').href=h;else $('hChat').removeAttribute('href');
+  document.querySelectorAll('[data-zcb]').forEach(b=>b.hidden=!!h);document.querySelectorAll('[data-zca]').forEach(a=>{a.hidden=!h;if(h)a.href=h;else a.removeAttribute('href')});PLGO.scan[0]=h?'Interagisci con l\'agente':'Aggiungi una lettera'}
 function zcSetUi(){$('sZc').hidden=!paOn();if(document.activeElement!==$('sZcU')&&!$('sZcM').textContent)$('sZcU').value=zcGet()}
 $('sZcU').addEventListener('change',()=>{const t=$('sZcU').value.trim(),u=zcUrl(t),m=$('sZcM');
   if(t&&!u){m.textContent='Non salvato: il link deve iniziare con https://claude.ai/';toast('<b>Link della chat non salvato:</b> deve iniziare con https://claude.ai/','warn');return}
