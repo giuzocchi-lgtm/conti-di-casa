@@ -202,6 +202,9 @@ Elenco aggiornato delle regole di funzionamento. Ogni nuova regola richiesta si 
 50. **Aggiungi una lettera apre la chat.** Con i pagamenti dalla nuova app accesi e il "Link della chat di Claude" scritto in Impostazioni (solo `https://claude.ai/`, salvato solo su quel telefono, mai nel codice né nel foglio) il tasto si chiama "Interagisci con l'agente" e apre la chat; la apre anche "💬 Chiedi a Claude" (pagina principale e Piano). Campo vuoto: funziona come prima.
 51. **Documenti da Drive.** Azione `documentiNuovi`: legge `zhome-doc-ID.json` e le sue pagine dalla cartella principale di Drive, solo file propri. Crea la scheda `zdoc-ID`, sposta le foto, mette avvisi e appuntamento nel calendario Famiglia e solo alla fine sposta il JSON. Un blocco per documento; se si ferma a metà riprende senza doppioni. Nessuna lettura con Claude.
 52. **Documento non arrivato.** File rovinato o foto mancante: resta su Drive, non ferma gli altri e compare in "Da sapere" con il motivo.
+53. **Conti Giuly e Iza.** Entrate, pagamenti e saldi scritti in ZHome diventano file `zhome-movimento-ID.json` su Drive (azioni `movimentoNuovo`, `movimentiInAttesa`, `movimentoTogli`). Li registra Claude; ZHome toglie l'attesa quando l'ID è in `registrati`.
+54. **Un ID per inserimento**, creato dal telefono e usato anche nei nuovi tentativi: niente doppioni. Senza rete o con lo script vecchio l'inserimento resta sul telefono e riparte da solo.
+55. **Pagamenti con un tocco.** Sul telefono di Giuly, se nel file c'è `link`, "Conti e fatture" e "Da pagare" sono veri collegamenti esterni; "Vedi qui" apre la pagina di ZHome.
 
 ## Storico dei conti (2-3 anni)
 

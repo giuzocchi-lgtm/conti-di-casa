@@ -59,7 +59,7 @@ function doPost(e) {
     // Home Assistant manda i dati energia con un codice suo (ENERGY_TOKEN), che vale solo per questo
     if (req.action === 'energyPush' && P.getProperty('ENERGY_TOKEN') && req.token === P.getProperty('ENERGY_TOKEN')) return json_(Object.assign({ ok: true }, energyPush_(req)));
     if (!tok || req.token !== tok) return json_({ ok: false, error: 'Codice di accesso errato' });
-    const fn = { documentiNuovi: documentiNuovi_, pagamenti: pagamenti_, split: split_, wbCmd: wbCmd_, docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
+    const fn = { movimentoNuovo: movimentoNuovo_, movimentiInAttesa: movimentiInAttesa_, movimentoTogli: movimentoTogli_, documentiNuovi: documentiNuovi_, pagamenti: pagamenti_, split: split_, wbCmd: wbCmd_, docRead: docRead_, fullText: fullText_, textIds: textIds_, menuAi: menuAi_, sumSet: sumSet_, sumTest: sumTest_, backup: backup_, movList: movList_, movAdd: movAdd_, movRead: movRead_, find: find_, ask: ask_, reread: reread_, list: list_, save: save_, read: read_, discard: discard_, photo: photo_, analyze: analyze_, advice: advice_, calList: calList_, calSave: calSave_, calDel: calDel_, energy: energy_, energyPush: energyPush_, energyRefresh: energyRefresh_ }[req.action];
     if (!fn) return json_({ ok: false, error: 'Azione sconosciuta' });
     return json_(Object.assign({ ok: true }, fn(req)));
   } catch (err) {
@@ -959,6 +959,91 @@ function documentiNuovi_() {
     } finally { lock.releaseLock(); }
   });
   return { nuovi: nuovi, problemi: bad, resto: resto };
+}
+
+/* ---------- soldi entrati, pagamenti fatti e saldi scritti in ZHome ----------
+   Ogni inserimento è un file di testo zhome-movimento-ID.json nella cartella principale; Claude lo registra e mette l'ID in "registrati" di zhome-pagamenti.json.
+   L'ID lo crea il telefono: lo stesso ID mandato due volte non crea un secondo file. Solo file di chi ha pubblicato lo script, mai condivisi da altri. */
+const MV_RE = /^zhome-movimento-([a-z0-9]{12})\.json$/, MV_CONTI = ['Giuly', 'Iza'];
+function mvNo_(m) { throw new Error('Inserimento non valido: ' + m); }
+function mvNum_(v, che) { if (typeof v !== 'number' || !isFinite(v) || Math.abs(v) > 1e7) mvNo_(che); return Math.round(v * 100) / 100; }
+function mvOcc_(v) { if (!Array.isArray(v) || v.length > 50) mvNo_('elenco delle voci'); return v.map(x => { const m = /^([^\u0000-\u001f]{1,120})@(\d{4}-\d\d-\d\d)$/.exec(typeof x === 'string' ? x : ''); if (!m || !zdDay_(m[2])) mvNo_('elenco delle voci'); return x; }); }
+function mvCheck_(m, oggi) {
+  if (!m || typeof m !== 'object' || Array.isArray(m) || m.formato !== 1) mvNo_('formato');
+  if (typeof m.id !== 'string' || !/^[a-z0-9]{12}$/.test(m.id)) mvNo_('codice');
+  const t = typeof m.creato === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(m.creato) ? new Date(m.creato) : new Date(NaN);
+  if (isNaN(t)) mvNo_('ora');
+  if (!MV_CONTI.includes(m.da)) mvNo_('chi lo manda');
+  if (!MV_CONTI.includes(m.conto)) mvNo_('conto');
+  if (!['entrata', 'uscita', 'saldo'].includes(m.tipo)) mvNo_('tipo');
+  const sal = m.tipo === 'saldo', imp = mvNum_(m.importo, 'importo'), g = typeof m.data === 'string' ? zdDay_(m.data) : '';
+  if (!sal && imp <= 0) mvNo_('importo');
+  if (!g || (oggi && g > oggi)) mvNo_('giorno');
+  const nome = (typeof m.nome === 'string' ? m.nome : m.nome == null ? '' : mvNo_('nome')).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 120);
+  let voce = null;
+  if (sal) { if (m.voce != null || m.saldoDopo != null) mvNo_('saldo'); }
+  else {
+    const v = m.voce, id = v && typeof v.id === 'string' && /^[^\u0000-\u001f]{1,120}$/.test(v.id) ? v.id : '';
+    if (!v || typeof v !== 'object' || !(m.tipo === 'entrata' ? ['previsto', 'altro'] : ['previsto', 'fattura', 'spesa', 'altro']).includes(v.tipo)) mvNo_('voce');
+    if (v.tipo === 'previsto') { if (!id || typeof v.occ !== 'string' || !zdDay_(v.occ)) mvNo_('voce'); voce = { tipo: v.tipo, id: id, occ: v.occ }; }
+    else if (v.tipo === 'fattura') { if (!id) mvNo_('fattura'); voce = { tipo: v.tipo, id: id }; }
+    else { if (v.tipo === 'altro' && !nome) mvNo_('manca il nome'); voce = { tipo: v.tipo }; }
+  }
+  const D = mvOcc_(m.dentro == null ? [] : m.dentro), M = mvOcc_(m.manca == null ? [] : m.manca);
+  if (!sal && (D.length || M.length)) mvNo_('elenco delle voci');
+  return { formato: 1, id: m.id, creato: t.toISOString(), da: m.da, conto: m.conto, tipo: m.tipo, importo: imp, data: g, nome: nome, voce: voce, saldoDopo: m.saldoDopo == null ? null : mvNum_(m.saldoDopo, 'saldo dopo'), dentro: D, manca: M };
+}
+/* ID già registrati da Claude. Se il file non si legge dà errore: chi chiama decide */
+function mvReg_() { const j = pagRead_(false); return { set: new Set((j && Array.isArray(j.registrati) ? j.registrati : []).map(String)), at: j ? String(j.aggiornato || '') : '' }; }
+/* la ricerca di Drive può restare indietro di qualche secondo: gli ultimi file creati si tengono a mente */
+function mvMem_(id, fid) {
+  const C = CacheService.getScriptCache(); let L = [];
+  try { L = JSON.parse(C.get('zhome-mov')) || []; } catch (e) { L = []; }
+  if (id) { L = L.filter(x => x[0] !== id).concat([[id, fid]]).slice(-60); try { C.put('zhome-mov', JSON.stringify(L), 21600); } catch (e) { /* resta la ricerca */ } }
+  return L;
+}
+const mvMine_ = f => MV_RE.test(f.getName()) && String(f.getMimeType()).indexOf('application/vnd.google-apps') !== 0;
+/* tutti i file con quell'ID, anche nel cestino */
+function mvFind_(id) {
+  const L = [], it = DriveApp.searchFiles("title = 'zhome-movimento-" + id + ".json' and 'me' in owners");
+  while (it.hasNext()) L.push(it.next());
+  mvMem_().filter(x => x[0] === id).forEach(x => { try { if (!L.some(f => f.getId() === x[1])) L.push(DriveApp.getFileById(x[1])); } catch (e) { /* non c'è più */ } });
+  return L.filter(f => mvMine_(f) && f.getName() === 'zhome-movimento-' + id + '.json');
+}
+function movimentoNuovo_(req) {
+  if (!pagOn_()) throw new Error('Pagamenti dalla nuova app è spento');
+  const m = mvCheck_(req.movimento, day_(0)), lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (mvFind_(m.id).length) return { id: m.id, doppio: true }; // anche se è già nel cestino: è arrivato prima
+    let reg = null; try { reg = mvReg_().set; } catch (e) { reg = new Set(); }
+    if (reg.has(m.id)) return { id: m.id, doppio: true };
+    const f = DriveApp.createFile('zhome-movimento-' + m.id + '.json', JSON.stringify(m), 'text/plain');
+    mvMem_(m.id, f.getId());
+  } finally { lock.releaseLock(); }
+  return { id: m.id };
+}
+function movimentiInAttesa_() {
+  if (!pagOn_()) return { movimenti: [], rotti: 0, aggiornato: '' };
+  const F = [], it = DriveApp.getRootFolder().searchFiles("title contains 'zhome' and trashed = false and 'me' in owners");
+  while (it.hasNext()) { const f = it.next(); if (mvMine_(f) && !f.isTrashed()) F.push(f); }
+  mvMem_().forEach(x => { try { if (!F.some(f => f.getId() === x[1])) { const f = DriveApp.getFileById(x[1]); if (mvMine_(f) && !f.isTrashed()) F.push(f); } } catch (e) { /* non c'è più */ } });
+  let reg = new Set(), at = ''; try { const r = mvReg_(); reg = r.set; at = r.at; } catch (e) { /* file dei pagamenti illeggibile: non si cestina niente */ }
+  const id = f => MV_RE.exec(f.getName())[1], fatti = F.filter(f => reg.has(id(f)));
+  if (fatti.length) { const lock = LockService.getScriptLock(); if (lock.tryLock(10000)) try { fatti.forEach(f => { try { f.setTrashed(true); } catch (e) { /* al prossimo giro */ } }); } finally { lock.releaseLock(); } }
+  const out = {}; let rotti = 0;
+  F.filter(f => !reg.has(id(f))).slice(0, 200).forEach(f => { try { if (f.getSize() > 2e4) throw 0; const m = mvCheck_(JSON.parse(f.getBlob().getDataAsString('UTF-8').replace(/^\uFEFF/, '')), ''); if (m.id !== id(f)) throw 0; out[m.id] = m; } catch (e) { rotti++; } });
+  return { movimenti: Object.keys(out).map(k => out[k]).sort((a, b) => a.creato < b.creato ? -1 : 1), rotti: rotti, aggiornato: at };
+}
+function movimentoTogli_(req) {
+  const id = String(req.id || ''); if (!/^[a-z0-9]{12}$/.test(id)) mvNo_('codice');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    let reg; try { reg = mvReg_().set; } catch (e) { throw new Error('Non riesco a controllare se è già registrato: riprova più tardi'); }
+    if (reg.has(id)) throw new Error('È già registrato da Claude: non si può più togliere');
+    mvFind_(id).forEach(f => { if (!f.isTrashed()) f.setTrashed(true); });
+  } finally { lock.releaseLock(); }
+  return { id: id };
 }
 
 /* ---------- testo completo dei documenti ----------
